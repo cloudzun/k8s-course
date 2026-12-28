@@ -1,3 +1,12 @@
+## v3.0.2 全量 439 页课件讲师演讲者备注（2026-12-28）
+
+> **覆盖范围**：总封面/目录（`course-master` 4 页）+ 第 1–19 章（435 页），共 **439 / 439 页（100% 覆盖）**；同源写入全部 **21 个 PPTX 文件**（含完整版 `ppt/Kubernetes-容器云原生实战课程-完整版.pptx`）与 **19 份 reveal.js 网页课件**。
+
+- 新增统一备注加载器 `ppt/shared/notes.js` 与 20 份独立可维护的章节备注源 `ppt/{course-master,ch01..ch19}/notes.js`；每页提供三段式讲师提词（`【讲解要点】` + `【互动/举例】/【避坑/CKA 提示】/【实验衔接】` + `【建议时长】与过渡语`），全面对齐 2026-12 GCP v1.38.0 实测基线。
+- 升级 `scripts/render_slides.js`：在网页版课件中同步输出 `<aside class="notes">` 并内置 **快捷键 `N` 讲师备注抽屉面板**。
+
+---
+
 ## v3.0.1 GCP 3 节点 Kubernetes v1.38.0 端到端实测与缺陷修复（2026-12-28）
 
 > **实测环境**：GCP 3 台 `e2-standard-2` Spot 虚机（`Ubuntu 24.04.5 LTS`），标准上游链路完整实测 **Kubernetes `v1.37.4 → v1.38.0` · `containerd v2.4.3` · `Calico v3.32.4` · `Envoy Gateway v1.10.0` · `Headlamp` · `Helm v4.3.3` · `local-path-provisioner v0.0.35`**（国内镜像加速站适配项标注 `⏳ 国内镜像加速待阿里云/华为云实测`，后续单独在阿里云/华为云实测）。

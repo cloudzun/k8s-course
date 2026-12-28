@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
+const { loadChapterNotes, runSlideWithNotes } = require("../ppt/shared/notes");
 
 const ROOT = path.resolve(__dirname, "..");
 const PPT_DIR = path.join(ROOT, "ppt");
@@ -15,38 +16,30 @@ async function main() {
   pres.author = "Kubernetes 容器云原生实战课程";
   pres.title = "Kubernetes 容器云原生实战课程（v3.0 完整版 · K8s v1.38）";
 
-  const addFile = (fullPath) => {
-    delete require.cache[require.resolve(fullPath)];
-    const mod = require(fullPath);
-    if (typeof mod.createSlide === "function") {
-      mod.createSlide(pres);
-      return 1;
-    }
-    return 0;
-  };
-
   let count = 0;
 
   // 1. 总封面 + 目录（course-master slide-01..03）
   const masterDir = path.join(PPT_DIR, "course-master");
+  const masterNotes = loadChapterNotes(masterDir);
   for (const name of ["slide-01.js", "slide-02.js", "slide-03.js"]) {
     const p = path.join(masterDir, name);
-    if (fs.existsSync(p)) count += addFile(p);
+    if (fs.existsSync(p)) count += runSlideWithNotes(pres, masterDir, name, masterNotes);
   }
 
   // 2. 第 1–19 章全部页面
   for (let ch = 1; ch <= 19; ch++) {
     const pad = String(ch).padStart(2, "0");
     const dir = path.join(PPT_DIR, `ch${pad}`);
+    const notesMap = loadChapterNotes(dir);
     const files = fs.readdirSync(dir).filter((f) => /^slide-\d+\.js$/.test(f)).sort();
     for (const f of files) {
-      count += addFile(path.join(dir, f));
+      count += runSlideWithNotes(pres, dir, f, notesMap);
     }
   }
 
   // 3. 课程结尾页（course-master slide-04）
   const endSlide = path.join(masterDir, "slide-04.js");
-  if (fs.existsSync(endSlide)) count += addFile(endSlide);
+  if (fs.existsSync(endSlide)) count += runSlideWithNotes(pres, masterDir, "slide-04.js", masterNotes);
 
   await pres.writeFile({ fileName: OUT_FILE });
   console.log(`✅ 完整版 PPTX 合成成功：共 ${count} 页 → ${path.relative(ROOT, OUT_FILE)}`);

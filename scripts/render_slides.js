@@ -4,6 +4,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const { loadChapterNotes, runSlideWithNotes } = require("../ppt/shared/notes");
 
 const ROOT = path.resolve(__dirname, "..");
 const PPT_DIR = path.join(ROOT, "ppt");
@@ -23,6 +24,7 @@ class HtmlSlide {
     this.elems = [];
     this.bg = "#FFFFFF";
     this.bgImg = null;
+    this.notes = "";
   }
   set background(v) {
     if (typeof v === "string") {
@@ -40,6 +42,10 @@ class HtmlSlide {
   }
   addTable(rows, opts = {}) {
     this.elems.push({ type: "table", rows, opts });
+  }
+  addNotes(text) {
+    if (!text) return;
+    this.notes = this.notes ? `${this.notes}\n${text}` : String(text);
   }
 }
 
@@ -214,7 +220,10 @@ function renderSlide(slide) {
     else if (el.type === "table") html += renderTable(el);
   }
   const bg = cssColor(slide.bg) || "#FFFFFF";
-  return `<section><div style="position:relative;width:${W}px;height:${H}px;background:${bg};overflow:hidden;">${html}</div></section>`;
+  const notesHtml = slide.notes
+    ? `<aside class="notes">${escapeHtml(slide.notes).replace(/\n/g, "<br>")}</aside>`
+    : "";
+  return `<section><div style="position:relative;width:${W}px;height:${H}px;background:${bg};overflow:hidden;">${html}</div>${notesHtml}</section>`;
 }
 
 // ---------- 页面骨架 ----------
@@ -235,12 +244,30 @@ function buildHtml(title, slidesHtml) {
   .reveal .controls, .reveal .progress { color: #326CE5; }
   .reveal .progress { height: 4px; }
   ::selection { background: #326CE5; color: #fff; }
+  #notes-toggle {
+    position: fixed; bottom: 12px; left: 14px; z-index: 50;
+    background: rgba(15,23,42,0.82); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.35);
+    border-radius: 8px; padding: 5px 11px; font-size: 12.5px; cursor: pointer;
+    font-family: ${FONT_STACK_SANS}; backdrop-filter: blur(6px);
+  }
+  #notes-toggle:hover { background: #326CE5; color: #fff; border-color: #326CE5; }
+  #notes-drawer {
+    position: fixed; left: 14px; right: 14px; bottom: 48px; z-index: 49;
+    max-height: 36vh; overflow-y: auto; display: none;
+    background: rgba(15,23,42,0.94); color: #f1f5f9; border: 1px solid rgba(56,189,248,0.45);
+    border-radius: 10px; padding: 14px 18px; font-size: 14px; line-height: 1.65;
+    font-family: ${FONT_STACK_SANS}; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  #notes-drawer.open { display: block; }
+  #notes-drawer .notes-head { font-size: 12px; color: #38bdf8; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.04em; }
 </style>
 </head>
 <body>
 <div class="reveal"><div class="slides">
 ${slidesHtml}
 </div></div>
+<button id="notes-toggle" type="button" title="快捷键 N 切换讲师备注">📝 讲师备注 (N)</button>
+<div id="notes-drawer" aria-live="polite"><div class="notes-head">讲师授课备注（快捷键 N 显隐）</div><div id="notes-body"></div></div>
 <script src="../assets/reveal/reveal.js"></script>
 <script>
   Reveal.initialize({
@@ -251,6 +278,28 @@ ${slidesHtml}
     transitionSpeed: "fast",
     keyboard: true, overview: true
   });
+  (function() {
+    var btn = document.getElementById("notes-toggle");
+    var drawer = document.getElementById("notes-drawer");
+    var body = document.getElementById("notes-body");
+    function syncNotes() {
+      var cur = Reveal.getCurrentSlide();
+      var aside = cur ? cur.querySelector("aside.notes") : null;
+      body.innerHTML = aside ? aside.innerHTML : "<span style='color:#94a3b8'>本页暂无讲师备注</span>";
+    }
+    function toggleNotes() {
+      drawer.classList.toggle("open");
+      syncNotes();
+    }
+    btn.addEventListener("click", toggleNotes);
+    Reveal.on("ready", syncNotes);
+    Reveal.on("slidechanged", syncNotes);
+    document.addEventListener("keydown", function(e) {
+      if ((e.key === "n" || e.key === "N") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        toggleNotes();
+      }
+    });
+  })();
 </script>
 </body>
 </html>
@@ -288,7 +337,7 @@ function buildWrapperMd(chapter, title, slideCount, tbSlug, labSlug) {
   return `# ${title}（网页课件）
 
 <div class="slide-toolbar">
-  <div><strong>共 ${slideCount} 页</strong> · 快捷键：<kbd>←</kbd> <kbd>→</kbd> 翻页 · <kbd>F</kbd> 全屏 · <kbd>O</kbd> 缩略总览</div>
+  <div><strong>共 ${slideCount} 页</strong> · 快捷键：<kbd>←</kbd> <kbd>→</kbd> 翻页 · <kbd>N</kbd> 讲师备注 · <kbd>F</kbd> 全屏 · <kbd>O</kbd> 缩略总览</div>
   <div class="slide-toolbar-actions">
     <a class="slide-action-btn slide-action-btn--primary" href="../ch${pad}.html" target="_blank" rel="noopener">⛶ 新窗口全屏演示</a>
     <a class="slide-action-btn" href="../../textbook/${tbSlug}/">📖 阅读对应教材</a>
@@ -300,7 +349,7 @@ function buildWrapperMd(chapter, title, slideCount, tbSlug, labSlug) {
   <iframe src="../ch${pad}.html" title="${escapeHtml(title)}" allowfullscreen></iframe>
 </div>
 
-> 同源 PPTX 离线版位于仓库 \`ppt/ch${pad}/output/\`，与本网页课件由同一套 \`slide-NN.js\` 源码生成。
+> 同源 PPTX 离线版位于仓库 \`ppt/ch${pad}/output/\`（已内置全部讲师演讲者备注，可在 PowerPoint / Keynote 演讲者视图直接查看），与本网页课件由同一套 \`slide-NN.js\` 与 \`notes.js\` 源码生成。
 `;
 }
 
@@ -316,11 +365,9 @@ for (const [ch, title, tbSlug, labSlug] of CHAPTERS) {
     continue;
   }
   const pres = new HtmlPres();
+  const notesMap = loadChapterNotes(dir);
   for (const f of files) {
-    const full = path.join(dir, f);
-    delete require.cache[require.resolve(full)];
-    const mod = require(full);
-    if (typeof mod.createSlide === "function") mod.createSlide(pres);
+    runSlideWithNotes(pres, dir, f, notesMap);
   }
   const slidesHtml = pres.slides.map(renderSlide).join("\n");
   const html = buildHtml(title, slidesHtml);

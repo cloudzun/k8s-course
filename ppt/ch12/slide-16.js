@@ -1,44 +1,36 @@
-// slide-16.js — 12.5 策略即代码：OPA Gatekeeper / Kyverno
-const { C, sectionTitle, codeBlock } = require("./common");
+// slide-16.js — ValidatingAdmissionPolicy（CEL 原生准入策略，GA）
+const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 16, title: "策略即代码：Gatekeeper / Kyverno" },
+  slideConfig: { type: "content", index: 16, title: "ValidatingAdmissionPolicy（CEL GA）" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "策略即代码：OPA Gatekeeper / Kyverno");
-    s.addText("PSA 只覆盖“Pod 安全”这一维度——生产还要约束“镜像来自可信仓库”“必须带资源限制”“禁止特定标签”等自定义策略。PSA 做不了，交给策略引擎：", {
-      x: 0.6, y: 1.05, w: 8.8, h: 0.5,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-    });
-    codeBlock(s, 0.6, 1.65, 8.8, 1.45, [
-      "# Kyverno 策略示例（概念）：要求所有 Pod 必须带资源限制",
-      "apiVersion: kyverno.io/v1",
-      "kind: ClusterPolicy",
-      "metadata: { name: require-resources }",
-      "spec:",
-      "  rules:",
-      "  - name: require-limits",
-      "    match: { any: [{ resources: { kinds: [\"Pod\"] } }] }",
-      "    validate: { message: \"Pod 必须声明 resources\", pattern: { spec: { containers: [{ resources: { limits: {} } }] } } }",
-    ].join("\n"), 9.5);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
-    const rows = [
-      [{ text: "引擎", options: hdr }, { text: "特点", options: hdr }, { text: "策略写法", options: hdr }],
-      [{ text: "OPA Gatekeeper", options: mkF(0) }, { text: "通用策略引擎（OPA / Rego）", options: celA }, { text: "Rego 语言 + ConstraintTemplate（学习曲线陡）", options: celB }],
-      [{ text: "Kyverno", options: mkF(1) }, { text: "专为 K8s 设计", options: celB }, { text: "YAML 声明式（match + validate），上手快", options: celA }],
-    ];
-    s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 3.25, w: 8.8, colW: [2.2, 2.8, 3.8],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.5,
-    });
-    s.addText("与 PSA 的关系：PSA 是内置的“Pod 安全标准”（三级别）；Gatekeeper / Kyverno 是可编程的任意准入规则（超越 Pod 安全，管所有资源）。决策逻辑：只需要 Pod 安全标准 → PSA 够用；需要自定义 / 组织级策略 → 引入 Kyverno（YAML 友好）或 OPA Gatekeeper（表达力最强）。生产组合：PSA 定基线 + Kyverno / Gatekeeper 定组织级策略（镜像仓库白名单、必带标签、资源要求）。", {
-      x: 0.6, y: 4.95, w: 8.8, h: 0.6,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.accent, bold: true, valign: "middle", margin: 0
-    });
+    sectionTitle(s, "ValidatingAdmissionPolicy (CEL)", C.bgWhite, "v1.30+ GA");
+
+    // 顶部双对象分离架构（类比 RBAC）
+    archBox(s, 0.55, 1.08, 3.55, 0.96, "ValidatingAdmissionPolicy（规则）", "matchConstraints · variables\nCEL validations 表达式（无副作用）", "blue");
+    arrowRight(s, 4.16, 1.45, 0.44, "绑定", C.primary);
+    archBox(s, 4.66, 1.08, 3.05, 0.96, "ValidatingAdmissionPolicyBinding", "namespaceSelector 范围\nvalidationActions: Deny/Warn/Audit", "green");
+    arrowRight(s, 7.77, 1.45, 0.34, "", C.accent);
+    archBox(s, 8.17, 1.08, 1.28, 0.96, "进程内\n毫秒级", "零外部网络\n零证书运维", "cyan");
+
+    // 实战 YAML 示例
+    codeBlock(s, 0.55, 2.2, 8.9, 2.42,
+`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: { name: prod-workload-guardrails }
+spec:
+  matchConstraints:
+    resourceRules: [{ apiGroups: ["apps"], apiVersions: ["v1"], operations: ["CREATE","UPDATE"], resources: ["deployments"] }]
+  variables:
+  - { name: containers, expression: "object.spec.template.spec.containers" }
+  validations:
+  - expression: "variables.containers.all(c, !c.image.endsWith(':latest') && c.image.contains(':'))"
+    message: "禁止使用 :latest 或无标签镜像"
+  - expression: "variables.containers.all(c, c.image.startsWith('registry.company.internal/'))"
+    message: "生产镜像必须来自受信任私有仓库 registry.company.internal/"
+  - expression: "variables.containers.all(c, has(c.resources.limits) && has(c.resources.limits.memory))"
+    message: "所有容器必须显式设置 resources.limits.memory"`, 8.5);
+
+    calloutBar(s, "为什么做进内核？告别外部 Webhook Pod 崩溃导致的控制面锁死风险——纯校验策略首选 CEL 原生引擎。", 4.82);
   }
 };

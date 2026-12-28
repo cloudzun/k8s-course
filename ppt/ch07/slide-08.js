@@ -48,9 +48,9 @@ module.exports = {
       value: 50                        # 一次最多缩一半`, 10.5);
     // 底部生产要点
     card(s, 0.6, 4.5, 8.8, 0.78, C.accent);
-    s.addText("生产要点：默认行为（5 分钟缩容稳定窗口）通常够用；关键业务可收紧 scaleUp 窗口（更快扩容）、拉长 scaleDown 窗口（更稳的缩容）。", {
+    s.addText("生产要点：默认 5 分钟缩容稳定窗口通常够用；关键业务可收紧 scaleUp（更快扩容）、拉长 scaleDown（更稳缩容）。v1.37 起 HPA 容差（tolerance，默认 10%）已支持按对象自定义配置。", {
       x: 0.9, y: 4.58, w: 8.2, h: 0.62,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, valign: "middle", margin: 0
+      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, valign: "middle", margin: 0
     });
   }
 };

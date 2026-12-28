@@ -1,30 +1,27 @@
 // slide-02.js — 学习目标
-const { C, sectionTitle, numBadge } = require("./common");
+const { C, FONT, sectionTitle, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "学习目标", C.bgLight);
+    sectionTitle(s, "学习目标", C.bgLight, "备考冲刺");
     const goals = [
-      "说出 CKA 的考试形式与规则：时长 / 题型 / 环境 / 评分",
-      "按五大域列出考点浓缩清单：命令 / 机制 / 对应章节与实验",
-      "掌握考试效率技巧：dry-run 生成 yaml、上下文切换、时间分配",
-      "识别 v1.36 语法差异与高频易错点（陷阱清单）",
-      "制定自己的备考路线图并执行模拟演练（实验 11 自测）",
+      "准确掌握新版 CKA 规则：120 分钟 / 66% 及格 / PSI 浏览器官方文档白名单",
+      "攻克三大高频增量考点：Gateway API（3–5 题）、Helm v4 / Kustomize、CRD / Operator 排查",
+      "按五大域梳理命令与章节定位（域 5 排障 30% + 域 1 架构 25% = 55% 核心盘）",
+      "掌握极速答题武器：alias / kuberc（v1.38 GA）/ dry-run / jsonpath / tmux",
+      "识别 v1.37→v1.38 版本陷阱与 7 大无声扣分项，执行 4–6 周备考冲刺计划",
     ];
     goals.forEach((g, i) => {
-      const y = 1.35 + i * 0.72;
-      numBadge(s, 0.7, y + 0.03, i + 1);
+      const y = 1.22 + i * 0.68;
+      numBadge(s, 0.7, y + 0.06, i + 1, i === 1 ? C.accent : C.primary);
       s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.6,
-        fontSize: 14, fontFace: "Microsoft YaHei",
+        x: 1.32, y, w: 8.05, h: 0.54,
+        fontSize: 12.8, fontFace: FONT.SANS,
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("CKA 是实操考试——会做比会背重要；本章所有技巧都建立在前面章节的动手基础上。", {
-      x: 0.7, y: 5.1, w: 8.6, h: 0.4,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.accent, bold: true, margin: 0
-    });
+    calloutBar(s, "核心心法：CKA 是 100% 实操考试——“会查白名单文档、手快、切对集群、验证结果”决定通过率。", 4.76);
+    slideFooter(s, "第 19 章 新版 CKA 考试指南");
   }
 };

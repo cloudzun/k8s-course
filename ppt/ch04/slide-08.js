@@ -39,8 +39,8 @@ module.exports = {
         fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("为什么需要覆盖：同一镜像跑不同任务（busybox 既当“睡眠容器”又当“一次性任务”）、调试进 shell、镜像默认命令在集群环境不适用。kubectl 命令式创建用 --command -- <命令>（v1.36 必须带分隔符）", {
-      x: 0.6, y: 5.15, w: 8.8, h: 0.4,
+    s.addText("为什么需要覆盖：同一镜像跑不同任务（busybox 既当“睡眠容器”又当“一次性任务”）、调试进 shell、镜像默认命令在集群环境不适用。kubectl 命令式创建用 --command -- <命令>（v1.38 必须带分隔符）", {
+      x: 0.6, y: 5.0, w: 8.8, h: 0.4,
       fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
   }

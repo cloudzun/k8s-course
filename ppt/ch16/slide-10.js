@@ -1,36 +1,37 @@
-// slide-10.js — 16.2.3 容器层：logs/exec/describe + kubectl debug
-const { C, sectionTitle, codeBlock, warnBar } = require("./common");
+// slide-10.js — 容器层排障利器：kubectl debug 临时容器与 crictl
+const { C, FONT, sectionTitle, archBox, codeBlock, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 10, title: "容器层排查" },
+  slideConfig: { type: "code", index: 10, title: "kubectl debug 与 crictl" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "容器层：应用自己", C.bgLight);
-    s.addText("Pod Running 但功能不对 → 进容器看应用（常见坑：环境变量/配置注入错了——describe 核对 Env 与 Mounts，第 8 章）", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.32,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "排障利器：kubectl debug 三路径与 crictl", C.bgLight, "临时容器实战");
+    s.addText("Distroless / 精简镜像里没有 sh / curl / dig 怎么办？无需 SSH 上宿主机，用 kubectl debug 零侵入排障：", {
+      x: 0.55, y: 1.04, w: 8.9, h: 0.3,
+      fontSize: 11.6, fontFace: FONT.SANS, color: C.textBody, margin: 0
     });
-    codeBlock(s, 0.6, 1.55, 8.8, 1.5,
-`kubectl logs <pod> --tail=50        # 当前日志
-kubectl logs <pod> --previous       # 崩溃前的日志
-kubectl exec -it <pod> -- sh        # 进容器（v1.36 用 --）
-kubectl describe pod <pod>          # 状态/环境变量/挂载（验证配置对不对）`, 11);
-    s.addText("Pod 里没有 shell/工具（精简镜像）怎么办？——不 SSH 进节点（不干净、权限大），用 kubectl debug：", {
-      x: 0.6, y: 3.2, w: 8.8, h: 0.35,
-      fontSize: 13.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    s.addText("① 临时容器（v1.23+ 稳定）：kubectl debug -it <pod> --image=nicolaka/netshoot --target=<容器名> -- sh（共享进程/网络命名空间，排障后自动消失）", {
-      x: 0.6, y: 3.6, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Consolas", color: C.textDark, margin: 0
-    });
-    s.addText("② 副本调试：kubectl debug <pod> -it --copy-to=debug-pod --image=busybox -- sh（启动调试副本，不改原 Pod）", {
-      x: 0.6, y: 3.9, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Consolas", color: C.textDark, margin: 0
-    });
-    s.addText("③ 节点调试：kubectl debug node/<节点名> -it --image=ubuntu（在节点上起特权调试 Pod，替代 SSH）", {
-      x: 0.6, y: 4.2, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Consolas", color: C.textDark, margin: 0
-    });
-    warnBar(s, "决策逻辑：能进容器 → exec；容器没工具/进不去 → debug 临时容器；要查节点 → debug node——全程 kubectl，不给 SSH 权限。", 4.65);
+
+    // 三种官方路径卡片
+    archBox(s, 0.55, 1.42, 2.8, 1.18, "路径 ① 临时容器", "向运行中 Pod 注入调试容器\n--target 共享 PID/网络空间\n无需重启原 Pod，排完即弃", "blue");
+    archBox(s, 3.6, 1.42, 2.8, 1.18, "路径 ② 副本调试", "原 Pod CrashLoop 进不去时\n--copy-to 复制一份并换镜像\n或覆盖 command 安全排查", "cyan");
+    archBox(s, 6.65, 1.42, 2.8, 1.18, "路径 ③ 节点调试", "替代 SSH 登录宿主机节点\n挂载根文件系统至 /host\nchroot /host 查 systemd", "green");
+
+    codeBlock(s, 0.55, 2.74, 8.9, 1.24,
+      "# ① 临时容器（Ephemeral Container，v1.25+ 稳定 GA；netshoot 含 curl/dig/tcpdump/ss）\n" +
+      "kubectl debug -it <pod> --image=nicolaka/netshoot --target=<container> -- sh\n" +
+      "# ② 副本调试（不影响线上 Pod）\n" +
+      "kubectl debug <pod> -it --copy-to=debug-pod --image=busybox -- sh\n" +
+      "# ③ 节点调试（进入后执行 chroot /host）\n" +
+      "kubectl debug node/<node> -it --image=ubuntu",
+      9.2
+    );
+
+    codeBlock(s, 0.55, 4.08, 8.9, 0.56,
+      "# 节点容器运行时排障 crictl（替代旧 docker 命令，控制面失联时必备）\n" +
+      "crictl ps -a  |  crictl logs <cid>  |  crictl inspect <cid>  |  crictl images",
+      9.2
+    );
+
+    warnBar(s, "决策逻辑：有 shell → kubectl exec；精简镜像无工具 → kubectl debug 临时容器；查控制面失联 → crictl。", 4.78);
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

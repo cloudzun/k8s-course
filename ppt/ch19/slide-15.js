@@ -1,30 +1,32 @@
-// slide-15.js — 本章小结
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-15.js — v1.37 → v1.38（含 Helm v4）版本陷阱与语法差异
+const { C, FONT, sectionTitle, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "summary", index: 15, title: "本章小结" },
+  slideConfig: { type: "table", index: 15, title: "v1.37 到 v1.38 语法差异" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "本章小结", C.bgLight);
-    const items = [
-      "考试形式：2 小时在线实操、多集群、无外网——kubectl explain 是唯一字典",
-      "考点浓缩：域 5（30%）+ 域 1（25%）是重心；etcd 备份恢复是必考实操",
-      "三大技巧：dry-run 生成 yaml、每题先切 context、先易后难 + 留复查时间",
-      "陷阱清单：v1.36 语法（-- 分隔 / create token / 弃用参数）、selector 匹配、apiGroups、命名空间",
-      "备考路线图：体系建立 → 按域强化 → 模拟冲刺——实验手册就是题库",
+    sectionTitle(s, "v1.37 → v1.38 语法差异与生态陷阱（必改旧习惯）", C.bgWhite, "避坑清单");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.2 };
+    const cA = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const cB = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const mOld = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.MONO, fontSize: 9.2, color: C.danger, bold: true, valign: "middle" });
+    const mNew = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.MONO, fontSize: 9.2, color: C.accent, bold: true, valign: "middle" });
+    const rows = [
+      [{ text: "旧教程常见写法（勿抄）", options: hdr }, { text: "v1.37 / v1.38 正确做法", options: hdr }, { text: "错误后果 / 说明", options: hdr }],
+      [{ text: "kubectl exec -it pod bash", options: mOld(0) }, { text: "kubectl exec -it pod -- bash", options: mNew(0) }, { text: "必须用 -- 分隔命令", options: cA }],
+      [{ text: "autoscale --cpu-percent=60", options: mOld(1) }, { text: "autoscale --cpu=60% --min=1 --max=5", options: mNew(1) }, { text: "--cpu-percent 已弃用", options: cB }],
+      [{ text: "kubectl run --requests/...", options: mOld(2) }, { text: "先 dry-run 导出 YAML 再补充", options: mNew(2) }, { text: "unknown flag，仅建裸 Pod", options: cA }],
+      [{ text: "describe secret 找 SA token", options: mOld(3) }, { text: "kubectl create token <sa>", options: mNew(3) }, { text: "无默认长期 Token Secret", options: cB }],
+      [{ text: "假定 SPDY 端口转发代理", options: mOld(4) }, { text: "v1.38 默认强制 WebSockets", options: mNew(4) }, { text: "代理需放行 Upgrade 头", options: cA }],
+      [{ text: "默认安装 ingress-nginx", options: mOld(5) }, { text: "优先 Gateway API（Envoy GW）", options: mNew(5) }, { text: "ingress-nginx 2026-03 EOL", options: cB }],
+      [{ text: "helm --atomic / --force", options: mOld(6) }, { text: "--rollback-on-failure / --force-replace", options: mNew(6) }, { text: "Helm v4 破坏性变更", options: cA }],
     ];
-    items.forEach((g, i) => {
-      const y = 1.3 + i * 0.68;
-      numBadge(s, 0.7, y + 0.03, i + 1);
-      s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.6,
-        fontSize: 13, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
-      });
+    s.addTable(rows, {
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.15, w: 8.9, colW: [2.85, 3.65, 2.4],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: [0.38, 0.43, 0.43, 0.43, 0.43, 0.43, 0.43, 0.43],
     });
-    s.addText("最后的话：给你一个真实集群，你能把它搭起来、把应用跑上去、把问题查出来——CKA 只是这个能力的证明。", {
-      x: 0.7, y: 4.95, w: 8.6, h: 0.5,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.accent, bold: true, margin: 0
-    });
+    warnBar(s, "排障心态：遇参数报错先看 kubectl <cmd> --help 或 helm version，切忌死背陈旧博客命令！", 4.76);
+    slideFooter(s, "第 19 章 新版 CKA 考试指南");
   }
 };

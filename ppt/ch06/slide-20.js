@@ -42,11 +42,11 @@ module.exports = {
     });
     // 安全性说明
     s.addText("为什么 drain 是安全的：驱逐逐个进行、每个都走优雅终止——业务无感迁移（配合 PDB，见 §6.5.2）", {
-      x: 0.6, y: 4.75, w: 8.8, h: 0.4, fontSize: 11.5, fontFace: "Microsoft YaHei",
+      x: 0.6, y: 4.68, w: 8.8, h: 0.36, fontSize: 11.5, fontFace: "Microsoft YaHei",
       bold: true, color: C.accent, margin: 0, lineSpacingMultiple: 1.1
     });
     s.addText("实操：实验 04 Lab 4——drain + uncordon 节点排空与恢复", {
-      x: 0.6, y: 5.25, w: 8.8, h: 0.3, fontSize: 10.5, fontFace: "Microsoft YaHei",
+      x: 0.6, y: 5.10, w: 8.8, h: 0.28, fontSize: 10.5, fontFace: "Microsoft YaHei",
       color: C.textMid, margin: 0
     });
   }

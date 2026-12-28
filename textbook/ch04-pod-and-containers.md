@@ -1,428 +1,535 @@
 # 第 4 章 Pod 与容器
 
-> 配套实验手册：《Kubernetes 实验手册》（manual/ 目录）**实验 02 「解析 Pod」**（全部 10 个 Lab）。本章讲 Pod 与容器的**全部核心机制**——它是"在集群上跑应用"的第一章，也是后面所有章节（控制器/网络/存储/调度）的地基。
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（原生 Sidecar GA · Pod 级 resources GA）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a> · <a href="../ch03-cluster-installation-and-configuration/">第 3 章</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/02-pod/">实验 02 解析 Pod（10 个 Lab）</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 2 工作负载与调度（15%）· 域 5 排障（30%）</span></div>
+</div>
+
+> 本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、10 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 **Kubernetes v1.38** 最新生产能力：完整讲透 **原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 与 **Pod 级 `resources`（v1.38 GA）**，彻底消除多容器编排的历史痛点。
 
 ## 学习目标
 
 学完本章，你应该能够：
 
-1. 解释"Pod 为什么是调度的最小单元"，说清 Pod 内多个容器共享什么、为什么要共享
-2. 描述多容器 Pod 的三种协作模式（sidecar/适配器/大使）与各自场景
-3. 解释镜像拉取策略三种取值的行为差异，以及"为什么默认策略由镜像 tag 决定"
-4. 说清 `command`/`command` 与 Dockerfile `command`/`command` 的覆盖关系
-5. 解释 Init 容器的工作机制（顺序/失败/共享）与适用场景
-6. 完整讲解三种探针（startup/liveness/readiness）的职责与配合关系，以及三种探测方式的选择逻辑
-7. 描述容器优雅终止的完整流程（preStop → SIGTERM → grace period → SIGKILL）
-8. 区分 `requests`（调度承诺）与 `requests`（运行时上限）两个不同机制，解释 CPU 与内存超限的不同后果
-9. 解释 Downward API 解决什么问题、能注入哪些元数据
-10. 走查一个 Pod 从提交到删除的完整生命周期
+1. 解释“Pod 为什么是调度的最小单元”，说清 Pod 内多个容器共享与隔离的内核边界
+2. 区分多容器 Pod 的三种经典协作模式（Sidecar / 适配器 / 大使）
+3. 解释 `imagePullPolicy` 三种取值行为，以及默认策略如何由镜像 tag 决定
+4. 准确掌握 `command` / `args` 与 Dockerfile `ENTRYPOINT` / `CMD` 的覆盖规则
+5. 完整说明 **Init 容器** 与 **原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 的生命周期差异，以及原生 Sidecar 如何终结传统 Sidecar 的四大痛点
+6. 掌握三种探针（`startupProbe` / `readinessProbe` / `livenessProbe`）的协作时序、探测方式选型（`httpGet` / `tcpSocket` / `exec` / `grpc`）及核心参数
+7. 完整描述优雅终止全链路（异步摘流 → `preStop` → `SIGTERM` → 宽限期 → `SIGKILL`），并避开“零停机发布丢请求”的竞态陷阱
+8. 区分 `requests` 与 `limits`、CPU 节流 vs 内存 OOM（Exit Code `137`）、QoS 三等级，并掌握 **Pod 级 `resources`（v1.38 GA）** 的共享预算机制
+9. 解释 Downward API 的用途与局限，并能走查一个 Pod 从提交到终止的完整状态机
 
 ---
 
-## 4.1 Pod 的本质：为什么是"最小调度单元"
+## 4.1 Pod 的本质：为什么是“最小调度单元”
 
-### 4.1.1 第 2 章回顾：Pod 是"逻辑主机"
+### 4.1.1 Pod 是一台“轻量级逻辑主机”
 
-第 2 章讲过：**Pod 是 Kubernetes 调度的最小单位**，一个 Pod 包含一个或多个容器，它们共享网络命名空间（一个 IP）、共享存储卷、同生共死。现在深入"为什么这样设计"。
+第 2 章建立过直观认识：**Pod 是 Kubernetes 调度与管理的最小单元**，而非单个容器。生产中常有多个进程必须**紧密耦合、同机共存**：
 
-**设计动机**：有些应用场景，多个进程必须**紧密耦合、同机共存**：
+- **主业务 + 日志/指标采集器**：采集器必须与主应用处于同一“主机”才能直接读取共享卷中的本地日志文件。
+- **Web 应用 + 本地流量代理（如 Envoy / Istio Proxy）**：代理必须寄生在主应用旁拦截其入站/出站流量。
+- **主应用 + 配置/证书热刷新器**：辅助进程定期从 Vault / 控制面拉取最新密钥写入共享内存卷。
 
-- 主应用 + 日志采集器（sidecar）：日志采集必须和主应用在同一台"机器"上才能读它的日志文件
-- Web 服务 + 本地代理（如 Envoy）：代理必须在主应用旁边才能拦截它的流量
-- 应用 + 配置刷新器：定期从外部拉配置写入共享目录
+如果把它们强行拆成两个独立 Pod，调度器可能把它们散落到两台不同的机器上，不仅无法通过 `localhost` 互通、无法共享本地磁盘目录，生命周期也各自漂移。**Pod 正是用一个显式的边界，把“必须同生共死、紧密协作”的进程绑定在一起。**
 
-如果把它们放成独立 Pod，就会遇到：IP 不同（没法 localhost 通信）、存储不共享、生命周期不同步（一个挂了另一个还活着）。**Pod 把"这些进程必须绑在一起"的语义显式表达出来**——调度器把整个 Pod 当作一个整体调度到同一节点。
+### 4.1.2 Pod 内部的共享与隔离边界
 
-### 4.1.2 Pod 的共享边界（到底共享什么）
+每个 Pod 启动时，`kubelet` 会先创建一个极简基础设施容器 **`pause`（Pod 沙箱）**，由它牢牢占住共享命名空间，随后 Init 容器与业务容器依次加入该沙箱：
 
-| Pod 内共享 | 含义 |
-|---|---|
-| 网络命名空间 | 一个 Pod IP + 一个端口空间；容器间用 `localhost` 互访 |
-| UTS 命名空间 | 共享主机名 |
-| 存储卷 | Pod 级卷可被所有容器挂载（如共享日志目录） |
-| 生命周期 | 一起调度、一起终止 |
-
-**不共享**：PID 命名空间（默认不共享——容器间看不到对方的进程）、cgroups（各自独立的资源限制）。
-
-> 第 2 章讲过 pause 容器：Pod 的"沙箱"持有这些共享命名空间，应用容器挂靠进来。**Pod 的 IP 属于沙箱**——这也是"删 Pod = 整个 Pod 消亡"的技术根源。
-
-### 4.1.3 单容器 vs 多容器：三种协作模式
-
-绝大多数 Pod 只有一个容器；需要多容器时，有约定俗成的三种模式：
-
-- **sidecar（边车）**：辅助主容器，如日志采集（filebeat）、指标暴露（prometheus-exporter）、本地文件同步。特点：**跟在主应用旁边，增强而不侵入**
-- **Adapter（适配器）**：把主容器的输出**转换成统一格式**，如把应用日志转成标准 JSON、把指标转成监控系统格式
-- **Ambassador（大使）**：代表主容器访问外部，如本地代理（连数据库的连接池代理、访问外部服务的代理）
-
-> **决策逻辑**：先问"能不能一个容器搞定？"——单容器最简单，运维成本最低；只有当进程必须**同生命周期、共享本地资源**时才拆多容器（sidecar 等模式）。
-
----
-
-## 4.2 容器的配置要素
-
-### 4.2.1 镜像与拉取策略（imagePullPolicy）
-
-**问题**：节点上已经有镜像了，还要不要重新拉？
-
-**三种策略**：
-
-- **IfNotPresent**：本地有就用本地，没有才拉
-- **Always**：每次都到仓库拉（检查 digest，有变化就更新）
-- **Never**：只用本地镜像，绝不拉取（离线环境）
-
-**关键认知：默认策略由镜像 tag 决定**：
-
-- 镜像带具体版本（`nginx:1.27`）→ 默认 **IfNotPresent**（版本不可变，本地有就不用重复拉）
-- 镜像用 `:latest`（或没写 tag）→ 默认 **Always**（latest 是"移动靶"，每次启动都要确认最新）
-
-> 这个默认行为的设计很巧妙：**版本化镜像假设"tag 即契约"（不可变），latest 假设"始终要最新"**。生产实践：永远用具体版本号 + IfNotPresent，避免 `:latest` 的不可预测性。
-
-### 4.2.2 命令与参数（command / args）
-
-容器镜像里定义了默认启动命令（Dockerfile 的 `ENTRYPOINT` 和 `ENTRYPOINT`）。Kubernetes 可以**覆盖**它们：
-
-| Kubernetes 字段 | 覆盖 Dockerfile 的 | 作用 |
+| 维度 | 是否共享 | 底层机制与工程含义 |
 |---|---|---|
-| `command` | `command` | 替换启动程序 |
-| `args` | `args` | 替换启动参数 |
+| **Network 命名空间** | **共享** | 同一个 Pod IP 与端口空间；内部容器直接通过 `localhost:<port>` 通信（但两个容器不能同时监听相同端口） |
+| **UTS 命名空间** | **共享** | 共享同一个主机名（默认为 Pod 名称） |
+| **IPC 命名空间** | **共享** | 支持进程间共享内存（`/dev/shm`）、信号量与消息队列 |
+| **存储卷（Volume）** | **共享** | Pod 级声明的 `emptyDir` / `ConfigMap` / `PVC` 可同时挂载给多个容器，零网络开销共享文件 |
+| **生命周期** | **共享** | 一起调度到同一节点、一起迁徙与销毁 |
+| **Mount 命名空间** | **不共享** | 每个容器拥有各自独立的镜像根文件系统 `/`（按需单独挂载卷） |
+| **PID 命名空间** | **默认不共享** | 默认各自隔离（如需故障排查或进程互通，可显式设 `shareProcessNamespace: true`） |
+| **cgroups v2 限制** | **默认独立** | 默认按容器分别限额；v1.38 支持叠加 **Pod 级 `resources`** 统一预算（§4.5.3） |
 
-**覆盖规则**（容易混淆，重点记忆）：
+!!! abstract "核心认知"
+    因为 **Pod IP 属于 `pause` 沙箱容器**，所以只要 `pause` 沙箱还在，即使主业务容器崩溃重启十次，**Pod IP 也纹丝不动**；反过来，一旦删除整个 Pod，沙箱销毁，所有内部容器一并消亡。
 
-- 只写 `args` → 程序不变（用镜像的 ENTRYPOINT），只换参数
-- 只写 `command` → 程序换掉，参数用镜像默认 CMD（如果新程序不需要参数，要同时清掉 args）
-- 都写 → 程序和参数全换
+### 4.1.3 多容器协作的三种经典模式
 
-> **为什么需要覆盖**：同一镜像跑不同任务（如 busybox 镜像既当"睡眠容器"又当"一次性任务"）、调试（进容器跑 shell）、镜像默认命令在集群环境不适用时。kubectl 命令式创建时用 `--command -- <命令>`（**v1.36 必须带 `--command -- <命令>` 分隔符**）。
+大多数情况下，**一个 Pod 只放一个容器**（运维最简单、扩缩容粒度最清晰）。仅当进程必须共享本地网络/文件并同生共死时，才采用以下三种模式：
 
-### 4.2.3 环境变量
+- **Sidecar（边车）**：辅助主容器并增强其能力，如日志转发（Fluent Bit）、服务网格代理（Envoy）、备份/同步代理。
+- **Adapter（适配器）**：将主容器的异构输出转换为平台统一标准格式，如把旧应用私有文本日志转成标准 JSON，或把业务指标转为 Prometheus 格式暴露。
+- **Ambassador（大使）**：代表主容器连接外部世界，对主容器屏蔽复杂的拓扑与鉴权细节，如本地数据库连接池代理（Cloud SQL Proxy / PgBouncer）。
 
-环境变量是给容器传配置的最直接方式：
+> **决策逻辑**：**“能一个容器搞定绝不拆两个”**；一旦拆分为多容器，优先评估是否使用 **原生 Sidecar（§4.3.3）** 来获得确定的启动与终止顺序。
 
-- **静态值**：`env: [{name: MODE, value: prod}]`——写死在 Pod 定义里
-- **动态来源**：从 ConfigMap/Secret 引用（第 8 章）、从 Downward API 注入自身元数据（§4.5.4）
+---
 
-> 环境变量的局限：不适合传"文件型配置"（如整个配置文件）；文件型用 ConfigMap 卷挂载（第 8 章）。
+## 4.2 容器的核心配置要素
 
-### 4.2.4 标签与注解（Pod 层面）
+### 4.2.1 镜像与拉取策略（`imagePullPolicy`）
 
-第 2 章讲过两者的区别（标签可被选择器选中、注解只是说明）。在 Pod 层面补充两点：
+`imagePullPolicy` 决定 `kubelet` 启动容器前是否需要访问镜像仓库校验或拉取镜像：
 
-- **Pod 的标签是"被管理的凭据"**：Deployment/Service 靠它选中 Pod——**标签与选择器必须精确匹配**，错了 Pod 就"没人管"（删了不重建、流量不进）
-- **注解常用于声明"意图"**：如 `kubernetes.io/change-cause`（记录这次更新原因）、监控告警配置等——控制器/工具读取，但**不参与选择**
+| 取值 | 行为逻辑 | 典型适用场景 |
+|---|---|---|
+| **`IfNotPresent`** | 节点本地已有该镜像则直接复用，没有才远程拉取 | **生产环境默认推荐**（配合不可变版本 tag） |
+| **`Always`** | 每次启动容器都向仓库发起 HEAD 校验（digest 变了就拉新层，没变则复用本地缓存） | 开发调试快速迭代同名 tag、或安全合规强制校验 |
+| **`Never`** | 仅使用节点本地预加载镜像，绝不发起任何网络拉取 | 完全断网的离线机房 / 气隙环境 |
 
-### 4.2.5 生产基线：SecurityContext 概览
+**默认策略隐藏规则（高频面试与排障点）**：
 
-**问题**：容器默认以 root 运行（第 1 章：容器内 root 与宿主机共享内核权限，被攻破有逃逸风险）。**SecurityContext** 是容器/Pod 的"安全设置区"，声明降权与加固（第 12 章深入）：
+- 镜像带有明确版本号（如 `nginx:1.27.3`）→ Kubernetes 默认 **`IfNotPresent`**。
+- 镜像使用 `:latest` **或未写 tag** → Kubernetes 默认 **`Always`**（因为 `:latest` 被视作随时可能覆盖的“移动靶”）。
+
+!!! warning "生产避坑：严禁在生产环境使用 `:latest`"
+    使用 `:latest` + 默认 `Always` 会带来两大灾难：① 不同时间扩容出来的 Pod 可能跑着不同代码版本，故障无法复现；② 若外部镜像仓库抖动或凭据临时过期，即便节点本地已有缓存，新重启的 Pod 也会直接卡死在 `ImagePullBackOff`。**生产铁律：使用不可变语义化版本号（甚至 `@sha256:...` digest）+ `IfNotPresent`。**
+
+### 4.2.2 启动命令与参数（`command` / `args`）
+
+容器镜像的 Dockerfile 中定义了默认启动行为（`ENTRYPOINT` 与 `CMD`）。在 Kubernetes Pod 清单中可以通过 `command` 和 `args` 精准覆盖它们：
+
+| Kubernetes 字段 | 对应并覆盖 Dockerfile 的 | 作用 |
+|---|---|---|
+| **`command`** | **`ENTRYPOINT`** | 替换启动可执行程序 |
+| **`args`** | **`CMD`** | 替换传递给启动程序的参数 |
+
+**四象限覆盖规则速查（切记不是追加，而是替换）**：
+
+| Pod YAML 写法 | Dockerfile 既有 `ENTRYPOINT` + `CMD` | 实际执行的命令 |
+|---|---|---|
+| 都不写 | 有 `ENTRYPOINT` / `CMD` | 镜像默认 `ENTRYPOINT CMD` |
+| 只写 `args` | 有 `ENTRYPOINT` | 沿用镜像 **`ENTRYPOINT`** + 新的 **`args`** |
+| 只写 `command` | 有 `ENTRYPOINT` + `CMD` | 仅执行新的 **`command`**（镜像原有 `ENTRYPOINT` 和 `CMD` **全部被丢弃**！） |
+| `command` + `args` 都写 | 有 `ENTRYPOINT` + `CMD` | 完整替换为新的 **`command args`** |
+
+> **CKA 命令提示**：使用 `kubectl run` 命令式覆盖启动命令时，**必须带上 `--command --` 分隔符**（在 Kubernetes v1.38 下同样适用），例如：
+> `kubectl run debug --image=busybox:1.36 --command -- sh -c "sleep 3600"`。
+
+### 4.2.3 环境变量与外部配置边界
+
+- **静态直写**：`env: [{name: LOG_LEVEL, value: info}]`——适合极少数固定参数。
+- **动态引用**：来自 `ConfigMap` / `Secret`（第 8 章）或 Pod 自身元数据 `Downward API`（§4.5.5）。
+- **边界提醒**：环境变量只在进程启动时注入一次，运行时无法热更新；多行配置文件或需要热加载的配置，应改用 `ConfigMap` / `Secret` **卷挂载**。
+
+### 4.2.4 Pod 标签与注解
+
+- **标签（Label）**：控制器与 Service 认领 Pod 的唯一凭据——改错一个标签，Pod 会立刻被 Service 摘除流量，甚至变成无人认领的“孤儿 Pod”（同时控制器会补建新 Pod！）。
+- **注解（Annotation）**：供工具与人类读取的扩展元信息（如 `kubernetes.io/change-cause`、监控采集开关 `prometheus.io/scrape: "true"`），不参与 Selector 筛选。
+
+### 4.2.5 安全基线：`SecurityContext` 概览
+
+容器默认以 `root`（UID 0）运行，一旦应用存在远程代码执行漏洞，攻击者更容易结合内核漏洞实现容器逃逸。生产推荐从第 4 章起就养成最小权限习惯（第 12 章配合 Pod Security Admission 强制落地）：
 
 ```yaml
 spec:
-  securityContext:                      # Pod 级：对 Pod 内所有容器生效
-    runAsNonRoot: true                  # 禁止以 root（UID 0）运行，否则拒绝启动
-    runAsUser: 1000                     # 指定运行用户（UID）
+  securityContext:                        # Pod 级：对 Pod 内所有容器默认生效
+    runAsNonRoot: true                    # 强制禁止以 UID 0（root）启动
+    runAsUser: 1000                       # 指定非特权运行 UID
+    seccompProfile:
+      type: RuntimeDefault                # 启用容器运行时默认系统调用白名单
   containers:
   - name: app
-    securityContext:                    # 容器级：只对本容器生效
-      readOnlyRootFilesystem: true      # 根文件系统只读（防写入恶意文件）
+    image: myapp:1.2.0
+    securityContext:                      # 容器级：精细覆盖本容器设置
+      allowPrivilegeEscalation: false     # 禁止子进程通过 setuid 等提权
+      readOnlyRootFilesystem: true        # 根文件系统只读（仅允许写入显式挂载的卷）
       capabilities:
-        drop: ["ALL"]                   # 丢弃全部 Linux 能力（最小能力原则）
+        drop: ["ALL"]                     # 丢弃全部 Linux Capabilities
 ```
 
-| 字段 | 作用 | 防什么 |
-|---|---|---|
-| `runAsNonRoot` + `runAsNonRoot` | 非 root 运行 | 容器逃逸、root 权限滥用 |
-| `readOnlyRootFilesystem` | 根文件系统只读 | 恶意文件写入（卷仍可写） |
-| `capabilities.drop: ["ALL"]` | 丢弃能力 | 危险内核能力（SYS_ADMIN 等） |
-| `allowPrivilegeEscalation: false` | 禁止提权 | 子进程提权 |
-
-> **为什么在这里先提**：SecurityContext 是**容器配置的一部分**（第 12 章会讲 PSA 如何强制它）——先建立"容器默认不安全、要声明降权"的基线认知，第 12 章"自觉 vs 强制"才立得住。
+| 安全字段 | 防御的核心风险 |
+|---|---|
+| `runAsNonRoot` + `runAsUser` | 禁止 root 启动并锁定低权限 UID，大幅降低逃逸后破坏力 |
+| `readOnlyRootFilesystem: true` | 阻止攻击者篡改二进制或向根分区写入木马（临时目录单独挂 `emptyDir`） |
+| `capabilities.drop: ["ALL"]` | 剥离 `CAP_SYS_ADMIN`、`CAP_NET_RAW` 等危险内核能力 |
+| `allowPrivilegeEscalation: false` | 防止进程运行期提升权限 |
 
 ---
 
-## 4.3 Init 容器：启动前的"先决条件执行器"
+## 4.3 Init 容器与原生 Sidecar 容器 ⭐
 
-### 4.3.1 为什么需要 Init 容器
+### 4.3.1 普通 Init 容器：启动前的“先决条件执行器”
 
-主容器启动前，常常有必须先完成的准备工作：
+主应用启动前，常有一些**做完就撤**的一次性准备工作：
 
-- **等待依赖就绪**：数据库还没起来，主应用别急着连（如 `while ! nc -z mysql 3306; do sleep 1; done`）
-- **预置数据/权限**：下载配置文件、初始化目录、设置文件权限
-- **预热缓存**：启动前先把缓存填充好
+- **等待上游依赖就绪**：如轮询数据库或注册中心端口，避免主程序一启动就因连不上库而 `CrashLoopBackOff`。
+- **预置文件与权限**：从对象存储下载配置/模型权重至共享卷，或 `chown` 修复持久化卷目录权限。
+- **执行轻量初始化脚本**：校验配置合法性、生成本地证书或预热缓存。
 
-这些工作如果放进主容器：会和主进程争抢资源、逻辑混杂、且"启动慢导致探针误杀"（§4.4.2）。**Init 容器的定位：在主容器之前按顺序完成准备，做完就退出**。
+**普通 Init 容器的四大铁律**：
 
-### 4.3.2 工作机制
+1. **严格串行**：按 YAML 中 `initContainers` 的声明顺序逐个执行，前一个必须以 **`exit 0` 成功退出**，下一个才会启动。
+2. **失败重来**：任一 Init 容器失败，若 Pod `restartPolicy: Always`，`kubelet` 会从**第一个 Init 容器**开始全部重跑（保证共享卷状态的幂等确定性）。
+3. **镜像独立且更安全**：主容器可以使用不含 shell/`curl`/`nc` 的极简 `distroless` 镜像，而把初始化工具隔离在 Init 容器镜像里，缩小主容器攻击面。
+4. **不参与探针**：普通 Init 容器没有持续健康探针（`startup`/`readiness`/`liveness`）。
 
-```text
-Pod 调度到节点
-   │
-   ▼
-Init 容器按声明顺序逐个执行：
-   init-1（等待数据库）──成功──► init-2（预置数据）──成功──► 主容器启动
-        │ 失败                    │ 失败
-        ▼                        ▼
-   按重启策略重试（restartPolicy=Always 时整个 Pod 重启，重跑所有 init）
+### 4.3.2 传统 Sidecar 的四大痛点
+
+过去没有原生 Sidecar 特性时，工程师只能把日志采集器、Envoy 代理、数据库连接池代理等辅助容器直接塞进 `spec.containers[]` 里，与主容器平起平坐。这种做法在生产中暴露了**四个致命痛点**：
+
+1. **启动顺序无法保证**：代理容器与主容器并发启动，主应用启动极快时，第一批业务请求打向本地代理却因代理还没准备好而直接报 `Connection Refused`。
+2. **Job / 批处理永远卡死**：在 `Job` 场景中，主任务容器明明已经 `exit 0` 跑完了，但放在 `containers[]` 里的日志/数据库代理 Sidecar 依然在 `Running`——**Job 控制器认为 Pod 还没结束，永远无法标记 `Completed`**，开发者不得不写各种脏脚本发信号强杀 Sidecar！
+3. **终止顺序不可控**：Pod 优雅终止时，`kubelet` 会**同时**向所有 `containers[]` 发送 `SIGTERM`——如果网络代理比主应用早退出 1 秒，主应用最后那批收尾请求（或上报指标/日志）就会全部丢失。
+4. **普通 Init 容器无法使用 Sidecar**：如果一个普通 Init 容器（如数据库 Schema 迁移）需要通过本地 Cloud SQL Proxy 访问数据库，它无法等到 `containers[]` 里的代理启动。
+
+### 4.3.3 原生 Sidecar 容器（`initContainers[].restartPolicy: Always` · GA）⭐
+
+为了彻底解决上述痛点，Kubernetes 引入了 **原生 Sidecar 容器**（v1.28 Alpha → v1.29 Beta → **v1.33 正式 GA**，在 **v1.38** 中完全成熟且默认开启）。
+
+**它的语法极简**：把辅助容器放进 `spec.initContainers`，并显式为该容器加上 **`restartPolicy: Always`**！
+
+```mermaid
+sequenceDiagram
+    participant KL as kubelet
+    participant INIT1 as 普通 Init 容器\n（迁移/准备）
+    participant SC as 原生 Sidecar 容器\n（initContainers + restartPolicy: Always）
+    participant APP as 主业务容器\n（containers）
+
+    Note over KL,APP: 阶段一：确定性顺序启动
+    KL->>INIT1: ① 启动普通 Init
+    INIT1-->>KL: 执行完成（exit 0）
+    KL->>SC: ② 启动原生 Sidecar
+    SC-->>KL: startupProbe / readinessProbe 就绪！
+    Note over SC: Sidecar 保持长期 Running（崩溃会被自动重启）
+    KL->>APP: ③ 确认 Sidecar 就绪后，才启动主容器！
+
+    Note over KL,APP: 阶段二：运行期并行伴随（Job 场景下 APP 完结即自动终止 SC）
+    APP->>SC: 主容器持续通过 localhost 访问代理 / 共享卷
+
+    Note over KL,APP: 阶段三：严格逆序优雅终止
+    KL->>APP: ④ 先终止主业务容器（SIGTERM + 排空）
+    APP-->>KL: 主容器安全退出
+    KL->>SC: ⑤ 最后终止原生 Sidecar（保障收尾流量与日志不丢！）
+    SC-->>KL: Sidecar 安全退出
 ```
 
-**关键规则**：
+> 读图要点：**原生 Sidecar 的生命线“先起、后死、全程护航”**——它启动在主容器之前（且支持用 `startupProbe` 卡住门禁），在 Job 场景下主容器完成后会被 `kubelet` 自动优雅终止（Job 正常 `Completed`！），在 Pod 删除时又排在主容器**之后**才关闭，确保主容器收尾时网络代理和日志收集依然在线。
 
-- **顺序执行**：多个 Init 容器严格按声明顺序，前一个成功后下一个才启动
-- **失败即重来**：某个 Init 失败 → 整个 Pod 重启，**所有 Init 容器从头再跑**（不是从失败的继续）
-- **共享卷**：Init 容器与主容器共享 Pod 卷——预置的数据写在共享卷里，主容器直接读
-- **独立镜像**：Init 容器可以用与主容器不同的镜像（如主容器是精简运行时镜像，Init 用带工具的镜像下载数据）
-- **与主容器隔离**：Init 容器不参与探针检查、不占用主容器的资源声明
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: order-report-job
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure               # Pod 级重启策略（Job 场景）
+      initContainers:
+      - name: wait-schema
+        image: busybox:1.36
+        command: ["sh", "-c", "echo 'prep done'"]
+      - name: proxy-sidecar                  # 原生 Sidecar 容器！
+        image: envoyproxy/envoy:v1.31-latest
+        restartPolicy: Always                # 关键字段：声明为原生 Sidecar（GA）
+        startupProbe:                        # 支持全部探针，未就绪前不会启动主容器！
+          tcpSocket:
+            port: 15001
+          periodSeconds: 2
+          failureThreshold: 30
+      containers:
+      - name: report-worker
+        image: myapp/report-worker:1.4.0
+        command: ["sh", "-c", "echo 'running report' && sleep 5"]
+```
 
-> **为什么"失败从头跑"**：Init 容器可能修改共享卷的中间状态——从第一个重跑保证"准备动作的确定性"，避免半成品状态。
+**普通 Init vs 传统 Sidecar vs 原生 Sidecar 全维度对比**：
 
-### 4.3.3 Init 容器 vs sidecar 容器
+| 维度 | 普通 Init 容器 | 传统 Sidecar（`containers[]`） | **原生 Sidecar（`initContainers` + `restartPolicy: Always`）** |
+|---|---|---|---|
+| **启动时机** | 主容器之前，串行执行 | 与主容器并发（顺序无保证） | **主容器之前，待其 `startupProbe` 通过后才放行后续容器** |
+| **运行生命周期** | 一次性，跑完即 `exit 0` | 与主容器并行长期运行 | 与主容器并行长期运行（独立重启，不拖累整个 Pod） |
+| **Job 退出兼容性** | 兼容 | **不兼容**（永不退出导致 Job 卡死） | **原生完美兼容**（主容器全部结束后自动终止 Sidecar） |
+| **终止顺序** | 启动期已退出 | 与主容器同时收到 `SIGTERM` | **严格逆序：主容器先停，原生 Sidecar 后停** |
+| **是否支持探针** | 不支持 | 支持 | **完整支持 `startup`/`readiness`/`liveness`** |
+| **对普通 Init 可见性** | 仅前序 Init | 不可见 | **后续普通 Init 可直接复用先启动的原生 Sidecar！** |
 
-| 维度 | Init 容器 | sidecar 容器 |
-|---|---|---|
-| 运行时机 | 主容器**之前**，跑完即退出 | 与主容器**并行**长期运行 |
-| 生命周期 | 一次性 | 与 Pod 同生共死 |
-| 典型场景 | 等待依赖、预置数据 | 日志采集、代理 |
-
-> 判断：**"做完就撤"的用 Init，"长期伴随"的用 sidecar**。
+> **决策逻辑**：**“做完就撤”用普通 Init 容器；“长期伴随主容器”的新项目一律优先用原生 Sidecar（`initContainers[].restartPolicy: Always`）**——传统 `containers[]` Sidecar 仅在兼容极老集群（< v1.29）时保留。
 
 ---
 
-## 4.4 容器生命周期管理
+## 4.4 容器生命周期管理、三探针与优雅终止
 
-### 4.4.1 容器的三种状态
+### 4.4.1 容器的三种状态与高频退出码
 
-kubelet 眼中的容器状态（`kubectl get pod -o yaml` 的 `kubectl get pod -o yaml`）：
+在 `kubectl get pod <名> -o yaml` 的 `status.containerStatuses[].state` 中，容器永远处于三种状态之一：
 
-- **Waiting**：正在准备（拉镜像、创建等）
-- **Running**：正在运行
-- **Terminated**：已退出（正常/异常，含退出码）
+- **`Waiting`**：正在等待前置条件（常见 `reason`：`ContainerCreating`、`PodInitializing`、`ImagePullBackOff`、`CrashLoopBackOff`）。
+- **`Running`**：容器进程正在运行中。
+- **`Terminated`**：容器已退出（含 `exitCode` 与 `reason`，如 `Completed`、`OOMKilled`）。
 
-**退出码的意义**（排障必读）：0 = 正常退出；非 0 = 异常（1 通用错误、137 = SIGKILL（如内存超限被杀）、143 = SIGTERM）。**看到 137 先怀疑内存超限**（第 10 章排障展开）。
+**高频退出码排障速查（第 16 章展开）**：
 
-### 4.4.2 三种探针：各管一件事
+| 退出码 | 信号 / 含义 | 第一怀疑方向 |
+|---|---|---|
+| **`0`** | 正常退出 | Job 完成，或主进程意外自行结束 |
+| **`1` / `2`** | 通用应用错误 / Shell 命令误用 | 查 `kubectl logs -p` 看程序报错或 `command`/`args` 写错 |
+| **`126` / `127`** | 权限不足无法执行 / 命令不存在 | 检查可执行位 `chmod +x` 与镜像内二进制路径 |
+| **`137`** | **`SIGKILL`（128 + 9）强制杀死** | **头号嫌疑：内存超限 `OOMKilled`**；其次是 `livenessProbe`/优雅终止超时强杀 |
+| **`143`** | **`SIGTERM`（128 + 15）正常终止** | 滚动更新、删除 Pod、节点驱逐发出的标准退出信号 |
 
-Kubernetes 用探针（Probe）回答三个不同的问题：
+### 4.4.2 三种探针：各司其职的协作流
 
-**readinessProbe（就绪探针）——"能用了吗？"**
+Kubernetes 通过三类探针（Probe）精准回答关于容器健康的三个不同问题：
 
-- 决定**是否把流量发给这个 Pod**（Service 后端列表是否包含它）
-- 失败 → 从 Service 摘除（但 Pod 不重启）——服务"没准备好"时不让用户流量进来
-- 典型场景：应用启动慢（要加载缓存、连数据库），ready 前流量不进
+- **`startupProbe`（启动探针）——“启动完成了吗？”**：专门保护慢启动应用（如 JVM 预热、大模型加载）。在 `startupProbe` 成功之前，`liveness` 与 `readiness` **完全不介入检查**；如果超过 `failureThreshold × periodSeconds` 仍未通过，才重启容器。
+- **`readinessProbe`（就绪探针）——“能接流量了吗？”**：控制该 Pod 是否加入后端 Service 的 `EndpointSlice`。失败时**只摘除流量，绝不重启容器**——避免瞬时下游抖动引发全集群连锁重启雪崩！
+- **`livenessProbe`（存活探针）——“是不是假死了？”**：捕获“进程仍在但已死锁/无响应”的僵死状态。连续失败达到阈值后，`kubelet` 杀死容器并按 `restartPolicy` 尝试自愈。
 
-**livenessProbe（存活探针）——"还活着吗？"**
-
-- 决定**是否重启这个容器**
-- 失败 → kubelet 杀掉容器并按重启策略重建——自愈机制（死锁、内存泄漏、假死）
-- 典型场景：进程活着但业务卡死（如死循环、goroutine 泄漏）
-
-**startupProbe（启动探针）——"开始检查了吗？"**
-
-- 决定 **liveness/readiness 什么时候开始检查**
-- 启动阶段只查 startupProbe（成功后才开始查另外两个）——**解决"慢启动应用被误杀"**：如果应用要 60 秒才起来，liveness 默认 10 秒就开始查，会把"还在启动"误判为"死了"
-- 典型场景：JVM 启动、加载大模型、冷启动慢的应用
-
-**三者的配合关系**（一个图讲清）：
-
-<!-- 原 ASCII 图已转为 Mermaid -->
 ```mermaid
 flowchart TD
-    start(["容器启动"]) --> sp{"startupProbe\n通过？"}
-    sp -- "否" --> wait["继续等待\n不查其他探针"]
+    start(["容器启动"]) --> hasSP{"配置了\nstartupProbe？"}
+    hasSP -- "是" --> sp{"startupProbe\n通过？"}
+    sp -- "否（未超阈值）" --> wait["继续等待\n不执行 liveness/readiness"]
     wait --> sp
-    sp -- "是" --> rp{"readinessProbe\n通过？"}
-    rp -- "否" --> remove["从 Service 摘除\n流量不进入"]
-    rp -- "是" --> lp{"livenessProbe\n通过？"}
-    lp -- "否" --> restart["重启容器"]
-    restart --> sp
-    lp -- "是" --> running(["持续运行\n循环检查"])
-    running --> rp
+    sp -- "是" --> loop
+    hasSP -- "否" --> loop
+
+    subgraph loop["运行期持续循环巡检"]
+        direction LR
+        rp{"readinessProbe\n通过？"} -- "否" --> rm["从 EndpointSlice 摘除\n停止导入新流量（不重启）"]
+        rp -- "是" --> add["加入 Service 后端\n正常接收业务流量"]
+        lp{"livenessProbe\n通过？"} -- "否" --> rst["杀掉容器并重建\n（触发重启计数 +1）"]
+    end
+
+    rst --> start
 
     style start fill:#E8F4FD,stroke:#4A90D9
-    style running fill:#E8F8E8,stroke:#5BA85B
-    style restart fill:#FDECEA,stroke:#D94F4F
-    style remove fill:#FFF3E0,stroke:#E08A3C
+    style add fill:#E8F8E8,stroke:#5BA85B
+    style rm fill:#FFF3E0,stroke:#E08A3C
+    style rst fill:#FDECEA,stroke:#D94F4F
+    style loop fill:#F5F5F5,stroke:#666666
 ```
 
-> 读图要点：**startup 通过前另外两个探针都不查**（慢启动保护）；readiness 失败只摘流量不重启；liveness 失败才重启——三个探针的失败后果各不相同（摘除/重启/等待）。
+> 读图要点：切忌把 **`readinessProbe` 和 `livenessProbe` 写成查同一个重依赖接口**！例如如果 `livenessProbe` 去查外部数据库，数据库抖动 10 秒会导致**所有业务 Pod 被同时重启**，把小抖动放大成全站雪崩。铁律：**`liveness` 只查进程本身轻量存活（如 `/livez`），`readiness` 才反映能否正常对外服务（如 `/readyz`）**。
 
-**探针的参数**（速查）：`initialDelaySeconds`（启动后等多久才第一次查）、`periodSeconds`（探测间隔）、`timeoutSeconds`（单次超时）、`failureThreshold`（连续几次失败才判定失败）、`successThreshold`（几次成功才判定成功）。
+**核心参数速查**：`initialDelaySeconds`（首次探测前延迟，默认 0）、`periodSeconds`（探测周期，默认 10s）、`timeoutSeconds`（单次超时，默认 1s）、`failureThreshold`（连续失败几次判定失败，默认 3）、`successThreshold`（失败后连续成功几次恢复，`liveness`/`startup` 必须为 1）。
 
-> **决策逻辑**：三个探针不是都要配——**最小化原则**：只配必要的。readiness（大多数有流量的服务要配）、liveness（有死锁/泄漏风险的配）、startup（启动超过默认 10s 的必须配，否则可能被 liveness 误杀）。
+### 4.4.3 四种探测方式选型
 
-### 4.4.3 探针的实现方式：怎么探测
-
-| 方式 | 原理 | 适用 |
+| 方式 | 判定成功标准 | 典型适用场景 |
 |---|---|---|
-| `httpGet` | 发 HTTP GET，**状态码 200-399** 视为成功 | HTTP 服务（最常用） |
-| `tcpSocket` | 尝试建立 TCP 连接，能连上即成功 | 非 HTTP 协议（数据库、Redis） |
-| `exec` | 容器内执行命令，**exit 0** 视为成功 | 无法用端口判断的场景（检查内部状态文件） |
-| `grpc` | gRPC 健康检查协议（v1.24+） | **gRPC 微服务**（无需额外探针实现，走 gRPC 健康协议） |
+| **`httpGet`** | HTTP 状态码 `200–399` | Web / REST API 微服务（最贴近业务可用性） |
+| **`tcpSocket`** | 成功完成 TCP 三次握手 | 数据库、Redis、Kafka 等非 HTTP TCP 协议 |
+| **`exec`** | 容器内执行命令退出码为 `0` | 检查本地状态文件、队列积压等定制逻辑（开销略高，避免过频） |
+| **`grpc`** | 实现 `grpc.health.v1.Health` 并返回 `SERVING` | 原生 gRPC 微服务（无需额外开 HTTP 健康端口） |
 
-> 选择逻辑：**HTTP 服务用 httpGet（最贴近真实可用性）；TCP 服务用 tcpSocket；都没有的用 exec；gRPC 服务用 grpc 探针**。注意探测路径要选"真实反映可用性"的端点（如 `/healthz`，而不是只返回 200 的静态页）。gRPC 探针要求服务端实现 gRPC 健康检查协议（`/healthz`）。
+### 4.4.4 生命周期钩子与优雅终止（零停机发布的命脉）
 
-### 4.4.4 生命周期钩子与优雅终止
+- **`postStart` 钩子**：容器创建后立即触发，与主进程**异步并发执行**（主进程不会等它），若 `postStart` 失败会导致容器终止重启。
+- **`preStop` 钩子**：终止流程中在发送 `SIGTERM` **之前**触发，属于**阻塞式执行**（消耗 `terminationGracePeriodSeconds` 宽限期预算），是排空存量连接的黄金窗口。
 
-**postStart（启动后钩子）**：容器**启动后**立即执行的动作（如注册到注册中心、初始化脚本）。两个关键点：
+**注意一个生产极易踩坑的“异步并发竞态”**：当发起 `kubectl delete pod` 或滚动更新时，**控制面从 `EndpointSlice` 摘除该 Pod** 与 **`kubelet` 发起终止容器** 是**两条并行异步的路径**！因为 `kube-proxy` 同步内核规则需要几百毫秒到数秒，如果容器收到 `SIGTERM` 瞬间就关闭监听端口，仍然在途的新请求就会打到已关闭端口上，直接返回 **502 / Connection Refused**！
 
-- 与主进程**并发执行**——不是阻塞等待！主进程不会等 postStart 跑完
-- 与探针无关——postStart 失败不会导致重启（只记录事件）
-
-**preStop（终止前钩子）**：容器**被终止前**执行的动作（如通知注册中心下线、排空连接、保存状态）。它是**阻塞式**的——必须执行完（或超时）才继续终止流程。
-
-**优雅终止的完整流程**（这是"发布不中断"的关键机制）：
-
-<!-- 原 ASCII 图已转为 Mermaid -->
 ```mermaid
 flowchart TD
-    del(["删除 Pod\nkubectl delete / 滚动更新 / drain"]) --> term["① 状态 Terminating\n从 Service 摘除"]
-    term --> pre["② 执行 preStop 钩子\n（排空连接/反注册，阻塞）"]
-    pre --> sig["③ 向主进程发 SIGTERM\n（应用自己收尾）"]
-    sig --> grace["④ 等待宽限期\nterminationGracePeriodSeconds（默认 30s）"]
-    grace --> ok{"应用在期限内\n退出？"}
-    ok -- "是" --> done(["结束（优雅）"])
-    ok -- "否（超时）" --> kill["⑤ 发 SIGKILL 强杀"]
-    kill --> done
+    del(["触发终止\nkubectl delete / 滚动更新 / drain"]) --> split{"两条异步链路并行触发"}
+
+    split --> net["链路 A（网络面）：标记 Terminating\nEndpointSlice 控制器摘除该 Pod IP\n各节点 kube-proxy 更新内核转发规则"]
+    split --> pod["链路 B（容器面）：kubelet 执行终止\n① 阻塞执行 preStop 钩子\n（常见：sleep 5~10 秒等链路 A 收敛）"]
+
+    pod --> sig["② 向主进程发送 SIGTERM\n（同时原生 Sidecar 仍在运行护航）"]
+    sig --> grace{"③ 宽限期内退出？\n默认 terminationGracePeriodSeconds=30s"}
+    grace -- "是" --> sc["④ 按逆序终止原生 Sidecar\nPod 优雅销毁完成"]
+    grace -- "否（超时）" --> kill["⑤ 发送 SIGKILL 强杀进程（退出码 137）"]
+    kill --> sc
+
+    net -. "必须先于容器关端口完成！" .-> sig
 
     style del fill:#E8F4FD,stroke:#4A90D9
-    style pre fill:#FFF3E0,stroke:#E08A3C
+    style net fill:#FFF3E0,stroke:#E08A3C
+    style pod fill:#E8F4FD,stroke:#4A90D9
     style sig fill:#E8F4FD,stroke:#4A90D9
+    style sc fill:#E8F8E8,stroke:#5BA85B
     style kill fill:#FDECEA,stroke:#D94F4F
-    style done fill:#E8F8E8,stroke:#5BA85B
 ```
 
-> 读图要点：**先摘流量（不再进新请求）→ preStop 排空（处理存量）→ SIGTERM 优雅退出 → 超时才 SIGKILL 兜底**——每一步都在为"不丢请求"服务。
+> 读图要点：**`preStop: sleep 5~10` 的真正作用不是“发呆”，而是用阻塞时间窗口确保链路 A（内核规则摘流）赶在链路 B（应用收到 `SIGTERM` 关端口）之前收敛！** 若应用本身需要 60 秒排空长连接，则必须同步将 `terminationGracePeriodSeconds` 调大到 `preStop耗时 + 应用排空耗时 + 余量`（例如 `80` 秒）。
 
-**为什么这套流程重要**：生产发布/扩缩容/节点维护（drain）都走这个流程——**优雅终止 = 不丢请求**。应用要配合：捕获 SIGTERM 做收尾（关连接、刷数据）；如果收尾需要超过 30 秒，调大 `terminationGracePeriodSeconds`（实验手册（实验 02） Lab 9 实测 5.8s 完整流程）。
+!!! failure "真实生产排障微案例：滚动更新高峰期稳定爆出一小撮 502 错误"
+    **现象**：某电商 API 服务每次执行滚动更新（即便已经配了 `maxUnavailable: 0` + `readinessProbe`），监控面板都在更新瞬间出现数十个 HTTP `502 Bad Gateway` 尖刺，持续约 2–3 秒。
+    **根因**：该服务未配置 `preStop` 钩子，且业务代码捕获 `SIGTERM` 后立刻调用 `server.Close()` 关停监听端口。旧 Pod 被标记 `Terminating` 的同时，部分节点的 `kube-proxy` 与网关尚未同步完最新的 `EndpointSlice`，在途新请求依然被转发到了已经关端口的旧 Pod。
+    **修复**：为容器补充 `lifecycle.preStop.exec.command: ["/bin/sh", "-c", "sleep 8"]`，并将 `terminationGracePeriodSeconds` 设为 `45`，应用端配合平滑 Drain（停止接受新连接但处理完存量请求）。再次高峰期滚动更新，502 错误归零。
 
-### 4.4.5 重启策略（restartPolicy）
+### 4.4.5 重启策略（`restartPolicy`）
 
-容器失败/退出后**要不要重启**，由 `restartPolicy` 决定：
+`spec.restartPolicy` 定义在 **Pod 级**（原生 Sidecar 例外，可单独设为 `Always`）：
 
-- **Always**（默认）：任何退出都重启——Deployment 等长期服务用
-- **OnFailure**：只有异常退出（非 0）才重启——Job 等任务用
-- **Never**：绝不重启——一次性任务（如批处理，跑完就完）
-
-> 注意：重启策略是 **Pod 级**的；由控制器管理的 Pod 通常用默认 Always，Job 场景改为 OnFailure/Never。
+- **`Always`（默认）**：无论退出码为何都重启（Deployment / StatefulSet / DaemonSet 唯一允许值）。
+- **`OnFailure`**：仅在非 0 异常退出时重启（Job / CronJob 常用）。
+- **`Never`**：绝不重启容器，失败直接创建新 Pod 或记录失败（Job 排障保留现场常用）。
 
 ---
 
-## 4.5 资源模型：requests 与 limits
+## 4.5 资源模型：`requests`、`limits` 与 Pod 级 `resources`（v1.38 GA）
 
-### 4.5.1 两个不同的机制（全书最容易混的点）
+### 4.5.1 `requests` vs `limits`：调度承诺 vs 运行时上限
 
-容器可以声明两种资源约束，**它们作用在不同环节、由不同组件执行**：
+| 字段 | 作用阶段 | 执行组件 | 语义 |
+|---|---|---|---|
+| **`requests`（请求量）** | **调度阶段** | `kube-scheduler` | “我最少需要这么多”——寻找剩余可用资源 ≥ `requests` 的节点；同时也是 HPA 利用率计算分母 |
+| **`limits`（上限值）** | **运行阶段** | `kubelet` + cgroups v2 | “我最多只能用这么多”——写入 `cpu.max` 与 `memory.max` 硬约束 |
 
-- **requests（请求量）——调度承诺**：告诉调度器"这个容器至少需要多少"——**决定 Pod 落在哪个节点**（scheduler 过滤依据，第 3 章讲过）
-- **limits（上限）——运行时限制**：告诉 kubelet"最多能用多少"——**决定容器能跑多快/会不会被杀**（运行时执行）
+**CPU 与内存超限的本质差异（牢记！）**：
 
-```text
-requests: CPU 0.5 / 内存 256Mi   ← 调度器：找剩余资源 ≥ 这个值的节点
-limits:   CPU 1 / 内存 512Mi    ← kubelet：容器最多用这么多
+- **CPU 是可压缩资源**：超出 `limits.cpu` 时，内核触发 **CFS/cgroup v2 节流（throttling）**——进程变慢、响应延迟上升，但**不会被杀死**。
+- **内存是不可压缩资源**：超出 `limits.memory` 时，内核触发 **OOM Killer（`SIGKILL`，退出码 `137`）**——没有“慢一点”的选项，直接杀死进程！
+
+> **生产铁律**：内存 `limits` 是防单个泄漏容器拖垮整台节点的最后底线，**必须设置**；CPU `limits` 则视场景权衡（高延迟敏感服务有时故意放宽或不设 CPU `limits`，以防不必要的内核节流尖刺，但必须配合合理的 `requests` 与监控）。
+
+### 4.5.2 QoS 服务质量等级（资源紧张时谁先被杀）
+
+当节点发生内存压力时，`kubelet` 依据 Pod 的 QoS 等级决定驱逐顺序（从低到高依次驱逐）：
+
+1. **`BestEffort`（最先被杀）**：Pod 内所有容器既未设 `requests` 也未设 `limits`。
+2. **`Burstable`（居中）**：不满足 Guaranteed 条件，但至少有一个容器设了 CPU 或内存的 `requests`/`limits`。
+3. **`Guaranteed`（最后被杀，最受保护）**：Pod 内每个容器均同时设置了 CPU 和内存的 `requests` 与 `limits`，且 **`requests == limits`**。
+
+### 4.5.3 Pod 级 `resources`（Kubernetes v1.38 GA）⭐
+
+**历史痛点**：在传统容器级资源模型下，如果一个 Pod 里有“主应用 + 日志 Sidecar + 代理 Sidecar”，运维必须给每个容器**单独死板切分** `requests` 与 `limits`：
+
+- 平时 Sidecar 只用 30Mi，但偶尔日志突发需要 250Mi——不给够就被 OOM，给够了又长期白白占着调度额度（“资源碎片化”）。
+- 同样地，启动期/高峰期主应用与辅助容器往往**错峰**消耗 CPU 和内存，却无法共享同一份资源预算。
+
+**Kubernetes v1.38 正式将 Pod 级资源管理（`spec.resources`）推进为 GA！** 它允许直接为**整个 Pod 定义一个共享资源池**（支持 CPU 与内存）：
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-with-sidecar
+spec:
+  # Pod 级共享资源预算（v1.38 GA）：由 Pod 内所有容器共同消费！
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "512Mi"
+    limits:
+      cpu: "1500m"
+      memory: "1Gi"
+  initContainers:
+  - name: envoy-proxy
+    image: envoyproxy/envoy:v1.31-latest
+    restartPolicy: Always        # 原生 Sidecar：无需再给它单独拍脑袋切小块内存 limits！
+  containers:
+  - name: web-app
+    image: myapp/web:2.0.0
+    # 仍可按需为特定容器叠加更细的容器级上限，受限于 Pod 级总预算
+    resources:
+      requests:
+        memory: "256Mi"
+      limits:
+        memory: "768Mi"
 ```
 
-**CPU 与内存的本质区别**（重要）：
+**核心语义与工程价值**：
 
-- **CPU 是可压缩资源**：超限 → **节流（throttling）**——跑慢点，但不会死
-- **内存是不可压缩资源**：超限 → **OOM 被杀（SIGKILL，退出码 137）**——没有"慢一点"选项
+1. **调度与总量护栏**：`kube-scheduler` 直接以 Pod 级 `spec.resources.requests` 计算节点容量；运行时 cgroups v2 将整个 Pod 放进一个统一的父控制组施加 Pod 级 `limits`，**内部容器可弹性错峰借用彼此空闲的 CPU 和内存，但绝不会突破整个 Pod 的总预算**。
+2. **与容器级资源的关系**：未设置容器级 `resources` 的容器直接共享 Pod 预算；若同时设置了容器级 `requests`/`limits`，调度器按规则取较大有效约束，且所有容器总和不能超出 Pod 级上限。
+3. **配合原地垂直扩缩容（In-Place Pod Vertical Scaling · v1.35 GA）**：现代 Kubernetes 已支持不重启 Pod 动态调整资源配额，与 Pod 级 `resources` 结合大幅提升了 Java/AI 等有状态与多容器服务的资源利用效率。
 
-> 这就是为什么"内存 limit 必须设、CPU limit 可选"：不设 CPU limit 只是不节流（可接受）；**不设内存 limit，一个泄漏的容器可以把整台节点拖垮**（影响同节点的其他 Pod）——生产上内存 limits 是底线。
+> **选型建议**：单容器 Pod 继续使用传统容器级 `resources` 即可；**多容器 Pod（主业务 + 原生 Sidecar / 代理）优先采用 Pod 级 `resources`**，彻底告别给 Sidecar“拍脑袋估内存、估小了 OOM、估大了浪费钱”的窘境。
 
-### 4.5.2 不设置会怎样
+### 4.5.4 Downward API：让 Pod “认识自己”
 
-- 只有 requests 没 limits：调度有保障，但运行时不受限（可超用节点资源）
-- 只有 limits 没 requests：**limits 隐式等于 requests**（Kubernetes 自动补）——注意这个隐含行为
-- 都没有：调度"任何节点都行"（可能挤爆别人），运行时无上限（风险）
+当容器内应用需要在日志、指标标签或注册中心里带上“我是哪个 Pod、运行在哪台节点、我的 IP 是什么”时，可以通过 **Downward API** 将 Pod 自身元数据注入容器（注意：外部业务配置用 `ConfigMap`/`Secret`，自身元信息才用 Downward API）：
 
-### 4.5.3 requests/limits 与 QoS 等级
-
-Kubernetes 根据资源声明把 Pod 分成三个服务质量等级（QoS），**决定节点资源紧张时谁先被杀**：
-
-- **Guaranteed（保证）**：requests = limits（都设且相等）——优先级最高，最后被杀
-- **Burstable（可突发）**：requests < limits，或只设 requests——有最低保障，可超用，中间
-- **BestEffort（尽力而为）**：什么都没设——最容易被杀
-
-> 生产实践：核心服务配 Guaranteed（requests=limits）；一般服务 Burstable；BestEffort 只给测试任务。
-
-### 4.5.4 Downward API：Pod 怎么"认识自己"
-
-**问题**：容器内部怎么知道自己的 Pod 名、命名空间、IP、所在节点？
-
-**Downward API**：把 **Pod 自身的元数据**注入容器（环境变量或文件）——注意它注入的是"自身信息"，不是外部配置（外部配置用 ConfigMap，第 8 章）：
-
-- 环境变量方式：Pod 名、命名空间、节点名、Pod IP（部分字段限制：label/annotation 不能进 env）
-- 文件方式（volume）：label/annotation 等全部字段（挂载成文件，支持热更新）
-
-> **典型用途**：应用上报日志时带"我是哪个 Pod"、监控系统标记来源、按 Pod 标签决定行为。
+- **环境变量注入（`fieldRef` / `resourceFieldRef`）**：支持 Pod 名、命名空间、Pod IP、节点名、ServiceAccount 名、CPU/内存限额等。
+- **文件卷挂载（`downwardAPI` Volume）**：额外支持把 `labels` 与 `annotations` 挂载成文件，且支持标签变更后自动热更新（**env 不支持热更新，也不支持直接注入所有 labels**）。
 
 ---
 
-## 4.6 走查：一个 Pod 的完整生命周期
+## 4.6 完整走查：一个 Pod 从诞生到消亡的状态机
 
-把本章所有机制串起来，走查一个 Deployment 管的 Pod 从生到死：
+```mermaid
+stateDiagram-v2
+    [*] --> Pending : kubectl apply 创建\n（未调度 / 拉镜像 / 跑 Init）
+    Pending --> Running : 调度绑定节点 +\n原生 Sidecar 与主容器启动
+    Pending --> Failed : 镜像持续失败或\n非 Always 策略下 Init 失败
 
-```text
-① 提交：kubectl apply deployment.yaml（期望：1 副本，带 readiness+liveness 探针）
-   │
-   ▼
-② 调度：scheduler 按 requests 过滤打分，选中 node2
-   │
-   ▼
-③ 创建：kubelet 建 pause 沙箱 → 拉镜像 → 创建容器（Waiting：Pulling）
-   │
-   ▼
-④ 启动：容器 Running；postStart 钩子并发执行（注册/初始化）
-   │
-   ▼
-⑤ 探针：startup 成功后 → readiness 成功 → 加入 Service 后端，开始接流量
-   │        （liveness 持续检查：失败 → 重启容器，自愈）
-   │
-   ▼
-⑥ 更新/删除（滚动更新、扩容缩容、节点维护 drain）：
-   │  从 Service 摘除 → preStop 钩子（排空）→ SIGTERM → 优雅退出
-   │  超时 → SIGKILL
-   ▼
-⑦ 回收：Pod 对象删除；如果内存超限，中途可能已因 OOM 被 SIGKILL（退出码 137）
+    Running --> Succeeded : 所有主容器 exit 0\n（Job 场景，自动停原生 Sidecar）
+    Running --> Failed : 容器异常退出\n（restartPolicy=Never）
+    Running --> Running : 探针失败 / OOMKilled\n按策略原地重启容器
+
+    Running --> Terminating : 删除 / 滚动更新 / drain
+    Terminating --> [*] : preStop → SIGTERM →\n逆序停原生 Sidecar（超时则 SIGKILL）
+
+    Succeeded --> [*]
+    Failed --> [*]
+
+    note right of Pending : kubectl describe pod\n必查 Events 定位调度/拉镜像
+    note right of Running : Ready=True 才会加入\nService EndpointSlice
 ```
 
-> 对照第 2 章控制循环：这个 Pod 的生死由 ReplicaSet 控制器监视——它死了，控制器立刻补一个新的（自愈）。
+> 读图要点：排障时记住**两个字段看清全局**——宏观阶段看 `status.phase`（`Pending` / `Running` / `Succeeded` / `Failed`），微观卡点看 `status.conditions`（尤其是 **`Ready`**）与 `kubectl describe pod` 底部的 **`Events`** 时间线。
 
 ---
 
 ## 4.7 实验演练指引
 
-本章机制对应实验手册：
+本章全部机制均在 [实验 02“解析 Pod”](../manual/02-pod.md)（共 10 个 Lab）中配有对应实操：
 
-- **实验 02 「解析 Pod」**（7 个 Lab）：极简创建 → 多容器 → Init 容器 → 拉取策略 → 环境变量 → command/args → 标签注解
-- **实验 02 Lab 8**（探针）：readiness 摘流量、liveness 重启，亲眼验证探针行为
-- **实验 02 Lab 9**（钩子与优雅终止）：preStop 生效、**实测完整终止流程 5.8s**
-- **实验 02 Lab 10**（资源限制）：requests/limits 生效、超限节流与 OOM
+- **Lab 1–7（基础与配置）**：极简 Pod → 多容器共享网络/卷 → Init 容器顺序执行 → `imagePullPolicy` 验证 → 环境变量 → `command`/`args` 覆盖规则 → 标签与注解。
+- **Lab 8（必做 · 探针）**：验证 `readinessProbe` 失败只摘流不重启、`livenessProbe` 失败触发容器重启。
+- **Lab 9（必做 · 钩子与优雅终止）**：实测 `preStop` 阻塞排空、`SIGTERM` 退出与宽限期控制。
+- **Lab 10（必做 · 资源限制）**：压测 CPU 节流与内存超限触发 `OOMKilled`（Exit Code `137`）。
 
-> 教学建议：先理解 4.1-4.5 的机制，再按实验手册逐个验证——每个 Lab 的"观察点"都对应本节一个机制。
+> 拓展建议：在 v1.38 集群上，可亲手把 Lab 2/Lab 3 改写为 **`initContainers[].restartPolicy: Always`**（原生 Sidecar）与 **`spec.resources`**（Pod 级资源池），直观验证启动顺序、Job 自动退出与共享内存配额效果。
 
 ---
 
 ## 本章小结
 
-- **Pod 是调度最小单元**：多容器共享网络/IP/存储/生命周期；三种协作模式（sidecar/适配器/大使）
-- **容器配置**：镜像策略默认由 tag 决定（版本化→IfNotPresent、latest→Always）；command/args 覆盖 ENTRYPOINT/CMD；env 传简单配置，文件型走 ConfigMap
-- **Init 容器**：主容器前顺序执行、失败从头重跑、共享卷预置数据——"做完就撤"
-- **探针三兄弟**：readiness（摘流量）/ liveness（重启）/ startup（慢启动保护）；httpGet/tcpSocket/exec 三种探测方式按协议选
-- **优雅终止**：摘流量 → preStop → SIGTERM → grace period → SIGKILL——发布不丢请求的关键
-- **资源模型**：requests 管调度、limits 管运行；CPU 可压缩（节流）、内存不可压缩（OOM 137）；QoS 三档决定被杀顺序；内存 limits 是生产底线
-- **Downward API**：注入 Pod 自身元数据（env/文件两种方式）
-- **生命周期走查**：提交→调度→创建→探针→接流量→优雅终止→回收，环环相扣
+- **Pod 共享边界**：`pause` 沙箱持有 Net/UTS/IPC 命名空间与 Pod IP，内部容器共享卷与生命周期、默认隔离 Mount 与 PID；多容器常用 Sidecar / Adapter / Ambassador 三模式。
+- **容器关键配置**：生产用固定版本号 + `IfNotPresent`（避免 `:latest`）；`command` 覆盖 `ENTRYPOINT`、`args` 覆盖 `CMD`；养成非 root、只读根分区、`drop ALL` 安全基线。
+- **Init 与原生 Sidecar**：普通 Init 串行执行、做完即退、失败重跑；**原生 Sidecar（`initContainers[].restartPolicy: Always`）** 保障“先于主容器启动并过探针、Job 结束自动退出、终止时逆序最后关闭”，全面替代传统 Sidecar。
+- **探针与优雅终止**：`startup` 护慢启动、`readiness` 摘流量、`liveness` 触发重启；`preStop: sleep` 为异步摘除 `EndpointSlice` 赢得收敛窗口，根治滚动更新 502 竞态。
+- **资源模型升级**：`requests` 管调度、`limits` 管运行时；CPU 可压缩节流、内存不可压缩 OOM（`137`）；**v1.38 GA 的 Pod 级 `resources`** 让多容器 Pod 共享资源预算，彻底消除资源碎片。
 
-**衔接**：第 5 章讲"管 Pod 的人"——Deployment 等控制器如何基于本章的 Pod 机制实现滚动更新、扩缩容与自愈。
+**衔接下一章**：裸 Pod 既不会自愈，也不会滚动更新。第 5 章深入**工作负载控制器**——看 Deployment、StatefulSet、DaemonSet、Job、CronJob 如何接管本章的 Pod，完成高可用部署、灰度发布与有序运维。
 
 ## 思考题
 
-1. 为什么"内存超限"比"CPU 超限"危险？分别会发生什么（提示：可压缩 vs 不可压缩）？
-2. 一个应用启动需要 90 秒，直接配 liveness 会发生什么？startup 探针怎么解决？
-3. preStop 钩子里 `sleep 5` 的常见用途是什么？如果应用收尾需要 60 秒，要改什么配置？
-4. Init 容器与 sidecar 容器都"在主容器旁做事"，它们的本质区别是什么？
-5. 为什么"只设 requests 不设 limits"（内存）在生产上是危险的？
-6. 镜像带 `:latest` 时默认拉取策略是 Always——这带来什么风险？怎么规避？
+1. 为什么“内存超限”比“CPU 超限”危险得多？分别会触发什么内核行为？
 
-> **CKA 考点标注**（对应域 2：工作负载与调度 15%）：
-> - **必考配置**：探针三件套（readiness/liveness/startup）与参数、资源 requests/limits、restartPolicy、imagePullPolicy
-> - **必考命令**：`kubectl run --command --`（v1.36 分隔符）、`kubectl run --command --`、`kubectl run --command --`（看探针/事件）
-> - **必考机制**：优雅终止流程（preStop/SIGTERM/SIGKILL）、OOM 退出码 137、Init 容器顺序执行
-> - 域 5 排障（30%）大量题目围绕本章：CrashLoopBackOff（探针失败/退出码）、ImagePullBackOff（拉取策略/镜像名）
+    ??? success "查看参考答案"
+        CPU 属于**可压缩资源**，超出 `limits.cpu` 时 cgroups v2 只会进行节流（throttling），容器运行变慢但不会死亡；内存属于**不可压缩资源**，超出 `limits.memory` 会立即触发内核 **OOM Killer（`SIGKILL`，退出码 `137`）**直接杀掉进程，没有任何“慢一点”的缓冲（§4.5.1）。更严重的是，若不设内存 `limits`，单个内存泄漏容器甚至可能耗尽整台节点内存并波及同节点所有正常 Pod，因此内存 `limits` 是生产底线。
+
+2. 一个 Java/AI 应用冷启动需要 90 秒，直接配默认参数 `livenessProbe` 会发生什么灾难？`startupProbe` 怎么解决？
+
+    ??? success "查看参考答案"
+        `livenessProbe` 默认 `initialDelaySeconds: 0`、`periodSeconds: 10`、`failureThreshold: 3`，也就是大约 30 秒没响应就会被判定失败，于是 90 秒才能启动的应用会被反复误杀重启，陷入无限 `CrashLoopBackOff`。加上 **`startupProbe`**（例如 `periodSeconds: 10`、`failureThreshold: 12`，最多宽限 120 秒）后，启动阶段仅检查 `startupProbe`，通过之后才激活 `liveness` 与 `readiness`，彻底终结慢启动误杀（§4.4.2）。
+
+3. 在 `preStop` 钩子里写 `sleep 5~10` 的真正目的何在？如果业务本身还需要 60 秒排空长连接，要同步修改哪个字段？
+
+    ??? success "查看参考答案"
+        Pod 删除时，“网络面异步更新 `EndpointSlice` / 内核转发规则”与“容器面执行终止流程”是**并行发生**的。`preStop` 是阻塞式钩子，`sleep 5~10` 用来留出时间窗口让网络规则先摘除旧 Pod IP、停止接收新请求，再发 `SIGTERM` 让应用处理存量连接，避免出现 502（§4.4.4）。若业务收尾需要 60 秒，必须把 **`terminationGracePeriodSeconds`**（默认 30s）调大到至少 `75~80` 秒（覆盖 `preStop` + 应用排空时间），否则超时后会被 `SIGKILL` 强杀。
+
+4. 普通 Init 容器与 **原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 有什么本质区别？后者解决了传统 Sidecar 的哪些痛点？
+
+    ??? success "查看参考答案"
+        普通 Init 容器在主容器前串行运行、**跑完即 `exit 0` 退出**；原生 Sidecar 虽然同样写在 `initContainers` 中，但声明了 `restartPolicy: Always`，它会在后续 Init 与主容器之前启动并等待探针就绪，随后**长期伴随主容器并行运行**（§4.3.3）。它一举解决了传统 `containers[]` Sidecar 的三大硬伤：① 无法保证代理先于主容器启动；② Job 场景下主容器已 `Completed` 但 Sidecar 永不退出导致 Job 卡死；③ 优雅终止时主容器与 Sidecar 同时退出导致收尾丢流/丢日志。
+
+5. 在多容器 Pod 中，为什么 Kubernetes v1.38 转正（GA）的 **Pod 级 `resources`** 比逐容器硬切配额更合理？
+
+    ??? success "查看参考答案"
+        传统逐容器配额迫使运维为每个 Sidecar 单独预估并锁死 `requests`/`limits`——估小了容易在日志/流量尖峰时被 OOMKilled，估大了又长期闲置形成资源碎片。Pod 级 `spec.resources` 在调度与 cgroups v2 层面建立了一个**Pod 共享预算池**，主容器与原生 Sidecar 可在总量护栏内错峰借用彼此空闲的 CPU 与内存，显著提升资源利用率并降低 OOM 误杀率（§4.5.3）。
+
+6. 只设内存 `requests` 不设 `limits` 在生产环境有什么风险？QoS 三个等级决定什么？
+
+    ??? success "查看参考答案"
+        `requests` 只参与调度选节点，**运行时没有任何硬上限限制**；一旦发生内存泄漏，容器会无限蚕食节点剩余内存直到拖垮宿主机或触发节点级驱逐，连累同节点健康服务。QoS（`Guaranteed` / `Burstable` / `BestEffort`）则决定当节点资源告急时 `kubelet` **按什么先后顺序驱逐 Pod**——`BestEffort` 最先被杀，`Guaranteed`（`requests == limits`）最后被杀（§4.5.2）。
+
+7. 镜像使用 `:latest`（或省略 tag）时，Kubernetes 默认使用什么拉取策略？带来什么生产风险？
+
+    ??? success "查看参考答案"
+        默认使用 **`Always`**（每次启动都连接镜像仓库校验 digest）（§4.2.1）。风险有二：① `:latest` 是移动靶，不同时间重启或扩出的 Pod 可能跑着不同代码版本，难以复现与回滚；② 仓库抖动或凭据失效会导致新 Pod 即使本地有缓存也卡在 `ImagePullBackOff`。规避原则：生产永远使用不可变明确版本号 tag + `IfNotPresent`。
+
+!!! tip "CKA 考点标注（域 2：工作负载与调度 15% · 域 5：排障 30%）"
+    - **必考配置**：三探针（`startup`/`readiness`/`liveness`）参数与区别、`requests`/`limits` 与 **Pod 级 `resources`（v1.38 GA）**、**原生 Sidecar（`initContainers[].restartPolicy: Always`）**、`imagePullPolicy`、`command`/`args` 覆盖、`restartPolicy`
+    - **必考命令**：`kubectl run --command -- <cmd>`、`kubectl logs <pod> -c <container> -p`（查看上次崩溃日志）、`kubectl describe pod`（查 `Events` / `Exit Code` / `OOMKilled`）
+    - **高频排障**：`CrashLoopBackOff`（退出码 `137` OOM vs 探针误杀）、`ImagePullBackOff`（镜像名/tag/`imagePullSecrets`）、`PodInitializing`（Init 容器失败或原生 Sidecar 探针未过）、滚动更新瞬间 502（缺 `preStop`）。

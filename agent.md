@@ -1,155 +1,158 @@
 # agent.md — AI 协作代理工作约定
 
-> 本文件是给维护本课程包（教材/实验手册/课件/大纲）的 AI 代理或协作者的**工作契约**。动手前先读本文件与对应 STYLE-GUIDE；任何修改完成后必须更新 `CHANGELOG.md`。
-> **最重要的场景：半年后更新教材**——届时直接跳到第 7 节「教材更新指南」，按其中的版本基线快照、易过时清单、数据源与验证流程执行。
+> 本文件是维护本课程包（教材 / 实验手册 / 课件 / 大纲 / 构建流水线）的 AI 代理或协作者的**工作契约**。动手前先读本文件与对应 STYLE-GUIDE；任何实质性修改完成后必须更新 `CHANGELOG.md` 并通过 `ci/ci_validate.py`。
+> **最重要的场景：定期升级教材基线**——直接跳到第 7 节 “教材更新指南”，按其中的版本基线快照、易过时清单、数据源与验证流程执行。
 
 ## 1. 仓库定位
 
-本目录 `02-Kubernetes核心知识/` 是一套完整的 K8s 授课课程包：**教材（textbook/）+ 实验手册（manual/）+ 授课课件（ppt/）**。三者关系：
+本仓库 `k8s-course/` 是一套完整的 Kubernetes 授课课程包，采用**一源多出**交付架构：**教材（`textbook/`）+ 实验手册（`manual/`）+ 授课课件（`ppt/`）+ 自动化站点与标准合集（`scripts/`）**。三件套关系：
 
-- **教材**：讲"是什么、为什么"（概念、原理、设计决策、生产基线）
-- **实验手册**：讲"怎么做"（六要素结构：目标/验证概念/配置要点/观察点/清理/本章小结）——**实验手册从属于教材，不是教材的扩展说明**
-- **课件**：授课 PPT，内容忠实教材（保留章节编号与术语），由 pptxgenjs 源码生成
-- **课程大纲.md**：对外交付的标准模式大纲（概述/目标/受众/三层目录/教学安排/考核），章节结构变更时必须同步
+- **教材**：讲 “是什么、为什么”（概念、原理、设计决策、生产基线、排障微案例）
+- **实验手册**：讲 “怎么做”（六要素结构：目标 / 验证概念 / 配置要点 / 观察点 / 清理 / 本章小结）——**实验手册从属于教材，不是教材的扩展说明**
+- **课件**：授课 PPTX 与 reveal.js 网页课件同源生成，内容忠实教材（保留术语与概念），由 `ppt/shared/` 共享设计系统 + 各章 `slide-NN.js` 驱动
+- **课程大纲.md**：对外交付的标准模式大纲（概述 / 目标 / 受众 / 四级目录 / 教学安排 / 考核），章节结构或 Lab 数量变更时必须同步
 
 ## 2. 关键规范文件（修改前必读）
 
 | 文件 | 约束内容 |
 |---|---|
-| `manual/STYLE-GUIDE.md` | 实验六要素、**实验分级标注体系 §2.2.1**（必做/推荐/可选·进阶，标注在 Lab 标题 + 实验准备分级表 + 小结级别列 三处）、fence 偶数等 |
-| `textbook/TEXTBOOK-STYLE-GUIDE.md` | 教材只写 what/why；术语统一查 `GLOSSARY.md`；引用用 §X.Y 格式 |
-| `textbook/mermaid_specification.md` | 教材图表 Mermaid 规范（配色/模板/读图要点） |
-| `课程大纲.md` / `textbook/COURSE-OUTLINE.md` | 章节 ↔ 实验 ↔ 课件 ↔ CKA 映射（改章节结构时同步更新） |
+| `manual/STYLE-GUIDE.md` | 实验六要素、**实验分级标注体系 §2.2.1**（必做 / 推荐 / 可选·进阶，标注在分级表 + Lab 标题 + 小结级别列 三处）、语义化 Admonition、fence 偶数等 |
+| `textbook/TEXTBOOK-STYLE-GUIDE.md` | 教材只写 what/why；章节 `k8s-chapter-meta` 导航卡；术语统一查 `GLOSSARY.md`；折叠参考答案与站内链接规范 |
+| `textbook/mermaid_specification.md` | 教材图表 Mermaid 规范（配色 / 模板 / 读图要点） |
+| `课程大纲.md` / `textbook/COURSE-OUTLINE.md` | 章节 ↔ 实验 ↔ 课件 ↔ CKA 映射（改章节结构或 Lab 数时同步更新） |
 
 ## 3. 硬性约定
 
-1. **CHANGELOG 留痕**：每次实质性修改（教材/实验/课件/镜像/大纲）在 `CHANGELOG.md` 追加一条 `### vX.Y 标题`（版本号递增，当前 v2.44）。格式：做了什么 + 为什么 + 验证结果。
-2. **fence 偶数**：改任何 .md 后检查 ` ``` ` 代码围栏数量为偶数（工具：`([regex]::Matches($c,'(?m)^```')).Count`）。
-3. **UTF-8 无 BOM**：写中文文件用 UTF-8（PowerShell 用 `New-Object System.Text.UTF8Encoding($false)`；write 工具默认 OK）。
-4. **不改用户已锁定的决策**（红线，见第 8 节）。
-5. **镜像改动**：涉及镜像（换 tag/新增/移除）必须同步更新 `manual/00-实验镜像清单.md`，并在集群实测（`tools/r.ps1`）。
-6. **三件套联动**：改概念 → 教材/课件/大纲/实验四者对应内容一起改，禁止只改一处造成版本割裂。
+1. **CHANGELOG 留痕**：每次实质性修改在 `CHANGELOG.md` 追加记录（版本号递增）。格式：做了什么 + 为什么 + 验证结果。
+2. **严禁 LaTeX 数学语法**：全仓库 Markdown 禁止使用 `$...$` 行内/块级公式，复杂度与公式一律使用反引号（如 `` `O(n)` ``）。
+3. **中文引号统一**：正文与 PPT 一律使用 “ ”，禁用「」。
+4. **fence 偶数与 UTF-8 无 BOM**：改任何 `.md` 后确认代码围栏 `` ``` `` 数量为偶数，写入 UTF-8 无 BOM。
+5. **不改用户已锁定的决策**（红线，见第 8 节）。
+6. **实测纪律**：涉及新增或变更版本的集群输出，未经真实集群实测前必须显式标注 “待 GCP v1.38 集群实测回填”，禁止编造终端输出。
+7. **CI 门禁**：交付前执行 `python3 ci/ci_validate.py`（无 `python-pptx` 时可加 `--skip-pptx`），确保 5 项校验无阻断性错误。
+8. **镜像改动**：涉及镜像（换 tag / 新增 / 移除）必须同步更新 `manual/00-实验镜像清单.md`。
+9. **三件套联动**：改核心概念 → 教材 / 实验 / 课件 / 大纲对应内容联动更新，禁止割裂。
 
-## 4. 课件维护（ppt/）
+## 4. 课件与一源多出工程流水线
 
-工程结构：每章 `ppt/chXX/` 下 `common.js`（样式库，全课程共用一份拷贝）+ `compile.js` + `slide-NN.js`（一页一文件）+ `output/*.pptx`。
+### 4.1 课件源码与共享设计系统（`ppt/`）
 
-- **重新生成单章**：`$env:NODE_PATH="C:\Users\cheng\AppData\Roaming\npm\node_modules"; node compile.js`（在该章目录）
-- **越界自检**：`python tools/check_ppt.py <pptx路径>`，必须 0 越界才能交付
-- **完整版刷新**：改完章节后跑 `python tools/merge_ppt.py`（顺序：总封面+目录 → ch01..ch19 → 课程结尾；母版在 `ppt/course-master/`）
+- **共享设计系统**：`ppt/shared/` 下包含 `tokens.js`（现代云原生配色与尺寸 Token）、`components.js`（通用组件库）、`common.js`（统一导出入口）。后续新增或重构页面优先复用共享设计系统。
+- **单章编译 PPTX**：在对应 `ppt/chXX/` 目录运行 `node compile.js`（依赖 `pptxgenjs`）。
 - **页面规范**：
-  - 坐标系 10×5.625 英寸（LAYOUT_16x9），所有元素必须在画布内
-  - 配色用 `common.js` 的 C 对象（primary #326CE5 K8s 蓝）
-  - 标题**不带 "x.x / x.x.x" 章节编号前缀**（分隔页大节号是版式元素，保留）
-  - 中文引号一律用 “ ”（不要用「」）
-  - 底部金句条 `calloutBar` **克制使用**（每章 ≤3 处，仅真结论/警示/CKA 考点；禁止讲师提示/衔接性质的话）
-  - 内容忠实教材，可压缩合并；实验相关只标"（实验 NN）"，不写实验步骤
+  - 坐标系 10×5.625 英寸（LAYOUT_16x9），所有元素必须在画布内，0 越界
+  - 标题**不带 “x.x / x.x.x” 章节编号前缀**（分隔页大节号为版式元素，保留）
+  - 中文引号一律用 “ ”；底部金句条 `calloutBar` 克制使用（每章 ≤3 处）
+  - 实验相关只标 “（实验 NN）”，不堆砌实验命令步骤
 
-## 5. 集群实测（tools/）
+### 4.2 自动化脚本（`scripts/`）
 
-- `tools/r.ps1 -Machine 1|2|3 -Cmd "..."`：SSH 到云主机执行（机器信息见 `tools/r.ps1.example`，真实 `r.ps1` 含密码、被 .gitignore 排除、不入库）
-- 长命令用 base64 包裹：`echo <b64> | base64 -d | bash`
-- 修改实验手册中的命令/镜像后，**必须在真实集群验证**，把实测结果写进 CHANGELOG（参考 v2.40 的修正记录格式：问题→修正表）
+| 脚本 | 职责 | 常用命令 |
+|---|---|---|
+| `scripts/render_slides.js` | 直接复用 `ppt/chXX/slide-NN.js`，渲染为 reveal.js 网页课件 HTML（输出至 `build/slides/`） | `node scripts/render_slides.js` |
+| `scripts/build_docs.py` | 同步 `textbook/`、`manual/`、`课程大纲.md`、`build/slides/` 与 `assets/reveal/` 到 `docs/`，生成首页、深浅双模 CSS Token 与 Mermaid 适配脚本 | `python3 scripts/build_docs.py` |
+| `scripts/export_standard_md.py` | **一源多出降级转译**：将 MkDocs Material 扩展语法（`!!!`、`???`、`===`、`<div class="k8s-chapter-meta">`）自动降级为飞书/GitHub 兼容标准 Markdown，输出到 `合集/` | `python3 scripts/export_standard_md.py` |
+| `ci/ci_validate.py` | 五重校验：① fence 偶数 ② 敏感信息扫描 ③ PPTX 越界 ④ LaTeX/损坏字符巡检 ⑤ 实验 Lab 编号连续性 | `python3 ci/ci_validate.py [--skip-pptx]` |
+
+> 注：`docs/`、`site/`、`build/` 为构建产物，改动时永远改源文件，不要直接手改生成目录。
+
+## 5. 站内链接与 MkDocs Material 扩展约定
+
+- **顶部学习导航卡**：每章教材与每个实验顶部放置统一结构的 `<div class="k8s-chapter-meta">...</div>` 卡片。
+- **HTML `<a>` 链接**：导航卡内 `<a>` 使用 MkDocs **目录 URL**（例如 `../ch02-kubernetes-overview-and-architecture/`、`../../manual/01-cluster-installation/`）。
+- **正文 Markdown 链接**：统一使用**相对 `.md` 路径**（例如 `../manual/01-cluster-installation.md` 或 `01-cluster-installation.md`），以保证 GitHub 原生预览、MkDocs 构建与 `export_standard_md.py` 三端一致。
+- **语义化 Admonition**：
+  - 教材：`!!! abstract "核心认知"`、`!!! warning "生产避坑"`、`!!! tip "CKA 考点"`、`!!! info "排障关联"`、`!!! failure "真实生产排障微案例"`
+  - 思考题参考答案：`    ??? success "查看参考答案"`（4 空格缩进，答案体 8 空格缩进）
+  - 实验手册：`!!! info "观察点"`、`!!! note "配置要点"`、`!!! warning "生产避坑"`、`!!! tip "CKA 考点"`
 
 ## 6. 常见任务速查
 
 | 任务 | 步骤 |
 |---|---|
-| 改教材一章 | 读 TEXTBOOK-STYLE-GUIDE → 改 chXX → 检查引用/术语/fence → 同步课件该章 → CHANGELOG |
-| 改实验一个 Lab | 读 STYLE-GUIDE §2.2 → 改 manual/XX → 六要素齐全 + 分级三处一致 + fence 偶数 → 集群验证 → CHANGELOG |
-| 新增实验 | 建 manual/XX-xxx.md → 分级表/标题后缀/小结级别列 → 镜像清单补充 → COURSE-OUTLINE 映射更新 → 课件对应章加"（实验 NN）" → CHANGELOG |
-| 改一页 PPT | 改 slide-NN.js → 编译 → check_ppt.py → merge_ppt.py → CHANGELOG |
-| 课件换风格 | 只改 common.js（各章是拷贝，需同步 19 份 + course-master）→ 全量重编译 → merge → 自检 |
+| 改教材一章 | 读 `TEXTBOOK-STYLE-GUIDE.md` → 改 `chXX` → 校核导航卡 / Admonition / Mermaid / 折叠答案 / 术语 / fence → 跑 `ci_validate.py` → 同步合集/课件 → CHANGELOG |
+| 改实验一个 Lab | 读 `manual/STYLE-GUIDE.md` §2.2 → 改 `manual/XX` → 六要素齐全 + 分级三处一致 + Lab 连续递增 + fence 偶数 → 实测或标 “待实测回填” → CHANGELOG |
+| 新增实验 | 建 `manual/XX-xxx.md` → 三处分级标注 → 更新 `00-实验镜像清单.md` → 更新 `COURSE-OUTLINE.md` / `课程大纲.md` 统计 → CHANGELOG |
+| 改课件样式/内容 | 优先改 `ppt/shared/` 或对应 `slide-NN.js` → 编译 PPTX → 跑 `node scripts/render_slides.js` → 校验 0 越界 → CHANGELOG |
+| 重新生成合集与站点 | `node scripts/render_slides.js && python3 scripts/build_docs.py && python3 scripts/export_standard_md.py` |
 | **升级教材版本** | 见第 7 节完整流程 |
 
-## 7. 教材更新指南（半年后更新时执行）
+## 7. 教材更新指南（定期对齐新 K8s 版本）
 
-> 目标：把教材/实验/课件从当前基线（K8s **v1.36**）对齐到新版本（如 v1.38），保证**命令可复现、概念不过时、CKA 考点准确**。
+> 目标：将教材 / 实验 / 课件从当前基线（**K8s v1.38**）平滑对齐到后续稳定版本，保证**命令可复现、概念不过时、CKA 考点准确**。
 
-### 7.1 更新前：读取版本基线快照（当前 v1.36 记录）
+### 7.1 当前版本基线快照（v3.0 / K8s v1.38）
 
-| 项 | 当前值（本课程锁定） |
+| 项 | 当前值（v3.0 基线） |
 |---|---|
-| Kubernetes | v1.36.3（kubeadm 安装） |
-| 容器运行时 | containerd 2.2.x |
-| CNI | Calico v3.29.1 |
-| 指标 | metrics-server v0.9.0（kubectl top 数据源） |
-| 集群 DNS | CoreDNS（v1.14.x） |
-| Ingress | ingress-nginx v1.12.0 |
-| 本地存储 | local-path-provisioner（默认 StorageClass） |
-| 考试对接 | CKA 五大域（架构 25% / 工作负载 15% / 网络 20% / 存储 10% / 排障 30%） |
-| 操作系统 | Ubuntu 24.04 LTS |
-| 实验环境 | 3 节点云主机（1 控制面 + 2 worker），阿里云内网 192.168.0.x |
-| 镜像加速 | docker.io→1panel / registry.k8s.io→阿里云 google_containers / quay.io→daocloud |
+| Kubernetes | **v1.38**（kubeadm 安装；升级路径演练 v1.37 → v1.38） |
+| 容器运行时 | **containerd 2.2**（cgroups v2 + `SystemdCgroup = true`） |
+| CNI | **Calico v3.32+** |
+| 七层入口 | **Gateway API — Envoy Gateway v1.10**（主线；传统 `ingress-nginx` 已退役替代） |
+| 应用打包 | **Helm v4.3**（Helm v3 将于 2027-02 EOL）+ Kustomize |
+| 指标与可观测 | metrics-server v0.9 + OpenTelemetry / Prometheus / Loki / Grafana |
+| 集群 DNS | CoreDNS |
+| 本地存储 | `local-path-provisioner`（实验 08 Lab 4 安装） |
+| 考试对接 | 2026/2027 新版 CKA（架构 25% / 工作负载 15% / 网络 20% / 存储 10% / 排障 30%） |
+| 操作系统 | **Ubuntu 24.04 LTS** |
+| 实验环境 | 3 节点集群（1 控制面 + 2 worker），内网约定 `192.168.0.x` |
 
-### 7.2 已知的"易过时内容"清单（按章核对）
+### 7.2 已知 “易过时内容” 清单（按章核对）
 
 | 章 | 易过时点 | 更新时检查什么 |
 |---|---|---|
-| 1 | OCI 标准本身稳定；Docker 命令 | 无大改；确认 Docker Hub 政策变化不影响叙述 |
-| 2 | 架构/组件稳定；**CKA 域权重**可能调整 | 对照 CKA 官网最新考试大纲（kubernetes.io 的 CKA 页面） |
-| 3 | **版本号**（v1.36.3）、kubeadm init 参数、**镜像 tag**（pause/coredns/etcd/calico/metrics-server）、containerd 配置路径 | 全部以新版本实测输出为准重写输出示例 |
-| 4 | API 版本（Pod v1 稳定）、探针字段、**Downward API 新字段** | 对照官方 API 参考 |
-| 5 | Deployment/STS 机制稳定；**rolling update 参数默认值**可能变 | 对照官方文档 §deployment |
-| 6 | 调度机制稳定；**内置污点/PDB API 版本**（policy/v1 已稳定） | 无大改 |
-| 7 | **HPA autoscaling/v2 已是主流**；`kubectl autoscale` 参数（v1.36 用 --cpu=60% 而非 --cpu-percent）；KEDA 版本 | 对照官方 autoscaling 文档 + 集群实测 |
-| 8 | ConfigMap/Secret 稳定；immutable 已是正式特性 | 无大改 |
-| 9 | **Gateway API 进展**（可能转正）；ingress-nginx 版本；**kube-proxy 默认模式**（iptables→IPVS 是否切换） | 对照官方网络文档 + release notes |
-| 10 | **local-path/CSI** 生态；Volume Snapshot API 版本 | 对照官方 CSI 文档 |
-| 11 | **SA Token 机制**（v1.24+ 已无长期 token）；OIDC 配置参数 | 对照官方认证文档 |
-| 12 | **PSA 版本**（enforce-version 标签要随版本更新，如 v1.36）；Seccomp 默认值 | 对照官方 PSA 文档 |
-| 13 | **证书有效期**（kubeadm 1 年）；etcd 静态加密配置格式；审计 API 版本 | kubeadm 实测 `certs check-expiration` |
-| 14 | **kubeadm upgrade 路径**（不能跳版本）；etcd 备份命令（etcdctl 版本） | 实测升级流程 |
-| 15 | **Prometheus/KEDA 等第三方版本**；metrics-server 参数（--kubelet-insecure-tls 是否仍需） | 对照各项目 release |
-| 16 | 排障命令稳定；kubectl debug 已是正式特性 | 无大改 |
-| 17 | **Helm v3 版本**（当前 v3.18）；Kustomize 内置 kubectl | 对照 helm releases |
-| 18 | 综合实战稳定 | 重跑实验 11 验证 |
-| 19 | **CKA 考试内容与权重、考试环境**（版本/多集群/无外网） | 必须查 CKA 官网最新信息 + kubernetes.io 培训页 |
+| 1 | OCI 运行时链路、cgroups v2 | 运行时生态与 Docker Hub 策略 |
+| 2 | `kuberc`、WebSockets 流式传输、CKA 权重 | 对照官方 kubectl 与 CKA 官网 |
+| 3 | K8s 版本号、kubeadm 参数、containerd 2.2、Calico v3.32+ | 以新版本实测输出为准更新 |
+| 4 | 原生 Sidecar、Pod 级 `resources`、Downward API | 对照官方 Pod API 参考 |
+| 5 | Deployment/STS 策略默认值 | 对照官方 workloads 文档 |
+| 6 | DRA（Dynamic Resource Allocation）API 版本与增强 | 对照官方 DRA 文档 |
+| 7 | In-Place Pod Vertical Scaling、HPA v2、`kubectl autoscale` 参数、KEDA | 对照官方 autoscaling 与实测 |
+| 8 | ESO / CSI Secrets Store Driver 生态 | 对照上游项目版本 |
+| 9 | **Gateway API 版本**、Envoy Gateway v1.10、kube-proxy **nftables** 模式 | 对照 Gateway API 与 release notes |
+| 10 | CSI、VolumeSnapshot API 版本、local-path | 对照官方存储文档 |
+| 11 | Bound SA Token、OIDC 参数 | 对照官方认证文档 |
+| 12 | **ValidatingAdmissionPolicy（CEL）**、**PSA 版本标签（`v1.38`）**、Cosign | 对照官方准入与安全文档 |
+| 13 | KMS v2 配置格式、证书续期、审计日志 API | 实测 `kubeadm certs check-expiration` |
+| 14 | `kubeadm upgrade` 升级路径（不能跳版本）、Velero、Karpenter | 实测升级流程 |
+| 15 | OpenTelemetry、Prometheus / Loki / Grafana 版本 | 对照各项目 release |
+| 16 | `kubectl debug` 参数与排障命令 | 验证输出格式 |
+| 17 | **Helm v4.x**（注意 v3 EOL 节点）、OCI Chart 规范、GitOps 工具 | 对照 Helm / Argo CD releases |
+| 18 | WordPress Gateway API 全链路 | 重跑实验 11 验证 |
+| 19 | **CKA 考试版本、高频题型与规则**（允许查文档、多集群） | 必查 CKA 官网最新大纲 |
 
-### 7.3 官方数据源（更新时核对用）
+### 7.3 官方数据源
 
-1. **Kubernetes 官方文档**：kubernetes.io（概念/任务/参考——API 参考、kubectl 命令、组件配置）
-2. **Release Notes**：github.com/kubernetes/kubernetes/releases（新版本特性与弃用）
-3. **CKA 考试大纲**：kubernetes.io 的 CKA 页面（域与权重以官网为准）
-4. **kubeadm 文档**：kubernetes.io/docs/setup（安装参数/升级路径）
-5. **第三方项目**：Calico/containerd/metrics-server/ingress-nginx/local-path/Helm/KEDA 各自的 GitHub releases
-6. **CKA 社区**：killercoda 沙盒、官方模拟题（考试环境体验）
+1. **Kubernetes 官方文档**：`kubernetes.io/docs/`
+2. **Release Notes**：`github.com/kubernetes/kubernetes/releases`
+3. **CKA 考试大纲**：`training.linuxfoundation.org` / `kubernetes.io`
+4. **Gateway API 与 Envoy Gateway**：`gateway-api.sigs.k8s.io`、`gateway.envoyproxy.io`
+5. **第三方项目 Releases**：Calico、containerd、Helm、metrics-server、local-path、KEDA、OpenTelemetry
 
 ### 7.4 更新执行流程（六步）
 
-1. **定基线**：确定目标 K8s 版本 → 读该版本 release notes + 官方文档变更点 → 列出"影响本课程的命令/参数/镜像/API"清单（对照 7.2 表）
-2. **实验先行（实测为准）**：在 3 节点集群升级/重装到新版本 → 重跑实验 01 全流程 → 逐章重跑受影响实验（02-14）→ 用**实测输出替换**教材与手册中的终端输出示例（这是准确性的根本：不猜、不抄旧版）
-3. **改实验手册**：命令/参数/镜像 tag/输出 → 六要素与分级标注保持 → 更新 `00-实验镜像清单.md`（新增/失效镜像、国内可拉性实测）
-4. **改教材**：概念部分除非官方行为变化否则不动；改版本号、参数、输出示例、API 版本引用；**CKA 章节必须按官网最新大纲修订**
-5. **改课件**：同步教材改动（每章 slide 中出现的版本号/命令/输出）→ 编译 → check_ppt.py → merge_ppt.py
-6. **联动收尾**：更新 `课程大纲.md`（版本基线、学时不变）、`README.md` 环境基线、`CHANGELOG.md`（v2.45+ 记录：目标版本、改动范围、实测结果）
-
-### 7.5 交付检查清单（更新完成后）
-
-- [ ] 实验手册所有命令在新版本集群**实测通过**（终端输出已替换为实测）
-- [ ] 教材版本号/参数/镜像 tag 与实验手册一致（grep 新旧版本号确认无残留，如 `1.36`、`v0.9.0`）
-- [ ] 镜像清单更新且国内可拉（KEDA/ghcr 例外已注明）
-- [ ] 课件编译 0 越界、完整版已 merge、无"x.x"标题、引号为 “ ”
-- [ ] CKA 章节与官网最新大纲一致
-- [ ] 课程大纲/README 环境基线更新
-- [ ] CHANGELOG 已记录：目标版本、改动范围、实测结果、遗留问题
-- [ ] fence 全偶数、三件套版本一致（无"教材 v1.38、实验还 v1.36"割裂）
+1. **定基线**：锁定目标版本 → 梳理 Release Notes 变更清单（对照 §7.2）。
+2. **实验先行**：在 3 节点集群验证受影响实验（01–14），用真实输出替换 “待实测回填” 标记。
+3. **改实验手册**：更新命令、参数、镜像清单与输出；保持六要素与三处分级一致。
+4. **改教材**：更新概念、版本标注、Mermaid 图、示例清单与新版 CKA 考点。
+5. **改课件与重建**：同步课件源码 → 编译 PPTX → 跑 `render_slides.js`、`build_docs.py`、`export_standard_md.py`。
+6. **校验收尾**：跑 `ci/ci_validate.py` → 更新 `课程大纲.md` / `COURSE-OUTLINE.md` / `README.md` / `CHANGELOG.md`。
 
 ## 8. 决策红线（用户已锁定，不要擅自更改）
 
-1. 版本基线策略：跟随"当前最新稳定版"（实验 01 动态获取），但一旦锁定某版本（如 v1.36），三件套统一
-2. 实验手册**不配图片**（文字+终端输出）
-3. 实验分级体系（必做/推荐/可选·进阶）及三处标注位置
-4. 实验称"实验 NN"，不称"第 N 章"；课程↔实验 1:1 映射
-5. StorageClass 教学安排在实验 08 Lab 4 安装（不在实验 01）
-6. 教材是"讲清原理"，不是实验手册的扩展说明
-7. 中文标点：正文与 PPT 用 “ ”；「」不用（已全局替换）
-8. 课件标题不带章节编号前缀；金句条克制
+1. 版本基线策略：一旦锁定某版本（当前 **v1.38**），教材 / 实验 / 课件 / 大纲四端统一，不留割裂。
+2. 实验手册**不配图片**（文字 + 终端输出）。
+3. 实验分级体系（必做 / 推荐 / 可选·进阶）及三处标注一致。
+4. 实验称 “实验 NN”，不称 “第 N 章”；课程 ↔ 实验清晰映射。
+5. StorageClass（local-path）教学安排在**实验 08 Lab 4** 安装（不在实验 01）。
+6. 保留 `katacoda/docker-http-server` 镜像引用。
+7. 中文标点：正文与 PPT 用 “ ”；禁用「」；禁用 `$...$` LaTeX 语法。
+8. 课件标题不带章节编号前缀；金句条克制。
 
 ## 9. 质量自检清单（交付前）
 
-- [ ] 实验：六要素完整、分级三处一致、fence 偶数、镜像可拉（国内）
-- [ ] 教材：无"后面会介绍"指针、术语统一、章节编号连续、引用格式 §X.Y
-- [ ] 课件：0 越界、无编号标题、金句条克制、编译通过
-- [ ] 文档：CHANGELOG 已记录、README/大纲中的数字与实际一致
-- [ ] 版本：三件套同一基线（无割裂）
+- [ ] 实验：六要素完整、分级三处一致、Lab 编号连续、fence 偶数、未实测处已标注
+- [ ] 教材：无 “后面会介绍” 指针、术语与 `GLOSSARY.md` 一致、导航卡/Admonition/折叠答案规范齐全
+- [ ] 课件：0 越界、无编号标题、复用 `ppt/shared/` Token、编译通过
+- [ ] 构建与门禁：`ci/ci_validate.py` 5 项通过；`export_standard_md.py` / `build_docs.py` 运行正常
+- [ ] 文档：`CHANGELOG.md` 已记录、大纲/README 中数字与仓库实际一致

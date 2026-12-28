@@ -1,14 +1,14 @@
-// slide-05.js — 分隔页 15.2 指标
+// slide-05.js — 分隔页 02
 const { divider } = require("./common");
 module.exports = {
-  slideConfig: { type: "divider", index: 5, title: "指标（Metrics）" },
+  slideConfig: { type: "divider", index: 5, title: "指标（Metrics）与告警设计" },
   createSlide(pres) {
     const s = pres.addSlide();
-    divider(s, "15.2", "指标（Metrics）", [
-      "实时指标：metrics-server + kubectl top（第 7 章回顾）",
-      "完整监控：Prometheus 体系（历史 + 告警 + 可视化）",
-      "PromQL 极简实战：至少会看一条典型查询",
-      "生产指标实践：利用率 / 应用指标 / 告警分层"
+    divider(s, "02", "指标（Metrics）与告警设计", [
+      "边界清晰：metrics-server（实时/HPA）vs Prometheus（历史/告警/大盘）",
+      "Prometheus 采集架构：kube-state-metrics + node-exporter + /metrics",
+      "PromQL 高频查询、ServiceMonitor 与高基数陷阱",
+      "RED / USE 黄金指标与 Alertmanager 防疲劳收敛设计"
     ]);
   }
 };

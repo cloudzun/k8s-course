@@ -1,48 +1,42 @@
-// slide-13.js — 18.5 CRD 与 Operator（集群扩展机制）
-const { C, sectionTitle, card } = require("./common");
+// slide-13.js — CRD 与 Operator 生态（集群扩展机制）
+const { C, FONT, sectionTitle, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 13, title: "展望：CRD 与 Operator" },
+  slideConfig: { type: "content", index: 13, title: "CRD 与 Operator 生态" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "展望：CRD 与 Operator（集群扩展机制）", C.bgLight);
-    s.addText("前 17 章用的是 Kubernetes 内置资源（Pod / Deployment / Service…）；生产中还常见“会自我管理”的扩展资源（cert-manager 自动签发证书、Prometheus Operator 管理监控）——它们的底座就是 CRD + Operator。", {
-      x: 0.6, y: 1.02, w: 8.8, h: 0.45,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "CRD 与 Operator：Kubernetes 的现代扩展底座", C.bgLight, "新版 CKA 考点");
+
+    card(s, 0.58, 1.15, 4.3, 1.48, C.primary);
+    s.addText("CRD（CustomResourceDefinition）", { x: 0.85, y: 1.25, w: 3.85, h: 0.3, fontSize: 12.2, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0 });
+    s.addText("向 API Server 注册“新名词”与 OpenAPI Schema 校验——如 Gateway、HTTPRoute、Certificate。CRD 本身只是“数据表”，不自带执行逻辑。", {
+      x: 0.85, y: 1.6, w: 3.85, h: 0.9, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.3, margin: 0
     });
-    // CRD 卡
-    card(s, 0.6, 1.55, 4.25, 1.5, C.primary);
-    s.addText("CRD：自定义资源定义", { x: 0.9, y: 1.68, w: 3.75, h: 0.3, fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0 });
-    s.addText("让 Kubernetes 认识“你自己的资源类型”——业务对象成为一等公民", { x: 0.9, y: 2.0, w: 3.7, h: 0.3, fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("kind: Certificate → apply 创建 → kubectl get certificates 查看", { x: 0.9, y: 2.3, w: 3.7, h: 0.3, fontSize: 10.5, fontFace: "Consolas", color: C.textDark, margin: 0 });
-    s.addText("注意：CRD 只是“数据表”——对象创建了，谁来处理它？", { x: 0.9, y: 2.62, w: 3.7, h: 0.3, fontSize: 11, fontFace: "Microsoft YaHei", color: C.accentWarm, margin: 0 });
-    // Operator 卡
-    card(s, 5.15, 1.55, 4.25, 1.5, C.accent);
-    s.addText("Operator：CRD + 控制器", { x: 5.45, y: 1.68, w: 3.75, h: 0.3, fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0 });
-    s.addText("“会处理自定义资源的控制器”（第 5 章控制循环模式复用）", { x: 5.45, y: 2.0, w: 3.7, h: 0.3, fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("cert-manager：声明 Certificate → 自动申请/校验/签发 → 写入 tls Secret → 到期续期", { x: 5.45, y: 2.3, w: 3.7, h: 0.42, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("（第 9 章 Ingress TLS 的证书从此“自动化”）", { x: 5.45, y: 2.72, w: 3.7, h: 0.28, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0 });
-    // 生态表
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 11 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Consolas", fontSize: 10.5, color: C.primary, bold: true, valign: "middle" });
+
+    card(s, 5.12, 1.15, 4.3, 1.48, C.accent);
+    s.addText("Operator = CRD + 自定义控制器", { x: 5.4, y: 1.25, w: 3.85, h: 0.3, fontSize: 12.2, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0 });
+    s.addText("把资深运维的 SOP 写成持续运行的代码：监听自定义资源变化，自动完成安装、主从切换、备份恢复、证书续期与故障自愈。", {
+      x: 5.4, y: 1.6, w: 3.85, h: 0.9, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.3, margin: 0
+    });
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.2 };
+    const cA = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.5, color: C.textDark, valign: "middle" };
+    const cB = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.5, color: C.textDark, valign: "middle" };
+    const mF = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.MONO, fontSize: 10.2, color: C.primary, bold: true, valign: "middle" });
     const rows = [
-      [{ text: "Operator", options: hdr }, { text: "管理什么", options: hdr }],
-      [{ text: "cert-manager", options: mkF(0) }, { text: "证书自动签发与续期", options: celA }],
-      [{ text: "Prometheus Operator", options: mkF(1) }, { text: "Prometheus / Grafana 实例的生命周期", options: celB }],
-      [{ text: "云厂商 Operator", options: mkF(0) }, { text: "云资源（数据库 / 负载均衡）即代码", options: celA }],
-      [{ text: "数据库 Operator", options: mkF(1) }, { text: "MySQL / PostgreSQL 集群（主从 / 备份）", options: celB }],
+      [{ text: "代表 Operator / 扩展", options: hdr }, { text: "典型 CRD 资源", options: hdr }, { text: "自动化托管的能力", options: hdr }],
+      [{ text: "Envoy Gateway", options: mF(0) }, { text: "GatewayClass / Gateway / HTTPRoute", options: cA }, { text: "声明式翻译七层路由与 Envoy 配置", options: cA }],
+      [{ text: "cert-manager", options: mF(1) }, { text: "Certificate / ClusterIssuer", options: cB }, { text: "TLS 证书自动申请、校验、写入与续期", options: cB }],
+      [{ text: "Prometheus Operator", options: mF(2) }, { text: "Prometheus / ServiceMonitor", options: cA }, { text: "自动发现抓取目标与告警规则热重载", options: cA }],
+      [{ text: "MySQL / PG Operator", options: mF(3) }, { text: "InnoDBCluster / Cluster", options: cB }, { text: "主从复制、故障转移、定时备份与恢复", options: cB }],
     ];
     s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 3.2, w: 8.8, colW: [2.9, 5.9],
+      fontFace: FONT.SANS,
+      x: 0.58, y: 2.82, w: 8.84, colW: [2.25, 3.05, 3.54],
       border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: [0.36, 0.35, 0.35, 0.35, 0.35],
+      rowH: [0.38, 0.36, 0.36, 0.36, 0.36],
     });
-    s.addText("决策逻辑：资源是“标准 K8s 对象”→ 用 Helm 装（第 17 章）；需要“应用自身运维逻辑”→ 找/写 Operator（CRD + 控制器）——Helm 解决“怎么装”，Operator 解决“装完怎么自我管理”。", {
-      x: 0.6, y: 5.1, w: 8.8, h: 0.45,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+
+    calloutBar(s, "Helm vs Operator 分工：Helm 解决“怎么打包安装（Day 1）”；Operator 解决“装完怎么自我运维（Day 2）”。", 4.76);
+    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
   }
 };

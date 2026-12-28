@@ -1,39 +1,35 @@
-// slide-20.js — 2.3.2/2.3.3 控制循环
-const { C, sectionTitle, card, calloutBar } = require("./common");
+// slide-20.js — 2.3.2/2.3.3 控制循环（重构矢量流程 + 修复底部越界）
+const { C, FONT, sectionTitle, archBox, arrowRight, card, calloutBar } = require("./common");
 module.exports = {
   slideConfig: { type: "diagram", index: 20, title: "控制循环" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "控制循环（Control Loop）");
-    // 循环三框
-    s.addShape("rect", { x: 0.9, y: 1.5, w: 2.6, h: 1.2, fill: { color: "E8F4FD" }, line: { color: "4A90D9", width: 1 } });
-    s.addText("① 观察当前状态\n（从 apiserver/etcd 读取）", {
-      x: 0.95, y: 1.6, w: 2.5, h: 1.0,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0
+    sectionTitle(s, "控制循环（Control Loop）", C.bgWhite, "核心引擎");
+
+    // 三步调和流程
+    archBox(s, 0.6, 1.35, 2.55, 1.3, "① 观察当前状态", "Informer / Watch 订阅\nAPI Server 资源事件", "blue");
+    arrowRight(s, 3.22, 1.88, 0.48, "事件入队", C.primary);
+    archBox(s, 3.78, 1.35, 2.45, 1.3, "② 对比期望差异", "Desired (spec)\nvs Current (status)", "amber");
+    arrowRight(s, 6.3, 1.88, 0.48, "有差异", C.accentWarm);
+    archBox(s, 6.86, 1.35, 2.54, 1.3, "③ 执行调和动作", "创建 / 删除 / 更新对象\n推动趋近期望状态", "green");
+
+    // 闭环回路提示条
+    s.addText("↺  状态一致则继续观察；执行调和后同样回到 ① 观察（无限循环永不停止）", {
+      x: 0.6, y: 2.82, w: 8.8, h: 0.34,
+      fontSize: 11, fontFace: FONT.SANS, bold: true, color: C.secondary, align: "center", valign: "middle", margin: 0
     });
-    s.addShape("rect", { x: 3.9, y: 1.5, w: 2.2, h: 1.2, fill: { color: "FFF3E0" }, line: { color: "E08A3C", width: 1 } });
-    s.addText("② 与期望状态对比", {
-      x: 3.95, y: 1.6, w: 2.1, h: 1.0,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0
+
+    // 控制器内部组成卡片
+    card(s, 0.6, 3.32, 8.8, 1.32, C.primary);
+    s.addText("控制器内部三件套（所有内置控制器与第三方 Operator 通用模式）", {
+      x: 0.88, y: 3.44, w: 8.2, h: 0.34,
+      fontSize: 13, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    s.addShape("rect", { x: 6.5, y: 1.5, w: 2.6, h: 1.2, fill: { color: "E8F8E8" }, line: { color: "5BA85B", width: 1 } });
-    s.addText("③ 执行动作\n创建/删除/更新，趋近期望", {
-      x: 6.55, y: 1.6, w: 2.5, h: 1.0,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0
+    s.addText("• Informer / Reflector：Watch 监听变更并维护本地缓存，降低 API Server 压力\n• WorkQueue：将变化对象的 Key 去重、限速排队\n• Worker（Reconciler）：取出对象对比 spec 与 status，执行幂等调和", {
+      x: 0.88, y: 3.82, w: 8.2, h: 0.76,
+      fontSize: 11, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.28, margin: 0
     });
-    s.addText("一致 → 回到观察", { x: 3.0, y: 2.8, w: 1.3, h: 0.35, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.accent, align: "center", margin: 0 });
-    s.addText("→ 有差异 →", { x: 6.1, y: 2.8, w: 0.9, h: 0.35, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.accentWarm, align: "center", margin: 0 });
-    s.addText("执行动作后回到观察（循环永不停止）", { x: 4.0, y: 3.3, w: 2.6, h: 0.35, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.secondary, align: "center", margin: 0 });
-    card(s, 0.6, 3.85, 8.8, 1.1, C.primary);
-    s.addText("控制器内部组成：Informer / Reflector（监听 apiserver 事件）→ WorkQueue（待处理队列）→ Worker（对比 spec 与 status，执行调和）", {
-      x: 0.9, y: 3.95, w: 8.2, h: 0.45,
-      fontSize: 13, fontFace: "Microsoft YaHei", color: C.textDark, bold: true, margin: 0
-    });
-    s.addText("所有控制器（deployment / replicaset / daemonset / job / namespace…）都是这个模式", {
-      x: 0.9, y: 4.45, w: 8.2, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
-    calloutBar(s, "循环永不停止：“一致”不是终点而是回到观察；“有差异”才执行动作——这就是自愈与弹性的共同引擎。", 5.15);
+
+    calloutBar(s, "自愈（删了自动补）与弹性（改 replicas 自动扩缩）本质上是同一套控制循环引擎。", 4.86);
   }
 };

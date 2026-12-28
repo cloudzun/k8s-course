@@ -1,33 +1,30 @@
-// slide-18.js — 思考题
-const { C, sectionTitle, calloutBar } = require("./common");
+// slide-18.js — 本章小结
+const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 18, title: "思考题" },
+  slideConfig: { type: "summary", index: 18, title: "本章小结" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "思考题");
-    const qs = [
-      "三支柱各自回答什么问题？“Pod 一直在重启”分别可以从哪个支柱看到什么？",
-      "metrics-server 与 Prometheus 的定位差异？（实时 vs 历史 / 告警）",
-      "为什么应用要把日志打到 stdout 而不是写文件？写文件会有什么问题？",
-      "daemonset 收集和 sidecar 收集各自的取舍？默认选哪个？",
-      "事件默认保留多久？为什么排障要“趁热看”？",
-      "事件与审计日志的区别是什么？",
+    sectionTitle(s, "本章小结", C.bgLight, "v1.38 核心回顾");
+    const items = [
+      "四大信号协同：Metrics（异常吗）/ Logs（说了啥）/ Traces（慢在哪）/ Events（发生了啥）",
+      "指标边界：metrics-server 供实时 top / HPA；Prometheus + kube-state-metrics 负责历史趋势与告警",
+      "黄金指标与防疲劳：对外 RED、对内 USE；Alertmanager 必须配 for 防抖、group_by 分组与 inhibit 抑制",
+      "日志标准：stdout/stderr 唯一标准，默认 DaemonSet + Loki（低成本 + LogQL），Sidecar 仅救遗留文件日志",
+      "事件与审计：Events 默认约 1 小时回收（排障趁热看）；Audit 记录 API Server 安全操作（默认关闭）",
+      "现代落地栈：OTel Collector (OTLP) 统一采集解耦 → Prometheus + Loki + Tempo + Grafana 一键关联跳转",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.25 + i * 0.62;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.03, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.03, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.55,
-        fontSize: 12.5, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+    items.forEach((g, i) => {
+      const y = 1.22 + i * 0.62;
+      numBadge(s, 0.65, y + 0.05, i + 1);
+      s.addText(g, {
+        x: 1.28, y, w: 8.1, h: 0.56,
+        fontSize: 12.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
       });
     });
-    calloutBar(s, "CKA 考点（域 5：故障排查 30%）：kubectl logs --previous、stdout 日志架构、事件、metrics 链路；Prometheus/审计了解级。", 5.0);
+    s.addText("下一章衔接：第 16 章《故障排查与可靠性》（CKA 最高权重 30% 域）——整合数据信号，打造五层排障决策树。", {
+      x: 0.6, y: 4.98, w: 8.8, h: 0.3,
+      fontSize: 11, fontFace: FONT.SANS, italic: true, color: C.textMid, margin: 0
+    });
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

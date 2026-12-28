@@ -1,34 +1,31 @@
-// slide-20.js — 1.4.2 CNCF 项目全景（表格）
-const { C, sectionTitle } = require("./common");
+// slide-20.js — 现代 CNCF 项目全景（表格升级至 v1.38 生态）
+const { C, FONT, sectionTitle, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 20, title: "CNCF 项目全景" },
+  slideConfig: { type: "table", index: 20, title: "现代 CNCF 项目全景" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgWhite };
-    sectionTitle(s, "CNCF 项目全景（与本课程相关）");
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12.5 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 12, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 12, color: C.textDark, valign: "middle" };
-    const mkFirst = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 12, color: C.primary, bold: true, valign: "middle" });
+    sectionTitle(s, "现代 CNCF 项目全景（课程技术栈）", C.bgWhite, "2026 生态");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.5 };
+    const celA = { fill: { color: C.bgLight }, fontFace: FONT.SANS, fontSize: 10.8, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.8, color: C.textDark, valign: "middle" };
+    const mkFirst = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgLight }, fontFace: FONT.SANS, fontSize: 10.8, color: C.primary, bold: true, valign: "middle" });
     const rows = [
-      [{ text: "层次", options: hdr }, { text: "代表项目", options: hdr }, { text: "本课程对应", options: hdr }],
-      [{ text: "编排", options: mkFirst(0) }, { text: "Kubernetes", options: celA }, { text: "全书", options: celA }],
-      [{ text: "容器运行时", options: mkFirst(1) }, { text: "containerd / CRI-O", options: celB }, { text: "第 1、3 章", options: celB }],
-      [{ text: "网络", options: mkFirst(0) }, { text: "Calico / Cilium / Flannel", options: celA }, { text: "第 9 章（实验 07）", options: celA }],
-      [{ text: "存储", options: mkFirst(1) }, { text: "Rook / Longhorn", options: celB }, { text: "第 10 章（实验 08）", options: celB }],
-      [{ text: "可观测性", options: mkFirst(0) }, { text: "Prometheus / Grafana", options: celA }, { text: "第 15 章", options: celA }],
-      [{ text: "服务网格", options: mkFirst(1) }, { text: "Istio / Linkerd", options: celB }, { text: "进阶（本课程略）", options: celB }],
+      [{ text: "生态分层", options: hdr }, { text: "代表项目（现代基线）", options: hdr }, { text: "本课程对应章节", options: hdr }],
+      [{ text: "编排核心", options: mkFirst(0) }, { text: "Kubernetes v1.38（声明式 API / 控制循环）", options: celA }, { text: "全书主线", options: celA }],
+      [{ text: "容器运行时 (CRI)", options: mkFirst(1) }, { text: "containerd 2.2 · CRI-O · Kata Containers", options: celB }, { text: "第 1、3 章（实验 01）", options: celB }],
+      [{ text: "网络与网关", options: mkFirst(0) }, { text: "Calico v3.32+ · Cilium · Envoy Gateway（Gateway API）", options: celA }, { text: "第 3、9 章（实验 07）", options: celA }],
+      [{ text: "存储与卷 (CSI)", options: mkFirst(1) }, { text: "Rook / Ceph · Longhorn · local-path", options: celB }, { text: "第 10 章（实验 08）", options: celB }],
+      [{ text: "包管理与 GitOps", options: mkFirst(0) }, { text: "Helm · Kustomize · Argo CD · Flux", options: celA }, { text: "第 12 章（实验 11）", options: celA }],
+      [{ text: "可观测性", options: mkFirst(1) }, { text: "Prometheus · OpenTelemetry · Grafana · Loki", options: celB }, { text: "第 15 章（实验 05/14）", options: celB }],
+      [{ text: "服务网格", options: mkFirst(0) }, { text: "Istio · Linkerd · Envoy", options: celA }, { text: "进阶方向（按需拓展）", options: celA }],
     ];
     s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.3, w: 8.8, colW: [2.0, 4.0, 2.8],
+      fontFace: FONT.SANS,
+      x: 0.6, y: 1.15, w: 8.8, colW: [2.0, 4.45, 2.35],
       border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.55,
+      rowH: 0.43,
     });
-    s.addShape("rect", { x: 0.6, y: 5.0, w: 8.8, h: 0.4, fill: { color: C.bgBlue } });
-    s.addText("Kubernetes 是 CNCF 最大的毕业项目——本课程全部围绕它展开", {
-      x: 0.85, y: 5.0, w: 8.3, h: 0.4,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.primary, bold: true, valign: "middle", margin: 0
-    });
+    calloutBar(s, "关键演进：随着 ingress-nginx 于 2026-03 归档退役（EOL），课程七层入口全面升级为 Gateway API（Envoy Gateway v1.10）。", 4.78);
   }
 };

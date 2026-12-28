@@ -17,6 +17,6 @@ module.exports = {
       "docker rmi <镜像>                 # 删除镜像",
     ].join("\n");
     codeBlock(s, 0.6, 1.3, 8.8, 3.4, code, 13);
-    calloutBar(s, "与 Kubernetes 的衔接：K8s 用 containerd（OCI 兼容）替代 Docker，但镜像构建、仓库、分层机制完全一致。", 5.0);
+    calloutBar(s, "与 K8s 衔接：生产环境用 containerd 2.2 替代 Docker（对应调试工具 crictl / nerdctl），但镜像分层与 OCI 标准完全一致。", 4.78);
   }
 };

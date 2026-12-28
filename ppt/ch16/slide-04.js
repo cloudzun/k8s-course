@@ -1,38 +1,34 @@
-// slide-04.js — 16.1.1 分层排查框架（五层图）
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-04.js — 五层分层排障决策树（archBox + 矢量箭头重绘）
+const { C, FONT, sectionTitle, archBox, arrowRight, arrowDown, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 4, title: "分层排查框架" },
+  slideConfig: { type: "diagram", index: 4, title: "五层分层排障决策树" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "分层排查框架：从外到内，逐层定位");
-    const layers = [
-      { t: "节点层", q: "机器/kubelet 正常吗？（NotReady？）", c: "systemctl / journalctl / df / free", fill: "E8F4FD", line: "4A90D9" },
-      { t: "Pod 层", q: "调度/镜像/状态正常吗？（Pending/CrashLoop？）", c: "kubectl get pods -o wide / describe", fill: "E8F4FD", line: "4A90D9" },
-      { t: "容器层", q: "应用本身正常吗？（日志/退出码）", c: "kubectl logs --previous / exec", fill: "FFF3E0", line: "E08A3C" },
-      { t: "网络层", q: "流量/名字解析通吗？（Endpoints/DNS）", c: "kubectl get endpoints / nslookup", fill: "FFF3E0", line: "E08A3C" },
-      { t: "存储层", q: "卷挂载/绑定正常吗？（Pending/FailedMount）", c: "kubectl get pvc / describe", fill: "FDECEA", line: "D94F4F" },
-    ];
-    layers.forEach((L, i) => {
-      const y = 1.3 + i * 0.78;
-      s.addShape("rect", { x: 0.6, y, w: 8.8, h: 0.68, fill: { color: L.fill }, line: { color: L.line, width: 1.2 } });
-      numBadge(s, 0.75, y + 0.12, i + 1, L.line);
-      s.addText(`${L.t}：${L.q}`, {
-        x: 1.4, y: y + 0.08, w: 5.2, h: 0.5,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark,
-        valign: "middle", margin: 0
-      });
-      s.addText(L.c, {
-        x: 6.6, y: y + 0.08, w: 2.6, h: 0.5,
-        fontSize: 10, fontFace: "Consolas", color: "55606E",
-        valign: "middle", margin: 0
-      });
+    sectionTitle(s, "五层分层排障决策树：从底层到业务逐层定界", C.bgWhite, "核心框架");
+
+    // 顶行：L1 -> L2 -> L3
+    archBox(s, 0.55, 1.18, 2.65, 1.32, "L1 节点层 (Node)", "判定：Node 是否 Ready？\n无 Disk/MemoryPressure？\n命令：describe node / journalctl", "blue");
+    arrowRight(s, 3.26, 1.72, 0.36, "正常", C.accent);
+    archBox(s, 3.68, 1.18, 2.65, 1.32, "L2 Pod 层 (调度/镜像)", "判定：已调度且拉镜像成功？\n非 Pending / ImagePull？\n命令：get pods -o wide / describe", "cyan");
+    arrowRight(s, 6.39, 1.72, 0.36, "正常", C.accent);
+    archBox(s, 6.81, 1.18, 2.64, 1.32, "L3 容器层 (应用进程)", "判定：容器未反复重启？\n退出码 & 日志无报错？\n命令：logs --previous / debug", "green");
+
+    // 向下折返箭头
+    arrowDown(s, 8.02, 2.54, 0.36, "进程正常", C.primary);
+
+    // 底行：控制面兜底 <- L5 Storage <- L4 Network
+    archBox(s, 5.95, 2.98, 3.5, 1.28, "L4 网络层 (Service / DNS / Gateway)", "判定：EndpointSlice 非空？直连 Pod IP 通？\nCoreDNS 与 HTTPRoute 状态全 True？\n命令：get endpointslice / nslookup / describe", "amber");
+    s.addShape("leftArrow", { x: 5.51, y: 3.51, w: 0.38, h: 0.22, fill: { color: C.accentWarm } });
+    archBox(s, 3.1, 2.98, 2.36, 1.28, "L5 存储层 (PVC / PV)", "判定：PVC 已 Bound？\n无 FailedMount / 权限错？\n命令：get pvc / describe", "red");
+    s.addShape("leftArrow", { x: 2.68, y: 3.51, w: 0.36, h: 0.22, fill: { color: C.danger } });
+    archBox(s, 0.55, 2.98, 2.08, 1.28, "控制面失联兜底", "kubectl 连不上时：\ncrictl ps / logs\n查 manifests 与 etcd", "slate");
+
+    // 底部读图要点
+    s.addText("异常分支原则：任一层判定为“异常”立即止步于该层深挖，切忌节点 NotReady 时还去狂翻应用日志！", {
+      x: 0.55, y: 4.38, w: 8.9, h: 0.28,
+      fontSize: 10.6, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
     });
-    s.addShape("rect", { x: 0.6, y: 5.2, w: 8.8, h: 0.42, fill: { color: C.bgCard } });
-    s.addText("读图要点：先确认“下面一层没白查”——节点挂了，查 Pod 日志是浪费；每层都有专属命令。", {
-      x: 0.85, y: 5.2, w: 8.3, h: 0.42,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, bold: true,
-      valign: "middle", margin: 0
-    });
+    calloutBar(s, "CKA 考场策略：先用 kubectl get nodes && kubectl get pods -A 秒速锁定层级，再敲该层专属取证命令。", 4.76);
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

@@ -41,17 +41,17 @@ module.exports = {
       [{ text: "NoExecute", options: mkF(0) }, { text: "不调度新 Pod + 驱逐已在跑的（不带容忍的立即被赶走）", options: celA }, { text: "节点故障 / 隔离的强手段", options: celA }],
     ];
     s.addTable(rows, {
-      fontFace: "Microsoft YaHei", x: 0.6, y: 2.9, w: 8.8, colW: [1.8, 4.4, 2.6],
-      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.45,
+      fontFace: "Microsoft YaHei", x: 0.6, y: 2.82, w: 8.8, colW: [1.8, 4.4, 2.6],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.42,
     });
     // NoExecute 驱逐时间
     s.addText("NoExecute 驱逐时间：容忍可以带时长——tolerationSeconds: 60 = “容忍 60 秒，之后被驱逐”（故障节点上让 Pod 多活一会儿完成收尾）", {
-      x: 0.6, y: 4.85, w: 8.8, h: 0.35, fontSize: 11, fontFace: "Microsoft YaHei",
+      x: 0.6, y: 4.56, w: 8.8, h: 0.32, fontSize: 10.5, fontFace: "Microsoft YaHei",
       color: C.textDark, margin: 0
     });
     // 命令
-    codeBlock(s, 0.6, 5.25, 8.8, 0.36,
+    codeBlock(s, 0.6, 4.92, 8.8, 0.48,
       "kubectl taint nodes node2 dedicated=gpu:NoSchedule    # 打污点\n" +
-      "kubectl taint nodes node2 dedicated=gpu:NoSchedule-   # 去掉污点（末尾 -）", 10);
+      "kubectl taint nodes node2 dedicated=gpu:NoSchedule-   # 去掉污点（末尾 -）", 9.5);
   }
 };

@@ -1,48 +1,44 @@
-// slide-08.js — 17.2.2 Chart 目录结构
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-08.js — Chart 目录结构
+const { C, FONT, sectionTitle, card, codeBlock, calloutBar, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "code", index: 8, title: "Chart 目录结构" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
     sectionTitle(s, "Chart 目录结构（解剖一个应用包）", C.bgLight);
     const tree = [
       "myapp/",
-      "├── Chart.yaml          # 元数据",
-      "│                        # name/version/appVersion/依赖",
-      "├── values.yaml         # 默认配置值",
-      "│                        # （镜像 tag/副本数/域名）",
-      "├── values-prod.yaml    # （可选）环境覆盖值",
-      "├── templates/          # 资源模板（Go template）",
+      "├── Chart.yaml          # 元数据 (apiVersion: v2)",
+      "│                       # name / version / appVersion",
+      "├── Chart.lock          # 锁定子 Chart 依赖版本",
+      "├── values.yaml         # 默认配置值（可变项）",
+      "├── values-prod.yaml    # 生产环境覆盖值",
+      "├── templates/          # Go template 资源模板",
       "│   ├── deployment.yaml",
       "│   ├── service.yaml",
-      "│   ├── ingress.yaml",
-      "│   └── _helpers.tpl    # 公共模板片段",
-      "└── charts/             # （可选）子 Chart 依赖",
+      "│   ├── httproute.yaml  # Gateway API 路由",
+      "│   └── _helpers.tpl    # 公共命名/标签片段",
+      "└── charts/             # 子 Chart 依赖归档",
     ];
-    codeBlock(s, 0.6, 1.35, 5.0, 3.6, tree.join("\n"), 11);
+    codeBlock(s, 0.6, 1.18, 5.05, 3.45, tree.join("\n"), 10.5);
     const notes = [
-      { t: "Chart.yaml — 元数据", d: "name / version / appVersion / 依赖声明" },
-      { t: "values.yaml — 默认值", d: "镜像 tag、副本数、域名……“变化”都在这" },
-      { t: "templates/ — 模板", d: "资源模板，Go template 语法，values 注入" },
-      { t: "charts/ — 子 Chart", d: "可选依赖；_helpers.tpl 为公共片段" },
+      { t: "Chart.yaml — 包元数据", d: "Helm v4 仍兼容 apiVersion: v2；区分 Chart version 与 appVersion" },
+      { t: "values.yaml — 默认值", d: "镜像 tag、副本数、域名、Gateway 规则……变化集中管理" },
+      { t: "templates/ — 资源模板", d: "Go template 语法，配合 _helpers.tpl 复用标签与命名" },
+      { t: "Chart.lock & charts/", d: "类似 package-lock，保证多环境依赖构建完全可复现" },
     ];
     notes.forEach((n, i) => {
-      const y = 1.35 + i * 0.88;
-      card(s, 5.85, y, 3.55, 0.78, C.primary);
+      const y = 1.18 + i * 0.87;
+      card(s, 5.88, y, 3.52, 0.78, i === 0 ? C.primary : (i === 1 ? C.accent : C.cyan));
       s.addText(n.t, {
-        x: 6.1, y: y + 0.08, w: 3.1, h: 0.32,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+        x: 6.12, y: y + 0.08, w: 3.12, h: 0.28,
+        fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
       });
       s.addText(n.d, {
-        x: 6.1, y: y + 0.4, w: 3.1, h: 0.32,
-        fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+        x: 6.12, y: y + 0.36, w: 3.12, h: 0.38,
+        fontSize: 10, fontFace: FONT.SANS, color: C.textBody, margin: 0, lineSpacingMultiple: 1.18
       });
     });
-    card(s, 0.6, 5.0, 8.8, 0.5, C.accent);
-    s.addText("核心认知：模板里写结构、values 里写变化——安装时用 values 渲染出最终 YAML", {
-      x: 0.9, y: 5.08, w: 8.2, h: 0.34,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
-    });
+    calloutBar(s, "核心认知：模板里写“不变结构”、values 里写“可变参数”——一套 Chart 驱动 dev / staging / prod。", 4.78);
+    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
   }
 };

@@ -1,44 +1,35 @@
-// slide-18.js — 14.6 运维日历 / 14.7 命名空间与资源治理
-const { C, sectionTitle, card } = require("./common");
+// slide-18.js — 新增：节点自动扩缩 Cluster Autoscaler vs Karpenter
+const { C, FONT, sectionTitle, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 18, title: "运维日历与资源治理" },
+  slideConfig: { type: "table", index: 18, title: "Cluster Autoscaler vs Karpenter" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "运维日历与资源治理");
-    s.addText("第 16 章 SRE 规范的落地载体——把“该做的事”固定成日历，与第 16 章 SRE 规范配套：", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "节点自动扩缩：Cluster Autoscaler vs Karpenter", C.bgWhite, "弹性治理");
+    s.addText("当集群节点全满、新 Pod 因 Insufficient cpu/memory 卡在 Pending 时，由节点级自动扩缩器拉起或回收云主机：", {
+      x: 0.55, y: 1.06, w: 8.9, h: 0.34,
+      fontSize: 12, fontFace: FONT.SANS, color: C.textBody, margin: 0
     });
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle", align: "center" });
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 10.5, color: C.primaryDark, bold: true, valign: "middle" });
     const rows = [
-      [{ text: "频率", options: hdr }, { text: "运维项目", options: hdr }, { text: "执行标准", options: hdr }],
-      [{ text: "每日", options: mkF(0) }, { text: "监控告警巡检 + Pod 异常扫描", options: celA }, { text: "自动化巡检脚本", options: celA }],
-      [{ text: "每周", options: mkF(1) }, { text: "资源利用率分析 + 容量趋势", options: celB }, { text: "requests vs 实际使用", options: celB }],
-      [{ text: "每月", options: mkF(0) }, { text: "证书有效期检查 + etcd 碎片整理", options: celA }, { text: "剩余 < 90 天必须续期（第 13 章）", options: celA }],
-      [{ text: "每季度", options: mkF(1) }, { text: "安全漏洞扫描 + RBAC 权限审计", options: celB }, { text: "Trivy + kubectl auth can-i", options: celB }],
-      [{ text: "每半年", options: mkF(0) }, { text: "灾备演练（etcd 恢复 + Velero 恢复）", options: celA }, { text: "必须验证 RTO/RPO 达标", options: celA }],
-      [{ text: "按需", options: mkF(1) }, { text: "K8s 版本升级（不跨大版本）", options: celB }, { text: "先 staging → 再 production", options: celB }],
+      [{ text: "对比维度", options: hdr }, { text: "Cluster Autoscaler (CA)", options: hdr }, { text: "Karpenter", options: hdr }],
+      [{ text: "调度抽象", options: mkF(0) }, { text: "绑定云厂商预定义节点组（ASG / MIG）", options: celA }, { text: "无节点组：监听 Pending Pod 实时挑选机型", options: celA }],
+      [{ text: "机型与 Spot 混部", options: mkF(1) }, { text: "需维护多个规格独立节点组，灵活性低", options: celB }, { text: "NodePool 声明约束，自动匹配最便宜规格", options: celB }],
+      [{ text: "扩容速度", options: mkF(0) }, { text: "较慢（经 ASG 扩组 → 注册，约 2–4 分钟）", options: celA }, { text: "快（直调云实例 API，约 40–60 秒就绪）", options: celA }],
+      [{ text: "缩容与降本", options: mkF(1) }, { text: "空闲节点回收，碎片整合能力有限", options: celB }, { text: "内置 Consolidation 碎片整合与大换小替换", options: celB }],
+      [{ text: "云平台覆盖", options: mkF(0) }, { text: "AWS / GCP / Azure / 阿里云 / 华为云全覆盖", options: celA }, { text: "源自 AWS EKS，已逐步支持 AKS / OCI 等", options: celA }],
     ];
     s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.55, w: 8.8, colW: [1.3, 4.7, 2.8],
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.5, w: 8.9, colW: [1.75, 3.55, 3.6],
       border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.4,
+      rowH: 0.52,
     });
-    // 14.7 治理
-    card(s, 0.6, 4.5, 8.8, 1.0, C.accent);
-    s.addText("命名空间与资源治理（运维视角）", {
-      x: 0.8, y: 4.58, w: 8.4, h: 0.3,
-      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    s.addText("▸ 配额巡检：kubectl get resourcequota -n <ns>——哪些命名空间接近配额（该扩容/清理了）\n▸ 对象清理：无用命名空间直接删（连带清空）；残留的 Failed/Completed Pod 定期清理（CronJob 的 historyLimit 配合）\n▸ 资源账单：按命名空间聚合用量（kubectl top + 配额数据）——成本归属", {
-      x: 0.8, y: 4.92, w: 8.4, h: 0.5,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.2, margin: 0, valign: "top"
-    });
+
+    calloutBar(s, "选型建议：多云通用托管集群选 CA（成熟稳健）；AWS / 突发弹性 / Spot 降本 / GPU 混部优先评估 Karpenter。", 4.76);
+    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

@@ -1,38 +1,51 @@
-// slide-12.js — 15.3.3 日志收集模式 + 15.3.4 生产日志实践
-const { C, sectionTitle, card, calloutBar } = require("./common");
+// slide-12.js — 日志收集模式与 Loki vs ES 选型
+const { C, FONT, sectionTitle, card, codeBlock, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "compare", index: 12, title: "日志收集模式" },
+  slideConfig: { type: "compare", index: 12, title: "日志收集模式与 Loki vs ES" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "日志收集模式：daemonset vs sidecar");
-    s.addText("kubectl logs 只能看单 Pod；生产要把所有 Pod 的日志集中（检索 / 告警 / 合规）——两种收集模式", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "日志收集模式：DaemonSet vs Sidecar & Loki", C.bgWhite, "云原生日志栈");
+
+    card(s, 0.55, 1.15, 4.3, 1.9, C.primary);
+    s.addText("DaemonSet 收集（每节点 1 个 · 主流）", {
+      x: 0.8, y: 1.28, w: 3.85, h: 0.3,
+      fontSize: 12.2, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    // 模式一：daemonset
-    card(s, 0.6, 1.55, 4.3, 1.85, C.primary);
-    s.addText("模式一：daemonset 收集（每节点一个，主流）", { x: 0.85, y: 1.68, w: 3.85, h: 0.35, fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0 });
-    s.addText("每个节点一个采集 Pod（filebeat / fluentd / vector）→ 读 /var/log/containers/ → 发到集中存储（ES/Loki/S3）→ Kibana/Grafana 检索", { x: 0.85, y: 2.05, w: 3.85, h: 0.85, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("优点：一个 DaemonSet 管全集群、应用无感知\n缺点：采集器自己也要日志（注意循环）", { x: 0.85, y: 2.92, w: 3.85, h: 0.42, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0 });
-    // 模式二：sidecar
-    card(s, 5.1, 1.55, 4.3, 1.85, C.accent);
-    s.addText("模式二：sidecar 收集（每 Pod 一个，特殊场景）", { x: 5.35, y: 1.68, w: 3.85, h: 0.35, fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0 });
-    s.addText("Pod 里：主容器（写日志文件）+ sidecar 容器（读文件转发）", { x: 5.35, y: 2.05, w: 3.85, h: 0.85, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("优点：应用日志文件化（老应用只写文件）、可加过滤/格式转换\n缺点：每个 Pod 多一个容器（资源/复杂度翻倍）", { x: 5.35, y: 2.92, w: 3.85, h: 0.42, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0 });
-    calloutBar(s, "选型：默认 daemonset 模式（第 5 章 DaemonSet 的典型场景）；sidecar 只用于“必须文件化”的老应用。", 3.55);
-    s.addText("生产日志实践", { x: 0.6, y: 4.2, w: 8.8, h: 0.3, fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0 });
-    const mini = [
-      { t: "日志分级与采样", d: "ERROR/WARN/INFO 分级，采样防日志爆炸" },
-      { t: "敏感信息脱敏", d: "日志里别打密码——Secret 不落日志" },
-      { t: "保留策略", d: "合规要求 vs 存储成本" },
-    ];
-    mini.forEach((m, i) => {
-      const x = 0.6 + i * 3.0;
-      s.addShape("rect", { x, y: 4.58, w: 2.8, h: 0.7, fill: { color: C.bgCard } });
-      s.addShape("rect", { x, y: 4.58, w: 0.05, h: 0.7, fill: { color: C.accentWarm } });
-      s.addText(m.t, { x: x + 0.15, y: 4.62, w: 2.5, h: 0.28, fontSize: 11, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0 });
-      s.addText(m.d, { x: x + 0.15, y: 4.92, w: 2.5, h: 0.3, fontSize: 9.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0 });
+    s.addText(
+      "OTel Collector / Fluent Bit / Promtail 以 DaemonSet 部署，统一读 /var/log/containers/ 并推送至 Loki / ES。\n\n" +
+      "优点：应用零侵入、资源开销极低、统一治理。",
+      { x: 0.8, y: 1.64, w: 3.85, h: 1.26, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.28, margin: 0 }
+    );
+
+    card(s, 5.15, 1.15, 4.3, 1.9, C.accent);
+    s.addText("Sidecar 收集（每 Pod 1 个 · 遗留场景）", {
+      x: 5.4, y: 1.28, w: 3.85, h: 0.3,
+      fontSize: 12.2, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
     });
+    s.addText(
+      "Pod 内主容器写本地文件卷（emptyDir），Sidecar 容器读文件并转发至 stdout 或集中存储。\n\n" +
+      "取舍：专治“只写文件不打 stdout”的老应用，但多占资源。",
+      { x: 5.4, y: 1.64, w: 3.85, h: 1.26, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.28, margin: 0 }
+    );
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.2 };
+    const cel = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, valign: "middle" };
+    const celW = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, valign: "middle" };
+    s.addTable([
+      [{ text: "存储后端", options: hdr }, { text: "索引特点与成本", options: hdr }, { text: "适用场景", options: hdr }],
+      [{ text: "Grafana Loki", options: cel }, { text: "仅索引低基数标签 + 对象存储压缩，省 5–10× 成本", options: cel }, { text: "云原生首选，与 Prometheus/Tempo 同屏联动", options: cel }],
+      [{ text: "Elasticsearch", options: celW }, { text: "全文倒排索引，查询快但内存与磁盘开销大", options: celW }, { text: "重度全文检索、复杂合规分析场景", options: celW }],
+    ], {
+      fontFace: FONT.SANS, x: 0.55, y: 3.22, w: 8.9, colW: [1.65, 3.8, 3.45],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.42,
+    });
+
+    codeBlock(s, 0.55, 4.18, 8.9, 0.44,
+      "LogQL 示例：{namespace=\"prod\", app=\"order-api\"} | json | status >= 500 | line_format \"{{.trace_id}} {{.msg}}\"",
+      9.4
+    );
+
+    calloutBar(s, "选型共识：默认 DaemonSet + stdout + Grafana Loki（低成本 + 与 LGTM 生态无缝联动）。", 4.76);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

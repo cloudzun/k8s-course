@@ -1,257 +1,557 @@
-# 第 19 章 CKA 考试指南
+# 第 19 章 CKA 考试指南（2026/2027 新版大纲）
 
-> 配套资源：全书 18 章教材 + 实验 01-12（手册）。本章是**备考冲刺**——把前 17 章的知识转化为考试能力：考试形式、五大域考点浓缩、时间与操作技巧、常见陷阱、备考路线图。**CKA 是实操考试——会做比会背重要，本章的所有技巧都建立在前面章节的动手基础上**。
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.37→v1.38 · 新版 CKA</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（技巧精讲 + 限时模拟）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch16-troubleshooting-and-reliability/">第 16 章</a> · <a href="../ch17-helm-and-kustomize/">第 17 章</a> · <a href="../ch18-comprehensive-practical-wordpress/">第 18 章</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value">全书实验 01–14（重点 01/07/08/09/10/12/13）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">全部 5 域（及格线 66% · 120 分钟）</span></div>
+</div>
+
+> 本章是**考前冲刺作战手册**——全面对齐 **2026/2027 新版 CKA（Certified Kubernetes Administrator）考试大纲（Kubernetes v1.37→v1.38 过渡）**。相比旧版教程，新版考纲显著提升了 **Gateway API（3–5 题高频）**、**Helm 与 Kustomize 实操**、**CRD / Operator 排查** 与 **PSI 浏览器官方文档查阅策略** 的权重。**CKA 是 100% 实操考试——“会查、手快、切换对集群、验证结果”决定通过率。**
 
 ## 学习目标
 
 学完本章，你应该能够：
 
-1. 说出 CKA 的考试形式与规则（时长/题型/环境/评分）
-2. 按五大域列出考点浓缩清单（命令/机制/对应章节）
-3. 掌握考试中的效率技巧（dry-run 生成 yaml、上下文切换、时间分配）
-4. 识别 v1.36 的语法差异与高频易错点
-5. 制定自己的备考路线图并执行模拟演练
+1. 准确掌握新版 CKA 的考试形式、PSI Secure Browser 环境规则与允许查阅的官方文档白名单
+2. 熟练驾驭新版三大高频新增板块：**Gateway API**（含迁移与排障）、**Helm v4 / Kustomize** 与 **CRD / Operator 排查**
+3. 按五大域对照考前冲刺速查表，完成 etcd 备份恢复、kubeadm 升级、RBAC、NetworkPolicy、存储与排障全链路覆盖
+4. 配置极速答题环境（`kuberc` / shell alias / Vim / tmux / `dry-run` / `jsonpath` / `custom-columns`）
+5. 避开 v1.37→v1.38 的高频版本与命令行参数陷阱，执行 4–6 周科学备考冲刺计划
 
 ---
 
-## 19.1 考试概览
+## 19.1 新版 CKA 考试概览与环境规则
 
-### 19.1.1 考试形式
+### 19.1.1 考试核心参数（2026/2027）
 
-| 项目 | 说明 |
+| 项目 | 规则说明 |
 |---|---|
-| 形式 | **在线实操**（真实集群终端，不是选择题） |
-| 时长 | **2 小时**（约 15-20 道题，每题一个集群场景） |
-| 环境 | 浏览器内终端 + 多个预置集群（不同 context） |
-| 网络 | **无外网**（镜像/文档都取不到——靠记忆和命令补全） |
-| 评分 | 按操作结果（对象是否正确创建/配置）——**部分得分** |
+| **考试形式** | **100% 在线实操**（远程监考，在真实 Kubernetes 集群终端执行任务，无选择题） |
+| **时长与题量** | **2 小时（120 分钟）**，通常 **15–20 道题**（常见 16–17 题，每题标明权重百分比） |
+| **及格线与有效期** | **66%** 通过；证书有效期 **2 年**（报名费包含 1 次免费补考 + 2 次 Killer.sh 模拟） |
+| **Kubernetes 版本** | **v1.37**（v1.38 已于 2026 年 12 月 16 日发布，LF 通常在发版后 4–8 周内切换，考前以官方 FAQ 为准） |
+| **交付平台** | **PSI Secure Browser**（内嵌 Ubuntu Linux 远程桌面：终端 + 允许白名单的 Firefox 浏览器） |
+| **评分机制** | 按集群最终状态与要求文件自动判分——**存在部分得分（Partial Credit）** |
 
-### 19.1.2 考试环境要点（提前适应）
+### 19.1.2 PSI 浏览器允许查阅的官方资料（不再是“纯盲考”！）
 
-- **多集群**：考试提供多个集群，每题开头会给 `kubectl config use-context <xxx>`——**切换上下文是第一动作**（答错集群 = 白做）
-- **kubectl 补全**：默认可用（`kubectl` 命令补全已配置）——记住资源类型名即可
-- **编辑器**：vi/nano 可用（yaml 手写要快）
-- **无外网**：不能用在线文档——**`kubectl explain` 和 `kubectl explain` 是唯一字典**（第 2 章就强调过）
+新版考试环境并非完全断网盲考，PSI 远程桌面内置浏览器允许访问以下**官方白名单域名**（禁止打开外部搜索引擎结果或个人笔记）：
 
-### 19.1.3 评分思路
+- `https://kubernetes.io/docs`（**支持站内搜索**，可查阅 YAML 示例与命令行参考）
+- `https://kubernetes.io/blog`
+- `https://helm.sh/docs`（Helm v4 / v3 文档参考）
+- `https://gateway-api.sigs.k8s.io`（Gateway API 规范、`HTTPRoute` / `ReferenceGrant` 示例）
+- 题面 Quick Reference 框内直接附带的官方链接
 
-- 每题按"期望对象是否达标"给分（如 Deployment 副本数/标签/探针）——**partial credit 存在，做一半有一半分**
-- **先做会做的**：2 小时 17 题，每题平均 7 分钟——卡住 5 分钟就跳过（时间策略 §19.3.1）
+!!! tip "查文档纪律：先用本地 `kubectl explain`，复杂 YAML 再翻浏览器"
+    浏览器开在远程桌面里，网络渲染略慢于本机。**简单字段（如探针、容忍、volumeClaimTemplates）优先敲 `kubectl explain`**，只需 1 秒；需要完整骨架（如 `NetworkPolicy`、`Gateway` + `HTTPRoute`、`ValidatingAdmissionPolicy`）再打开白名单文档直接复制模板修改！
 
----
+### 19.1.3 远程桌面与多集群操作铁律
 
-## 19.2 五大域考点浓缩（全书速查）
-
-### 域 1：集群架构、安装与配置（25%）
-
-| 考点 | 关键命令/机制 | 教材/实验 |
-|---|---|---|
-| 组件职责与通信 | apiserver 唯一入口、etcd 状态存储、kubelet 心跳 | 第 2 章/第 3 章 |
-| kubeadm 流程 | `kubeadm init/join`、token 续发（`kubeadm init/join`） | 第 3 章/实验 01 |
-| **etcd 备份恢复** | `etcdctl snapshot save/status/restore`（**必考实操**） | 第 14 章/实验 12 |
-| 证书 | `kubeadm certs check-expiration/renew` | 第 13 章/实验 09 |
-| 升级 | `kubeadm upgrade plan/apply`、worker 逐台 | 第 14 章/实验 12 |
-| 节点管理 | `cordon/drain/uncordon`、PDB | 第 6 章/第 14 章 |
-| RBAC | `kubectl create role/clusterrole/rolebinding/clusterrolebinding` | 第 11 章/实验 09 |
-| 静态加密 | EncryptionConfiguration（aescbc/identity） | 第 13 章/实验 09 |
-
-### 域 2：工作负载与调度（15%）
-
-| 考点 | 关键命令/机制 | 教材/实验 |
-|---|---|---|
-| Pod 配置 | 探针三件套、resources、restartPolicy、imagePullPolicy | 第 4 章/实验 02 |
-| 控制器 | Deployment 滚动更新/回滚（`rollout status/undo`）、STS/DS/Job/CronJob | 第 5 章/实验 03 |
-| 调度 | nodeSelector、亲和（required/preferred）、污点容忍（三种 effect）、PDB | 第 6 章/实验 04 |
-| HPA | `kubectl autoscale --cpu=60% --min --max` | 第 7 章/实验 05 |
-
-### 域 3：服务与网络（20%）
-
-| 考点 | 关键命令/机制 | 教材/实验 |
-|---|---|---|
-| Service | expose、类型（ClusterIP/NodePort/headless）、Endpoints | 第 9 章/实验 07 |
-| Ingress | host/path 规则、TLS（tls Secret）、ingressClassName | 第 9 章/实验 07 |
-| NetworkPolicy | podSelector/ipBlock、ingress/egress、**放行 DNS** | 第 9 章/实验 07 |
-| DNS | `svc.ns.svc` 解析、nslookup | 第 9 章 |
-
-### 域 4：存储（10%）
-
-| 考点 | 关键命令/机制 | 教材/实验 |
-|---|---|---|
-| PV/PVC | 静态绑定（容量/访问模式/SC 匹配）、`storageClassName: ""` | 第 10 章/实验 08 |
-| StorageClass | provisioner、默认类、WaitForFirstConsumer | 第 10 章/实验 08 |
-| 卷 | emptyDir/hostPath 的边界 | 第 10 章/实验 08 |
-
-### 域 5：故障排查（30%——**第一重**）
-
-| 考点 | 关键命令/机制 | 教材/实验 |
-|---|---|---|
-| 三板斧 | describe（Events）/logs（--previous）/events | 第 15 章/第 16 章/实验 10 |
-| 典型故障 | CrashLoop（退出码）、ImagePullBackOff、NotReady（kubelet）、Service/DNS、PVC、Forbidden | 第 16 章/实验 10 |
-| 排障纪律 | 报错即答案、先恢复再排查、一次只改一个 | 第 16 章 |
-
-> **备考重心**：域 5（30%）+ 域 1（25%）= 55%——**实验 10 与实验 01/12 的实操价值最高**。
+- **多集群上下文切换**：几乎每道题开头都给出类似 `kubectl config use-context k8s-c1-H`，**切错集群 = 整题 0 分**！
+- **SSH 节点规则（禁止嵌套 SSH）**：需要上某节点执行 `kubeadm`、`systemctl` 或 `etcdctl` 时，先从 `base` 机 `ssh <node>`，做完务必 **`exit` 退回 `base` 机**，再 SSH 到下一题的节点；**绝对不要在 `base` 机上执行 `reboot`**！
+- **快捷键差异**：终端内复制/粘贴是 **`Ctrl+Shift+C` / `Ctrl+Shift+V`**；浏览器内是 `Ctrl+C` / `Ctrl+V`；关闭浏览器标签页用 **`Ctrl+Alt+W`**（避免误触 `Ctrl+W` 触发浏览器拦截）。
+- **预装工具**：任务节点通常预装 `kubectl`（带 `k` 别名与补全）、`jq`、`yq`、`curl`、`wget`、`tmux`、`vim`/`nano`。
 
 ---
 
-## 19.3 考试技巧
+## 19.2 新版三大高频增量考点专项速查 ⭐
 
-### 19.3.1 时间管理
+2025 年 2 月改版后延续至今的新版 CKA 考纲，在传统运维题之外重点新增并强化了以下三大实操方向：
 
-- **先易后难**：快速扫一遍题目，先做有把握的（拿分再说），难题最后啃
-- **每题限时**：平均 7 分钟；卡住 5 分钟 → 标记跳过，回头再补（部分得分也好过全丢）
-- **留 15 分钟复查**：检查每题的对象是否创建成功（`kubectl get` 扫一遍）
+### 19.2.1 Gateway API 专项（3–5 题高频！）
 
-### 19.3.2 kubectl 效率技巧（核心）
+随着社区 `ingress-nginx` 于 **2026 年 3 月 24 日归档退役**，考场高频出现：**从存量 Ingress 迁移至 Gateway API、创建 `Gateway` + TLS 监听、编写 `HTTPRoute` 路径/Header/权重分流、跨命名空间 `ReferenceGrant` 授权以及排障**。
 
-**dry-run 生成 yaml 骨架**（考试最省时的技巧）：
+**考场 30 秒速写模板（`Gateway` + `HTTPRoute` + `ReferenceGrant`）**：
 
-```bash
-# 生成 yaml 再改（比手写快且不易错）
-kubectl create deployment web --image=nginx --dry-run=client -o yaml > web.yaml
-kubectl run nginx --image=nginx --dry-run=client -o yaml > pod.yaml
-kubectl create job myjob --image=busybox --dry-run=client -o yaml > job.yaml
-
-# 改完应用
-kubectl apply -f web.yaml
-```
-
-**别名与补全**（考试环境默认配置好）：
-
-```bash
-alias k=kubectl        # 考试环境通常已配；没有就自己配
-kubectl get pods -o wide    # 高信息量输出
-```
-
-**写 yaml 查字段**：
-
-```bash
-kubectl explain pod.spec.containers.livenessProbe   # 字典（无外网时的唯一参考）
-```
-
-**jsonpath 速查**（CKA 常考 1-2 题要求提取字段）：
-
-```bash
-# 提取节点内部 IP：kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address}'
-kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address}'
-
-# 提取所有 Pod 名：-o jsonpath='{.items[*].metadata.name}'
-kubectl get pods -o jsonpath='{.items[*].metadata.name}'
-
-# 带格式的常用组合：jsonpath + -o wide 互补；记不住复杂表达式就用
-#   kubectl get pods -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName
-kubectl get pods -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName
-```
-
-> jsonpath 记忆要点：`{.items[*].<字段路径>}` 是遍历列表的标准写法；`{.items[*].<字段路径>}` 先看全量结构再挑路径；custom-columns 是提取多列的轻量替代。
-
-**tmux 终端复用**（分屏操作，考试利器）：
-
-```bash
-# 考试终端若支持 tmux：Ctrl+B 后按 % 左右分屏 / " 上下分屏
-# 左屏敲命令、右屏看 yaml——不用反复切换
-```
-
-### 19.3.3 上下文切换（每题的"第一动作"）
-
-```bash
-kubectl config get-contexts                  # 看有哪些集群
-kubectl config use-context <题目指定的>       # 切到目标集群
-kubectl get nodes                            # 确认切对了（验证）
-```
-
-> **答错集群 = 白做**——养成"每题开头切换 + 验证"的习惯。
-
-### 19.3.4 保存进度
-
-- **apply 后立即验证**：`kubectl get <对象>` 确认创建成功（尤其 RBAC/Ingress 这类容易静默失败的）
-- 修改类操作（scale/set image）后验证结果（`get pods` 数量/镜像）
-- 删除类操作确认已删除（`get` 无结果）
-
+```yaml
+# 1. Gateway（运维层：监听端口、hostname、TLS 终止、允许挂载的 Namespace）
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web-gateway
+  namespace: gateway-ns
+spec:
+  gatewayClassName: envoy                 # 题目会指定，先 kubectl get gatewayclass 确认！
+  listeners:
+  - name: https
+    protocol: HTTPS
+    port: 443
+    hostname: "app.example.com"
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        name: app-tls
+    allowedRoutes:
+      namespaces:
+        from: All                         # 或 Selector（按题面要求选 Same / All / Selector）
 ---
+# 2. HTTPRoute（业务层：域名/路径/Header 匹配与权重分流）
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-route
+  namespace: app-ns
+spec:
+  parentRefs:
+  - name: web-gateway
+    namespace: gateway-ns                 # 跨命名空间绑定 Gateway 必须显式写 namespace！
+  hostnames:
+  - "app.example.com"
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: api-v1-svc
+      port: 80
+      weight: 80
+    - name: api-v2-svc
+      port: 80
+      weight: 20
+---
+# 3. ReferenceGrant（当 HTTPRoute 引用另一个 Namespace 的 Service/Secret 时必配！）
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: allow-route-to-secret
+  namespace: secret-ns                    # 建在【被引用目标资源】所在的命名空间！
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    namespace: gateway-ns
+  to:
+  - group: ""
+    kind: Secret
+```
 
-## 19.4 常见陷阱
+**Ingress → Gateway API 考场快速对照表**：
 
-### 19.4.1 v1.36 语法差异（本课程基线实测）
-
-| 旧习惯（教程常见） | v1.36 正确做法 | 后果 |
+| 传统 Ingress 字段 | Gateway API 等价写法 | 考场易错点 |
 |---|---|---|
-| `kubectl exec -it pod bash` | `kubectl exec -it pod bash` | **必须 `kubectl exec -it pod bash` 分隔** |
-| `kubectl autoscale --cpu-percent=50` | `kubectl autoscale --cpu-percent=50` | `kubectl autoscale --cpu-percent=50` 已弃用（告警但可用） |
-| `kubectl run --requests/--limits` | **不支持**（yaml 唯一方式） | unknown flag |
-| 找 SA token：describe secret | `kubectl create token <sa>` | v1.24+ 无长期 token |
-| `kubectl run` 创建 Deployment | `kubectl run` | 语义更准确 |
+| `spec.ingressClassName` | `Gateway.spec.gatewayClassName` | 先 `kubectl get gatewayclass` 抄准名字 |
+| `spec.tls[].hosts / secretName` | `Gateway.spec.listeners[].tls.certificateRefs` | 跨 ns 引用 TLS Secret 需配 `ReferenceGrant` |
+| `spec.rules[].host` | `HTTPRoute.spec.hostnames[]` | 若 `Gateway` 设了 `hostname`，二者必须匹配或为子域 |
+| `paths[].pathType: Prefix` | `matches[].path.type: PathPrefix` | 注意拼写：`PathPrefix`（不是 `Prefix`） |
+| `nginx.ingress.../canary-weight` | `backendRefs[].weight` | 原生字段，无需任何厂商 Annotation |
 
-### 19.4.2 配置易错点（考试高频扣分项）
+**Gateway API 排障命令（必看 `Status.Conditions`）**：
 
-1. **selector 与标签不匹配**：Deployment/Service 的 selector 与 Pod 标签必须一致——**Service 后端为空（Endpoints 空）的根因**
-2. **命名空间**：创建对象没带 `-n` → 建到 default（题目可能要求别的命名空间）
-3. **apiGroups 写错**：核心组是 `""` 不是 `""`（RBAC 题）
-4. **RBAC 范围**：RoleBinding vs ClusterRoleBinding（题目要求"命名空间内"还是"全集群"）
-5. **探针忘配 readiness**：滚动更新/Service 相关题的关键
-6. **镜像名**：题目给的镜像名照抄（`nginx:1.27` vs `nginx:1.27`——tag 影响拉取策略）
-7. **PVC 忘写 storageClassName**：有默认 SC 时走动态供应（题目可能要求静态绑定）
-
-### 19.4.3 心理与操作
-
-- **不要慌**：报错先读（报错即答案，第 16 章）；`kubectl describe` 是万能排障
-- **多集群别串**：每题的 context 切换是纪律
-- **保存不丢**：yaml 文件放当前目录即可（不需要提交什么，对象在集群里就计分）
-
----
-
-## 19.5 备考路线图（考前 4-6 周）
-
-```text
-阶段一（2 周）：体系建立
-   教材 第 1-16 章 通读 + 实验 01-12 全部亲手做一遍
-   重点：实验 01（装集群）、实验 02（Pod）、实验 10（排障）
-   → 产出：自己的"故障图谱"与"命令速查"
-
-阶段二（1-2 周）：按域强化
-   按 §19.2 五大域重刷对应实验：
-   域 1 → 实验 01/09/12（etcd 备份恢复反复练）
-   域 2 → 实验 02/03/04/05
-   域 3 → 实验 07
-   域 4 → 实验 08
-   域 5 → 实验 10（+实验 02 Lab 9/实验 04 Lab 5）
-   → 产出：每域 30 分钟内完成对应实验
-
-阶段三（1 周）：模拟冲刺
-   卡时间做模拟题（每题 7 分钟纪律）
-   dry-run 生成 yaml 练到肌肉记忆
-   考前 1-2 天：过 §19.2 速查表 + §19.4 陷阱清单
+```bash
+kubectl get gatewayclass,gateway,httproute -A
+kubectl describe gateway web-gateway -n gateway-ns
+kubectl describe httproute web-route -n app-ns
 ```
 
-> **核心认知**：CKA 考的是**操作熟练度**——"会"不是"看过"，是**手速 + 正确率**。实验手册 12 个实验就是最好的题库。
+- **`Accepted: False`** → 检查 `parentRefs` 名字/命名空间是否正确、`allowedRoutes.namespaces` 是否放行、`hostname` 是否冲突。
+- **`ResolvedRefs: False`** → 检查后端 Service 名/端口是否拼错、跨命名空间引用是否漏建 **`ReferenceGrant`**、TLS Secret 是否存在。
+- **`Programmed: False`** → 检查底层 Gateway 控制器 Pod 是否处于 `Running` 并查看控制器日志。
+
+### 19.2.2 Helm v4 与 Kustomize 实操考点
+
+新版考纲明确要求会用 **Helm** 和 **Kustomize** 安装/管理集群应用与插件：
+
+```bash
+# Helm 常用高频操作
+helm repo add <别名> <URL> && helm repo update
+helm search repo <关键词> --versions
+helm show values <repo/chart> > values.yaml        # 导出默认 values 查看参数名
+helm template <rel> <chart> -f values.yaml         # 安装前预渲染检查
+helm upgrade --install <rel> <chart> -n <ns> --create-namespace -f values.yaml
+helm list -A
+helm rollback <rel> <rev> -n <ns>                  # 升级失败回滚
+helm uninstall <rel> -n <ns>
+
+# 注意：Helm v4 新增/变更参数
+#   --rollback-on-failure （替代旧版 --atomic）
+#   --force-replace       （替代旧版 --force）
+#   helm registry login ghcr.io （仅纯域名，不带 https://）
+
+# Kustomize 高频操作（无需额外装 CLI，kubectl 内置 -k）
+kubectl kustomize overlays/prod                    # 预览最终 YAML
+kubectl apply -k overlays/prod                     # 直接应用 overlay
+kubectl delete -k overlays/prod
+```
+
+!!! tip "考场常见 Helm 题套路"
+    题目往往要求“只渲染模板导出到指定文件，不要实际安装”（用 **`helm template ... --namespace <ns> > /path/out.yaml`**），或者“使用指定版本号安装/升级某个 Chart 并定制 values 参数”（务必核对 `--version` 与 `-n <ns>`）。
+
+### 19.2.3 CRD 与 Operator 排查考点
+
+考场常考“查看集群已装 CRD、提取某个 CRD 的字段文档到指定文件、查找 Operator 管理的自定义资源或排查 Operator 不生效原因”：
+
+```bash
+# ① 列出集群所有 CRD 并筛选目标组
+kubectl get crd | grep -i <关键词>
+kubectl api-resources --api-group=<api-group>
+
+# ② 提取 CRD 字段说明保存到考题指定文件（非常高频！）
+kubectl explain <cr-name>.spec.<field> --recursive > /root/cr-spec.txt
+
+# ③ 排查 CR 为什么卡住不生效
+kubectl get <cr-plural> -A
+kubectl describe <cr-kind> <cr-name> -n <ns>       # 首看 Status / Conditions / Events
+kubectl get pods -A | grep -i <operator关键词>      # 找到控制器 Pod
+kubectl logs -n <op-ns> <operator-pod> --tail=100  # 读 Reconcile 报错栈
+```
 
 ---
 
-## 19.6 模拟演练指引
+## 19.3 五大域考前冲刺速查表（对齐全书 1–18 章 & 实验 01–14）
 
-- **实验 11（WordPress 综合演练）**：不看手册独立完成 = 全书实操达标
-- **按域重刷**（§19.5 阶段二）的每项都计时完成
-- **自测问题**：每个考点能不看教材说出"命令 + 关键参数 + 验证方式"（对照 §19.2 表格自查）
-- **排障自测**：实验 10 的 5 个 Lab 重做一遍，限时 45 分钟
+| 考核域（官方权重） | 必背高频考点与核心命令 | 对应教材 / 实验 |
+|---|---|---|
+| **域 1：集群架构、安装与配置（25%）** | 控制面星型通信、核心端口（`6443`/`2379`/`10250`）；`kubeadm init/join` 与 `kubeadm token create --print-join-command`；**etcd 备份与恢复（必考）**；`kubeadm upgrade plan/apply`（v1.37→v1.38）；`kubeadm certs check-expiration/renew`；HA 控制面与外部/堆叠 etcd；**RBAC**（`create role/clusterrole/rolebinding` + `auth can-i`）；**Helm / Kustomize**；**CRD / Operator**；静态加密 `EncryptionConfiguration` | 第 2–3、11–14、17–18 章；实验 01、09、12、13 |
+| **域 2：工作负载与调度（15%）** | Deployment 滚动更新/回滚（`rollout status/undo`）；DaemonSet / StatefulSet / Job / CronJob；**原生 Sidecar（`initContainers[].restartPolicy: Always`）**；探针三件套 + `preStop`；资源 `requests`/`limits` 与 **原地垂直扩缩（v1.38 GA）**；`nodeSelector` / 亲和与反亲和 / 污点容忍；`ConfigMap`/`Secret` 挂载；**HPA**（`kubectl autoscale --cpu=60%`） | 第 4–8 章；实验 02–06 |
+| **域 3：服务与网络（20%）** | Service 四类型 + Headless + **`EndpointSlice`**；`kube-proxy`（`iptables`/`IPVS`/`nftables`）；**Gateway API（`GatewayClass`/`Gateway`/`HTTPRoute`/`ReferenceGrant` 3–5 题高频）**；存量 Ingress（`ingressClassName` + `tls`）与迁移；**NetworkPolicy**（严防 AND vs OR 短横线陷阱、Egress 放行 `53/UDP+TCP`）；CoreDNS 跨 ns 解析（`<svc>.<ns>.svc`） | 第 9 章；实验 07 |
+| **域 4：存储（10%）** | PV / PVC 静态绑定（容量 / AccessMode / `storageClassName: ""` 匹配）；动态供应 **`StorageClass`**（默认类注解、`volumeBindingMode: WaitForFirstConsumer`、CSI）；`emptyDir` / `hostPath` / NFS 边界与回收策略（`Retain` vs `Delete`） | 第 10 章；实验 08 |
+| **域 5：故障排查（30% · 第一重）** | 分层排障三板斧：`describe`（Events）/ `logs --previous` / `get events --sort-by=.lastTimestamp`；控制面故障（`/etc/kubernetes/manifests/*.yaml`、`/var/log/pods/`）；节点 `NotReady`（`systemctl status kubelet containerd`、`journalctl -u kubelet -f`）；`CrashLoopBackOff`（退出码 `137`/`143`/`1`）、`ImagePullBackOff`；Service 后端空、DNS 不通、PVC `Pending`、RBAC `Forbidden`、**Gateway API / Operator 故障** | 第 15–16 章；实验 10 |
+
+!!! abstract "分数权重真相：拿下域 5 + 域 1 = 锁定 55% 基本盘！"
+    备考最后两周，时间投入比例应当与官方权重对齐：**故障排查（30%）+ 集群运维与安装配置（25%）+ Gateway API 与网络（20%）= 75%**。把 [实验 10](../manual/10-troubleshooting.md)、[实验 12](../manual/12-cluster-maintenance.md) 与 [实验 07](../manual/07-network-and-service.md) 刷到闭眼敲命令的熟练度，通过考试就稳了大半。
+
+---
+
+## 19.4 极速答题技巧（把 2 小时榨出 3 小时效率）
+
+### 19.4.1 开考前 2 分钟：一次性初始化环境（`alias` + `kuberc` + `vim`）
+
+一进终端，先花 90 秒配好高频环境变量与编辑习惯，后面 16 道题每题都能省下 30–60 秒：
+
+```bash
+# ① 核心环境变量与缩写（按需求写入 ~/.bashrc 后 source）
+export do="--dry-run=client -o yaml"
+export now="--force --grace-period=0"
+alias k=kubectl
+alias kgp="kubectl get pods -o wide"
+alias kgn="kubectl get nodes -o wide"
+
+# ② Vim 缩进神配（写 YAML 零缩进事故！）
+cat <<'EOF' >> ~/.vimrc
+set tabstop=2
+set shiftwidth=2
+set expandtab
+set autoindent
+set nu
+EOF
+```
+
+**`kuberc`（Kubernetes v1.38 正式转正 GA）**：如果你在本地或支持 v1.38 的集群练习，还可以使用官方标准偏好配置文件 `~/.kube/kuberc` 定义默认参数与别名（例如默认 `kubectl delete` 开启 `--interactive` 防误删、配置常用子命令短别名），替代脆弱的 shell 包装脚本：
+
+```yaml
+# ~/.kube/kuberc（v1.38 GA 示例：自定义别名与安全默认参数）
+apiVersion: kubectl.config.k8s.io/v1beta1
+kind: Preference
+aliases:
+- name: getn
+  command: get
+  appendArgs: ["nodes", "-o", "wide"]
+defaults:
+- command: apply
+  options:
+  - name: server-side
+    default: "false"
+```
+
+### 19.4.2 `--dry-run=client -o yaml` 骨架速成（禁止从零手写！）
+
+```bash
+k run nginx --image=nginx:1.27 --port=80 $do > pod.yaml
+k create deploy web --image=nginx:1.27 --replicas=3 $do > web.yaml
+k create job myjob --image=busybox:1.36 $do -- sh -c "echo ok" > job.yaml
+k create cronjob mycj --image=busybox:1.36 --schedule="*/5 * * * *" $do -- date > cj.yaml
+k create svc clusterip web-svc --tcp=80:80 $do > svc.yaml
+k create sa app-sa -n prod $do > sa.yaml
+k create role pod-reader --verb=get,list,watch --resource=pods,pods/log -n default $do > role.yaml
+k create rolebinding pr-bind --role=pod-reader --serviceaccount=default:app-sa -n default $do > rb.yaml
+```
+
+### 19.4.3 `jsonpath`、`custom-columns` 与排序速查
+
+考场几乎必出 1–2 道“提取节点 IP / 按重启次数排序 Pod / 输出指定格式到文件”的题目：
+
+```bash
+# ① 提取所有节点 InternalIP（换行输出）
+k get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.addresses[?(@.type=="InternalIP")].address}{"\n"}{end}'
+
+# ② 提取所有 Pod 名称与所在节点（custom-columns 更直观不易写错！）
+k get pods -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,NODE:.spec.nodeName --no-headers
+
+# ③ 按创建时间 / 重启次数排序事件与 Pod
+k get events -A --sort-by='.lastTimestamp'
+k get pods -A --sort-by='.status.containerStatuses[0].restartCount'
+
+# ④ 排查 JSON 路径结构（忘了字段名就先看全量 JSON 前几行）
+k get node <node名> -o json | jq '.status.addresses'
+```
+
+### 19.4.4 `tmux` 分屏与 2 小时时间分配策略
+
+**`tmux` 速查**：`Ctrl+b` 后按 `%` 左右分屏、`"` 上下分屏、方向键切屏——左屏执行排查命令，右屏开 Vim 编辑 YAML，效率翻倍。
+
+```mermaid
+flowchart LR
+    S["① 开考 0–2 min\n配置 vim / $do / alias\n通览题目难度"] --> P1["② 第一轮 2–70 min\n先做高把握题 & 高权重题\n（每题严格控时 ≤ 7 min）"]
+    P1 --> P2["③ 第二轮 70–105 min\n集中攻坚标记的难题\n（kubeadm / 网络排查 / Gateway）"]
+    P2 --> CHK["④ 终盘复查 105–120 min\n核对 context、Namespace、输出文件\n确保对象 Ready / 节点正常"]
+
+    style S fill:#F1F5F9,stroke:#475569
+    style P1 fill:#ECFDF5,stroke:#059669,stroke-width:1.5px
+    style P2 fill:#FEF3C7,stroke:#D97706,stroke-width:1.5px
+    style CHK fill:#EFF6FF,stroke:#326CE5,stroke-width:1.5px
+```
+
+!!! warning "考场三大保命纪律"
+    1. **先切 `context` 再敲命令**：每题第一行永远是 `kubectl config use-context <题目指定>` + `kubectl get nodes` 验证。
+    2. **卡住 5 分钟立刻 Mark 跳过**：不要为一道 4% 的偏题烧掉 20 分钟，后面可能有两道 8% 的送分题。
+    3. **留 15 分钟复查结果**：检查题面要求写入 `/root/*.txt` 或 `/opt/*.yaml` 的文件是否非空、拼写准确、无多余提示文字；做完 `apply` 必须 `kubectl get` 确认真正生效。
+
+---
+
+## 19.5 常见版本陷阱与高频扣分项（v1.37→v1.38）
+
+### 19.5.1 命令行与版本语法差异（对照旧教程必改！）
+
+| 旧教程常见写法 | v1.37 / v1.38 正确做法 | 错误后果 / 说明 |
+|---|---|---|
+| `kubectl exec -it pod bash` | **`kubectl exec -it pod -- bash`** | 缺少 `--` 分隔符导致参数解析告警或报错 |
+| `kubectl autoscale deploy web --cpu-percent=60` | **`kubectl autoscale deploy web --cpu=60% --min=1 --max=5`** | `--cpu-percent` 已弃用，新版统一用 `--cpu=<百分比>` |
+| `kubectl run web --image=nginx --requests=cpu=100m` | 不支持，需用 `--dry-run=client -o yaml` 后在 YAML 中加 `resources` | 报 `unknown flag: --requests` |
+| 找 SA 长期 Token Secret | **`kubectl create token <sa> -n <ns>`** | v1.24+ 默认不再自动生成长期 SA Token Secret |
+| `kubectl create pvc ...` | 无此子命令，一律用 YAML 创建 | 报 `unknown command` |
+| `kubectl run` 创建 Deployment | `kubectl run` **只创建裸 Pod**；Deployment 用 `kubectl create deployment` | 语义错误导致副本与控制器不符 |
+| 假定 SPDY 端口转发 | **v1.38 `kubectl` 流式命令默认且强制使用 WebSockets** | 代理/防火墙需放行 WebSocket Upgrade 头部 |
+| 安装 `ingress-nginx` | 社区已于 **2026-03-24 退役**，新建与新题改用 **Gateway API（Envoy Gateway）** | 不再接收安全补丁，不适配新版 K8s |
+| `helm upgrade --atomic` / `--force` | Helm v4 改用 **`--rollback-on-failure`** / **`--force-replace`** | 旧参数在 v4 中打印弃用告警 |
+| `helm registry login https://ghcr.io/org` | Helm v4 改用 **`helm registry login ghcr.io`** | 传协议头或路径直接报错 |
+
+### 19.5.2 考场 7 大高频无声扣分项
+
+1. **忘记加 `-n <namespace>`**：对象静默建在了 `default` 而非题目指定的命名空间。
+2. **`selector` 与 Pod 标签拼写不一致**：Service 的 `EndpointSlice` 为空（`ENDPOINTS: <none>`），导致流量全挂。
+3. **RBAC `apiGroups` 填错**：核心组资源（Pod、Service、ConfigMap、Secret、PVC）的 `apiGroups` 是 **`[""]`**（空字符串），不是 `["core"]` 或 `["v1"]`；Deployment 是 `["apps"]`。
+4. **NetworkPolicy 短横线 `-` 写错**：同一个 `-` 下同时写 `namespaceSelector` 与 `podSelector` 是 **AND**，拆成两个 `-` 变成 **OR**；启用 `Egress` 时漏放行 `53/UDP` + `53/TCP` 导致 DNS 瘫痪。
+5. **PV/PVC `storageClassName` 陷阱**：集群存在默认 StorageClass 时，若题目要求“静态绑定指定 PV”，必须在 PVC 中匹配 PV 的 `storageClassName`（无 SC 时显式写 **`storageClassName: ""`**）。
+6. **镜像名与 Tag 抄错**：题目要求 `nginx:1.27` 就不要写成 `nginx` 或 `nginx:latest`（Tag 直接影响拉取策略与判分）。
+7. **etcd 恢复后忘记等静态 Pod 重启或写错 `data-dir`**：务必确认恢复时修改了 `etcd.yaml` 中的 `--data-dir` 或已完整替换 `/var/lib/etcd` 且权限正确，最后用 `kubectl get nodes,pods -A` 实测恢复成功。
+
+---
+
+## 19.6 考场高频排障与 YAML 速写卡
+
+### 19.6.1 域 5（30%）高频故障“症状 → 第一条命令 → 根因”速查
+
+| 症状 / 报错 | 第一条定位命令 | 高频根因与修复要点 |
+|---|---|---|
+| **节点 `NotReady`** | `ssh <node>` 后 `systemctl status kubelet containerd` | `kubelet` 服务停止、证书过期、`containerd` `SystemdCgroup` 不匹配或 CNI Pod 挂掉（看 `journalctl -u kubelet -n 50`） |
+| **控制面失联（Connection refused `6443`）** | `crictl ps -a` / 查 `/etc/kubernetes/manifests/*.yaml` | 静态 Pod YAML 参数拼错（如 `--etcd-servers`、证书路径错）、`/var/log/pods/` 查报错日志后修正（kubelet 自动重建） |
+| **`CrashLoopBackOff`** | `kubectl logs <pod> --previous` | 启动命令错、配置/Secret 缺失、退出码 `137`（OOMKilled → 调大内存 `limits`）、`143`（SIGTERM） |
+| **`ImagePullBackOff`** | `kubectl describe pod <pod>` | 镜像名/Tag 拼错、私有仓库缺 `imagePullSecrets` 或仓库不可达 |
+| **`Pending`（无事件或 FailedScheduling）** | `kubectl describe pod <pod>` | 节点资源不足、缺 `toleration`、`nodeSelector`/亲和性不匹配、`Pod` 绑定的 PVC 仍为 `Pending` |
+| **Service 流量不通** | `kubectl get endpointslice -l kubernetes.io/service-name=<svc>` | 后端为空 → 90% 是 `selector` 标签拼错或 `readinessProbe` 失败；后端正常 → 查 `targetPort` 与 `NetworkPolicy` |
+| **DNS 解析超时** | 临时 Pod 内 `nslookup <svc>.<ns>.svc` | `coredns` Pod 异常、跨命名空间只写了短服务名，或 `Egress` NetworkPolicy 漏放行 `53/UDP+TCP` |
+| **`HTTPRoute` 404/不生效** | `kubectl describe httproute <name> -n <ns>` | `Accepted: False`（`parentRefs`/`hostname`/`allowedRoutes` 错）或 `ResolvedRefs: False`（缺 `ReferenceGrant` / Service 拼错） |
+| **PVC 长期 `Pending`** | `kubectl describe pvc <name> -n <ns>` | 容量/AccessMode/`storageClassName` 与 PV 不匹配，或 StorageClass 为 `WaitForFirstConsumer`（正常，需绑定 Pod 后才会变 `Bound`） |
+| **`Forbidden`（RBAC 403）** | `kubectl auth can-i <verb> <res> --as=... -n <ns>` | Role/ClusterRole 漏 `verb` 或 `apiGroups` 错写（核心组须为 `""`）、Binding 命名空间错 |
+
+### 19.6.2 考场三大高频 YAML 速写骨架
+
+**骨架 A：静态绑定 PV + PVC（注意 `storageClassName: ""`！）**
+
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-log
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ""
+  hostPath:
+    path: /mnt/data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-log
+  namespace: default
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ""                    # 存在默认 SC 时必须显式写 "" 才能静态绑定无 SC 的 PV！
+  resources:
+    requests:
+      storage: 2Gi
+```
+
+**骨架 B：原生 Sidecar 容器（`initContainers[].restartPolicy: Always`，v1.33+ GA）**
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app-with-sidecar
+spec:
+  initContainers:
+  - name: log-sidecar
+    image: busybox:1.36
+    restartPolicy: Always                 # 声明为原生 Sidecar：随主容器常驻运行、共享卷
+    command: ["sh", "-c", "tail -F /var/log/app.log"]
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log
+  containers:
+  - name: app
+    image: nginx:1.27
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log
+  volumes:
+  - name: logs
+    emptyDir: {}
+```
+
+**骨架 C：NetworkPolicy 精准隔离（AND vs OR + DNS 出口放行）**
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-netpol
+  namespace: prod
+spec:
+  podSelector:
+    matchLabels:
+      app: api
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+  - from:
+    - namespaceSelector:                  # 同一个 "-" 下同时写 ns + pod = AND！
+        matchLabels:
+          kubernetes.io/metadata.name: frontend
+      podSelector:
+        matchLabels:
+          role: web
+    ports:
+    - protocol: TCP
+      port: 8080
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+```
+
+---
+
+## 19.7 4–6 周备考冲刺路线图与考前自检
+
+```mermaid
+flowchart TB
+    W1["阶段一（第 1–2 周）：夯实体系\n通读教材第 1–18 章\n亲手完成实验 01–14（全流程）\n产出：个人高频命令与 YAML 速查笔记"]
+    W2["阶段二（第 3–4 周）：按五大域限时刷练\n域 5（30%）→ 实验 10 反复限时排障\n域 1（25%）→ 实验 12 etcd 恢复 + kubeadm 升级\n域 3（20%）→ 实验 07 Gateway API + NetworkPolicy\n域 2 & 4 → 实验 02–05 & 08\n补充 → 实验 13 Helm/Kustomize + CRD 排查"]
+    W3["阶段三（第 5–6 周）：全真模拟冲刺\n完成官方赠送的 2 次 Killer.sh 模拟（比真题更难）\n严格按 2 小时倒计时训练时间分配与跳题纪律\n考前 1 天：只过 §19.2 增量考点 + §19.5 陷阱清单"]
+
+    W1 --> W2 --> W3
+
+    style W1 fill:#EFF6FF,stroke:#326CE5,stroke-width:1.5px
+    style W2 fill:#FEF3C7,stroke:#D97706,stroke-width:1.5px
+    style W3 fill:#ECFDF5,stroke:#059669,stroke-width:1.5px
+```
+
+**考前终极自检清单（全打勾即可报名上考场）**：
+
+- [ ] 不看笔记，8 分钟内独立完成一次 **etcd 快照备份与恢复**（含证书路径与重启验证）
+- [ ] 不看笔记，10 分钟内完成 **`kubeadm` 控制面与 Worker 节点升级（v1.37→v1.38）** 完整流程
+- [ ] 5 分钟内用 `Gateway` + `HTTPRoute` + `ReferenceGrant` 配通域名路径路由与权重分流，并会看 `Status.Conditions` 排障
+- [ ] 3 分钟内写出精准的 **NetworkPolicy**（区分 AND/OR，Egress 放行 DNS）
+- [ ] 熟练使用 `helm template` / `helm upgrade --install` / `kubectl apply -k` 与 `kubectl explain` 排查 CRD
+- [ ] 限时 45 分钟独立通关 [实验 10 “故障排查”](../manual/10-troubleshooting.md) 全部故障场景
+- [ ] 不看手册独立完成 [实验 11 “WordPress 综合演练”](../manual/11-wordpress-app.md) 全部必做 Lab
+- [ ] 在 Killer.sh 模拟考中稳定达成 65%+（通常相当于真题 80%+ 水平）
+
+**考前 24 小时准备清单**：
+
+- [ ] 提前用官方链接完成 **PSI Secure Browser 系统兼容性检测**（摄像头、麦克风、网络带宽、关闭 VPN 与副屏）
+- [ ] 准备有效实体身份证件（护照或含英文拼音的证件，姓名需与 Linux Foundation 报名账号完全一致）
+- [ ] 清理桌面与周围环境（水杯需透明无标签，桌面无纸笔、手机与智能手表），提前 30 分钟登入候考室完成身份核验
 
 ---
 
 ## 本章小结
 
-- **考试形式**：2 小时实操、多集群、无外网——`kubectl explain` 是唯一字典
-- **考点浓缩**：域 5（30%）+ 域 1（25%）是重心；etcd 备份恢复是必考实操
-- **三大技巧**：dry-run 生成 yaml、每题先切 context、先易后难 + 留复查时间
-- **陷阱清单**：v1.36 语法（`--` 分隔/create token/--cpu）、selector 匹配、apiGroups、命名空间
-- **备考路线图**：体系建立 → 按域强化 → 模拟冲刺——**实验手册就是题库**
+- **新版考试形式**：2 小时 15–20 道实操题（66% 及格），**PSI Secure Browser** 允许查阅 `kubernetes.io/docs`、`kubernetes.io/blog`、`helm.sh/docs` 与 `gateway-api.sigs.k8s.io`，严守多集群 `context` 切换与非嵌套 SSH 规则
+- **三大高频新增板块**：**Gateway API**（`GatewayClass`/`Gateway`/`HTTPRoute`/`ReferenceGrant` 3–5 题）、**Helm v4 / Kustomize**、**CRD / Operator 排查**
+- **五大域重心**：域 5 故障排查（30%）+ 域 1 架构配置（25%）+ 域 3 服务网络（20%）占总分 75%
+- **效率武器**：开考 2 分钟配好 `alias` / `$do` / `vim`（及熟悉 v1.38 GA 的 `kuberc`），善用 `--dry-run=client -o yaml`、`custom-columns`、`tmux` 与“卡 5 分钟跳过”时间纪律
+- **版本避坑**：牢记 `kubectl exec --`、`autoscale --cpu=60%`、`create token`、`apiGroups: [""]`、`storageClassName: ""`、WebSockets 流式通信与 Helm v4 参数重命名
 
-> **最后的话**：这本书的每一章、每个实验，最终都指向一个能力——**给你一个真实集群，你能把它搭起来、把应用跑上去、把问题查出来**。CKA 只是这个能力的证明。祝考试顺利。
+> **结语**：本书的每一章与每一个实验，最终都指向同一个核心工程能力——**给你一个真实的生产 Kubernetes 集群，你能把它搭起来、把应用稳稳跑上去、把故障迅速查出来**。CKA 证书只是这个能力的注脚。祝你备考顺利，一次通关！
 
 ## 思考题（自测）
 
-1. 考试开始后第一件事是什么？（提示：不是做题）
-2. 无外网环境里，写 yaml 忘了字段结构怎么办？
-3. 一道 RBAC 题要求"只读 default 命名空间的 Pod 和日志"，写出完整命令序列（含验证）。
-4. etcd 备份恢复的完整命令序列？（写到能背的程度）
-5. 2 小时 17 题，一道题卡了 12 分钟，你怎么办？
-6. 用自己的话列出 v1.36 与旧教程的 5 个语法差异。
+1. 在 PSI 远程桌面中，每道题开始前最先要做的两个动作是什么？允许打开哪些官方文档域名？
 
-> **CKA 考点标注**：本章即备考本身——五大域考点浓缩（§19.2）是考前的最终速查清单。
+    ??? success "查看参考答案"
+        最先要做的两个动作：① 若题目指定节点，从 `base` 机 SSH 到目标节点（切记结束时 `exit` 回 `base`，禁止嵌套 SSH）；② 立即执行题面给出的 `kubectl config use-context <目标集群>` 并 `kubectl get nodes` 确认切对集群（§19.1.3）。新版 CKA 浏览器允许查阅四个官方白名单域名：**`kubernetes.io/docs`**（含站内搜索）、**`kubernetes.io/blog`**、**`helm.sh/docs`**、**`gateway-api.sigs.k8s.io`** 以及题面 Quick Reference 框内链接（§19.1.2）。
+
+2. `HTTPRoute` 创建完成后一直不生效，用 `kubectl describe httproute` 排查时，`Accepted: False` 和 `ResolvedRefs: False` 分别指向哪类问题？
+
+    ??? success "查看参考答案"
+        **`Accepted: False`** 表示路由未能成功挂载到网关，常见原因是 `parentRefs` 中的 Gateway 名称或命名空间写错、Gateway 的 `allowedRoutes.namespaces` 未放行当前命名空间，或 `hostnames` 与监听规则冲突。**`ResolvedRefs: False`** 表示后端引用解析失败，常见原因是 `backendRefs` 中的 Service 名字或端口拼错，或跨命名空间引用 Service / TLS Secret 时**漏建了目标命名空间的 `ReferenceGrant`**（§19.2.1）。
+
+3. 一道 RBAC 题要求“让 `default` 命名空间的 ServiceAccount `log-sa` 只能读取本命名空间的 Pod 和 Pod 日志”，写出完整命令序列（含验证）。
+
+    ??? success "查看参考答案"
+        ```bash
+        kubectl create sa log-sa -n default
+        kubectl create role pod-log-reader -n default \
+          --verb=get,list,watch --resource=pods,pods/log
+        kubectl create rolebinding pod-log-rb -n default \
+          --role=pod-log-reader --serviceaccount=default:log-sa
+        # 验证（应分别返回 yes 和 no）
+        kubectl auth can-i get pods/log --as=system:serviceaccount:default:log-sa -n default
+        kubectl auth can-i delete pods --as=system:serviceaccount:default:log-sa -n default
+        ```
+        核心要点：`pods/log` 是子资源名，绑定 SA 时必须用 `--serviceaccount=<ns>:<sa>`（§19.3、§19.5.2）。
+
+4. 背写出 **etcd 备份与恢复** 的完整核心步骤与关键参数。
+
+    ??? success "查看参考答案"
+        **备份**：
+        ```bash
+        ETCDCTL_API=3 etcdctl \
+          --endpoints=https://127.0.0.1:2379 \
+          --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+          --cert=/etc/kubernetes/pki/etcd/server.crt \
+          --key=/etc/kubernetes/pki/etcd/server.key \
+          snapshot save /backup/etcd-snapshot.db
+        ```
+        **恢复**：① 临时移走 `/etc/kubernetes/manifests/kube-apiserver.yaml`（及 `etcd.yaml`）停止静态 Pod；② 执行 `ETCDCTL_API=3 etcdctl snapshot restore /backup/etcd-snapshot.db --data-dir=/var/lib/etcd-restore`；③ 更新 `etcd.yaml` 的 `volumes.hostPath.path` 指向新目录（或备份旧 `/var/lib/etcd` 后替换）；④ 放回 manifest 等待 kubelet 重建；⑤ 用 `kubectl get nodes,pods -A` 验证恢复成功（配套 [实验 12](../manual/12-cluster-maintenance.md)）。
+
+5. 2 小时 17 道题，你在第 6 题（权重 4%）已经卡了 12 分钟还没查出来，应该怎么办？
+
+    ??? success "查看参考答案"
+        **立即 Mark 标记并果断跳过**！平均每题预算仅约 7 分钟，为一道 4% 的题继续恋战会挤占后面高权重题（例如 8%–10% 的故障排查与 etcd 题）的时间，极易导致整体崩盘（§19.4.4）。正确做法是先保住已做的部分配置（Partial Credit），把所有高把握题稳稳拿完后，利用剩余时间再回来攻坚。
+
+6. 列出 6 个 **Kubernetes v1.37/v1.38（含 Helm v4）与旧版教程** 的关键语法/生态差异。
+
+    ??? success "查看参考答案"
+        ① `kubectl exec -it pod -- bash` 必须使用 `--` 分隔命令；② `kubectl autoscale --cpu=60%` 替代已弃用的 `--cpu-percent`；③ `kubectl run` 不再支持 `--requests/--limits` 且只创建裸 Pod；④ `kubectl create token <sa>` 取代查询长期 SA Token Secret；⑤ `kubectl` 流式命令在 v1.38 默认且强制使用 **WebSockets**，`kuberc` 正式 GA；⑥ 社区 `ingress-nginx` 已于 2026-03 归档退役，转向 **Gateway API**；Helm v4 将 `--atomic`/`--force` 重命名为 `--rollback-on-failure`/`--force-replace`，且 `helm registry login` 仅接受纯域名（§19.5.1）。
+
+!!! tip "下一步：从认证走向生产"
+    完成 CKA 后，若想向应用开发或安全方向继续进阶：**CKAD** 侧重应用构建与多容器/Helm 交付（你已覆盖约 80% 内容）；**CKS** 侧重供应链安全、OPA/CEL 准入、Falco 运行时防护与网络零信任（衔接第 12–13 章）。愿这份指南助你顺利拿下认证、稳健驾驭生产集群！

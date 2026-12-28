@@ -1,14 +1,14 @@
-// slide-10.js — 分隔页 15.3 日志
+// slide-10.js — 分隔页 03
 const { divider } = require("./common");
 module.exports = {
-  slideConfig: { type: "divider", index: 10, title: "日志（Logs）" },
+  slideConfig: { type: "divider", index: 10, title: "日志（Logs）与现代日志栈" },
   createSlide(pres) {
     const s = pres.addSlide();
-    divider(s, "15.3", "日志（Logs）", [
-      "kubectl logs 的边界：单 Pod、当前容器、不持久",
-      "日志架构：stdout 是标准（运行时捕获 + 轮转）",
-      "收集模式：daemonset（主流）vs sidecar（文件化老应用）",
-      "生产实践：分级采样 / 敏感脱敏 / 保留策略"
+    divider(s, "03", "日志（Logs）与现代日志栈", [
+      "kubectl logs 的排障核心参数（--previous / -c / --tail）",
+      "K8s 日志铁律：stdout / stderr 是唯一标准",
+      "集中采集模式：DaemonSet（主流）vs Sidecar（老应用）",
+      "存储选型对比：Grafana Loki vs Elasticsearch + LogQL"
     ]);
   }
 };

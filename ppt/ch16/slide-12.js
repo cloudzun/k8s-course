@@ -1,42 +1,56 @@
-// slide-12.js — 16.2.5 存储层排查
-const { C, sectionTitle, codeBlock, card } = require("./common");
+// slide-12.js — Node NotReady（含 DiskPressure 微案例）与存储层故障
+const { C, FONT, sectionTitle, card, codeBlock, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 12, title: "存储层排查" },
+  slideConfig: { type: "mixed", index: 12, title: "Node NotReady 与存储层故障" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "存储层：卷挂不上", C.bgLight);
-    codeBlock(s, 0.6, 1.3, 8.8, 1.9,
-`kubectl get pvc                    # PVC 状态（Pending = 没绑定）
-kubectl describe pvc              # Events：no persistent volumes available（没有匹配的 PV）
-kubectl get pv                    # PV 存在吗/容量/访问模式/SC 匹配吗
-kubectl describe pod              # Events 的 FailedMount（挂载失败：路径/权限/存储节点）`, 10.5);
-    card(s, 0.6, 3.4, 4.3, 1.7, C.primary);
-    s.addText("PVC Pending = PV 不匹配", {
-      x: 0.9, y: 3.55, w: 3.8, h: 0.4,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    sectionTitle(s, "Node NotReady 与存储层挂载故障", C.bgLight, "底层定位");
+
+    // 左卡：Node NotReady
+    card(s, 0.55, 1.15, 4.35, 2.58, C.primary);
+    s.addText("节点层：Node NotReady 排查", {
+      x: 0.8, y: 1.28, w: 3.9, h: 0.3,
+      fontSize: 12.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    s.addText("容量 / 访问模式 / SC 对不上（第 10 章 §10.3.4）\n→ 补 PV 或改 SC", {
-      x: 0.9, y: 4.0, w: 3.8, h: 0.95,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.3, margin: 0, valign: "top"
+    codeBlock(s, 0.8, 1.64, 3.85, 1.25,
+      "kubectl describe node <node>  # 看 Conditions\n" +
+      "# 进节点 debug node 或 SSH：\n" +
+      "systemctl status kubelet\n" +
+      "journalctl -u kubelet -n 80\n" +
+      "df -h && free -m              # 查磁盘/内存压力",
+      8.8
+    );
+    s.addText("微案例：容器日志暴涨写满 /var/lib → 触发 DiskPressure 污点，节点连环驱逐所有 Pod！修复：清理大日志 + 配日志轮转。", {
+      x: 0.8, y: 2.98, w: 3.85, h: 0.65,
+      fontSize: 9.8, fontFace: FONT.SANS, color: C.danger, lineSpacingMultiple: 1.25, margin: 0
     });
-    card(s, 5.1, 3.4, 4.3, 1.7, C.accent);
-    s.addText("FailedMount = 底层存储问题", {
-      x: 5.4, y: 3.55, w: 3.8, h: 0.4,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
+
+    // 右卡：存储层
+    card(s, 5.1, 1.15, 4.35, 2.58, C.accentWarm);
+    s.addText("存储层：PVC Pending / FailedMount", {
+      x: 5.35, y: 1.28, w: 3.9, h: 0.3,
+      fontSize: 12.8, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
     });
-    s.addText("节点挂了 / 权限问题\n→ 修底层存储（不是改 PVC）", {
-      x: 5.4, y: 4.0, w: 3.8, h: 0.95,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.3, margin: 0, valign: "top"
+    codeBlock(s, 5.35, 1.64, 3.85, 1.25,
+      "kubectl get pvc -A            # Pending 还是 Bound？\n" +
+      "kubectl describe pvc <pvc>    # 看匹配/SC 事件\n" +
+      "kubectl get sc                # 默认 StorageClass?\n" +
+      "kubectl describe pod <pod>    # 查 FailedMount 报错",
+      8.8
+    );
+    s.addText("常见根因：accessModes 不匹配（RWO 多节点争抢 Multi-Attach）、StorageClass 名称错、存储容量不足或目录权限异常。", {
+      x: 5.35, y: 2.98, w: 3.85, h: 0.65,
+      fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
     });
-    s.addShape("rect", { x: 0.6, y: 5.15, w: 8.8, h: 0.45, fill: { color: C.bgBlue } });
-    s.addShape("rect", { x: 0.6, y: 5.15, w: 0.06, h: 0.45, fill: { color: C.primary } });
-    s.addText("判断要点：先分清是“没有匹配的 PV”（PVC Pending）还是“挂不上”（FailedMount）", {
-      x: 0.9, y: 5.15, w: 8.3, h: 0.45,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      valign: "middle", margin: 0
+
+    // 控制面失联兜底条
+    card(s, 0.55, 3.9, 8.9, 0.72, C.slate || C.secondary);
+    s.addText("控制面失联兜底（kubectl 彻底连不上时）：直接上主控节点看 crictl ps -a / crictl logs，核对 /etc/kubernetes/manifests/ 静态清单、etcd 健康状态与 6443 端口监听，以及证书过期时间（kubeadm certs check-expiration）。", {
+      x: 0.8, y: 3.96, w: 8.4, h: 0.6,
+      fontSize: 10.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
     });
+
+    warnBar(s, "Nodes NotReady 默认 40s 标记未知，等待 300s 驱逐容忍期后 Pod 才会在健康节点重建。", 4.78);
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

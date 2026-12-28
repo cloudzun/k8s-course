@@ -1,40 +1,59 @@
-// slide-12.js — 7.3.3 三种扩缩的定位 + 7.3.4 KEDA
-const { C, sectionTitle, card } = require("./common");
+// slide-12.js — 新增：In-Place Pod Vertical Scaling（原地垂直扩缩，v1.35 GA）
+const { C, FONT, sectionTitle, archBox, arrowRight, arrowDown, codeBlock, card, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 12, title: "三种扩缩定位与 KEDA" },
+  slideConfig: { type: "diagram", index: 12, title: "原地垂直扩缩（v1.35 GA）" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "三种扩缩的定位");
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
-    const rows = [
-      [{ text: "维度", options: hdr }, { text: "调整什么", options: hdr }, { text: "生效方式", options: hdr }, { text: "适用", options: hdr }],
-      [{ text: "HPA（水平）", options: mkF(0) }, { text: "副本数", options: celA }, { text: "立即（改 replicas）", options: celA }, { text: "无状态应用，最常用", options: celA }],
-      [{ text: "VPA（垂直）", options: mkF(1) }, { text: "requests/limits", options: celB }, { text: "需重建 Pod（v1.27+ 可原地）", options: celB }, { text: "有状态/不好水平扩展", options: celB }],
-      [{ text: "ClusterAutoscaler（节点级）", options: mkF(0) }, { text: "节点数", options: celA }, { text: "分钟级（云 API）", options: celA }, { text: "集群容量不足时", options: celA }],
-    ];
-    s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.5, w: 8.8, colW: [2.15, 2.0, 2.55, 2.1],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.55,
+    sectionTitle(s, "In-Place 原地垂直扩缩", C.bgLight, "v1.35 GA");
+
+    s.addText("无需重启 Pod、不改变 Pod IP、不触发驱逐——直接通过 resize 子资源在线更新容器 CPU / 内存 requests 与 limits（前提：cgroup v2）。", {
+      x: 0.6, y: 1.02, w: 8.8, h: 0.36, fontSize: 10.6, fontFace: FONT.SANS, color: C.textDark, margin: 0
     });
-    s.addText("决策逻辑：默认 HPA → 副本数不能随便加（有状态/单实例）用 VPA → 节点容量瓶颈用 ClusterAutoscaler；三者可以组合（生产标准：HPA + CA）。", {
-      x: 0.6, y: 3.82, w: 8.8, h: 0.4,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+
+    // 状态流转图（archBox + 矢量箭头）
+    archBox(s, 0.55, 1.52, 1.72, 0.88, "① resize patch", "提交期望新规格\n--subresource resize", "blue");
+    arrowRight(s, 2.31, 1.85, 0.28, "", C.primary);
+    archBox(s, 2.63, 1.52, 1.86, 0.88, "② 准入校验", "是否改变 QoS 等级？\n非法 → 422 拒绝", "amber");
+    arrowRight(s, 4.53, 1.85, 0.28, "合法", C.accentWarm);
+    archBox(s, 4.85, 1.52, 1.98, 0.88, "③ kubelet 评估", "节点剩余容量充足？\n不足→Deferred / Infeasible", "cyan");
+    arrowRight(s, 6.87, 1.85, 0.28, "充足", C.accent);
+    archBox(s, 7.19, 1.52, 2.26, 0.88, "④ 原地生效", "更新 cgroup 配额\nallocatedResources 对齐", "green");
+
+    // 异常分支提示
+    arrowDown(s, 5.73, 2.43, 0.2, "", C.accentWarm);
+    s.addText("暂时不足 → PodResizePending (Deferred，保持旧规格等待)；超单机上限 → Infeasible", {
+      x: 3.1, y: 2.64, w: 5.8, h: 0.24, fontSize: 8.6, fontFace: FONT.SANS, color: C.accentWarm, bold: true, align: "center", margin: 0
     });
-    // KEDA 进阶卡片
-    card(s, 0.6, 4.35, 8.8, 1.05, C.accentWarm);
-    s.addText("KEDA：事件驱动自动扩缩（进阶）", {
-      x: 0.9, y: 4.45, w: 8.2, h: 0.32,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.accentWarm, margin: 0
+
+    // 左：resizePolicy YAML
+    codeBlock(s, 0.6, 2.98, 4.45, 1.68,
+      "# container 级 resizePolicy 控制是否重启\n" +
+      "resizePolicy:\n" +
+      "- resourceName: cpu\n" +
+      "  restartPolicy: NotRequired       # 热生效\n" +
+      "- resourceName: memory\n" +
+      "  restartPolicy: RestartContainer  # 仅重启该容器\n" +
+      "\n" +
+      "kubectl patch pod java-svc --subresource resize \\\n" +
+      "  --patch '{\"spec\":{\"containers\":[...]}}'", 8.8);
+
+    // 右：硬边界与演进
+    card(s, 5.25, 2.98, 4.15, 1.68, C.primary);
+    s.addText("硬边界与最新演进", {
+      x: 5.5, y: 3.08, w: 3.7, h: 0.28, fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.primary, margin: 0
     });
-    s.addText("HPA 只认 CPU/内存；消息队列堆积（Kafka/RabbitMQ 积压 1 万条 → 加消费者）正是 KEDA 场景——内置 70+ Scaler 直接读外部指标，以“自定义指标源”接入 HPA，用 ScaledObject 声明“队列长度 > N 扩到 M”。决策：标准 CPU/内存 → HPA；事件驱动 → KEDA。", {
-      x: 0.9, y: 4.78, w: 8.2, h: 0.55,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, lineSpacingMultiple: 1.2, valign: "top", margin: 0
-    });
+    s.addText(
+      "• 不能改变 QoS 等级（如 Burstable 无法改为 Guaranteed）\n" +
+      "• 需节点启用 cgroup v2（containerd / CRI-O 均支持）\n" +
+      "• 不支持 Windows Pod 与静态 CPU/Memory Manager\n" +
+      "• v1.37 Alpha（KEP #5836）：高优先级 Pod 在 Deferred 期间可抢占同节点低优先级 Pod 腾出扩容空间",
+      {
+        x: 5.5, y: 3.40, w: 3.7, h: 1.18, fontSize: 9.6, fontFace: FONT.SANS,
+        color: C.textDark, margin: 0, lineSpacingMultiple: 1.26
+      }
+    );
+
+    warnBar(s, "典型收益：长连接网关、JVM 大堆缓存、有状态数据库不再因调规格而断流重建！", 4.78);
+    slideFooter(s, "第 7 章 自动扩缩与资源治理 · Kubernetes v1.38");
   }
 };

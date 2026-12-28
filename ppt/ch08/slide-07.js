@@ -50,12 +50,12 @@ module.exports = {
       fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
     });
     s.addText("共同点：数据都来自同一个 ConfigMap；区别只在“形态”——文件还是环境变量", {
-      x: 0.6, y: 4.85, w: 8.8, h: 0.35,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
+      x: 0.6, y: 4.76, w: 8.8, h: 0.30,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
     s.addText("读图要点：判断依据是“形态 + 读取方式”——配置文件 → 卷挂载；少量键值且应用读 env → env 注入", {
-      x: 0.6, y: 5.22, w: 8.8, h: 0.35,
-      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
+      x: 0.6, y: 5.09, w: 8.8, h: 0.32,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
     });
   }
 };

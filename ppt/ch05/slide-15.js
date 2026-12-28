@@ -1,32 +1,49 @@
-// slide-15.js — 5.3.5 StatefulSet vs Deployment
-const { C, sectionTitle } = require("./common");
+// slide-14.js — 5.3.3-5.3.4 稳定存储与有序部署/更新
+const { C, sectionTitle, card, codeBlock } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 15, title: "StatefulSet vs Deployment" },
+  slideConfig: { type: "mixed", index: 15, title: "稳定存储与有序性" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "StatefulSet vs Deployment（选型对照）", C.bgLight);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
-    const rows = [
-      [{ text: "维度", options: hdr }, { text: "Deployment", options: hdr }, { text: "StatefulSet", options: hdr }],
-      [{ text: "Pod 名称", options: mkF(0) }, { text: "随机后缀（web-abc12）", options: celA }, { text: "稳定有序（web-0/1/2）", options: celB }],
-      [{ text: "存储", options: mkF(1) }, { text: "副本共享 / 无绑定", options: celB }, { text: "每副本独立 PVC（volumeClaimTemplates）", options: celA }],
-      [{ text: "顺序", options: mkF(0) }, { text: "无", options: celA }, { text: "创建 / 删除 / 更新都有序", options: celB }],
-      [{ text: "网络标识", options: mkF(1) }, { text: "仅 Service", options: celB }, { text: "headless + 稳定 DNS 名", options: celA }],
-      [{ text: "适用", options: mkF(0) }, { text: "无状态（Web/API）", options: celA }, { text: "有状态（数据库/消息队列/协调器）", options: celB }],
-    ];
-    s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.3, w: 8.8, colW: [1.7, 3.4, 3.7],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.56,
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "稳定存储与有序部署/更新");
+    codeBlock(s, 0.6, 1.25, 4.55, 2.1,
+`volumeClaimTemplates（卷声明模板）
+自动为每个副本创建独立 PVC：
+  web-0 → PVC web-data-web-0
+  web-1 → PVC web-data-web-1
+  web-2 → PVC web-data-web-2
+
+Pod 删了重建 → 还绑同一个 PVC
+（数据不丢）`, 10.5);
+    card(s, 5.35, 1.25, 4.05, 2.1, C.primary);
+    s.addText("与 Deployment 的本质区别", {
+      x: 5.6, y: 1.38, w: 3.6, h: 0.34,
+      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
     });
-    s.addText("决策逻辑：应用需要“被点名”（固定名字/固定存储）→ StatefulSet；应用无身份需求 → Deployment（更简单）。判断标准：删掉这个 Pod，它的“身份/数据”需不需要保留？", {
-      x: 0.6, y: 4.85, w: 8.8, h: 0.45,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0, lineSpacingMultiple: 1.1
+    s.addText("· Deployment：所有副本共享同一个卷（或各自临时卷）\n· StatefulSet：每个副本有自己专属的卷\n——这就是“身份与数据绑定”", {
+      x: 5.6, y: 1.8, w: 3.6, h: 1.4,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0, lineSpacingMultiple: 1.15
+    });
+    const ord = [
+      { t: "部署有序", d: "web-0 先创建且 Running 后，才创建 web-1、再 web-2（rollout status 依次就绪）", c: C.primary },
+      { t: "缩容有序", d: "从大到小删除：先 web-2、再 web-1、最后 web-0", c: C.accent },
+      { t: "更新有序", d: "逆序逐个更新（web-2 → web-1 → web-0），保证主节点 web-0 最后更新", c: C.accentWarm },
+    ];
+    ord.forEach((cd, i) => {
+      const x = 0.6 + i * 2.98;
+      card(s, x, 3.55, 2.83, 1.12, cd.c);
+      s.addText(cd.t, {
+        x: x + 0.2, y: 3.63, w: 2.45, h: 0.32,
+        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: cd.c, margin: 0
+      });
+      s.addText(cd.d, {
+        x: x + 0.2, y: 4.0, w: 2.45, h: 0.62,
+        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+      });
+    });
+    s.addText("podManagementPolicy：默认 OrderedReady（严格有序）；副本间无“谁先谁后”依赖（如无主从关系的缓存集群）→ 设 Parallel——所有副本并行创建/删除，扩缩容从几分钟降到秒级", {
+      x: 0.6, y: 4.82, w: 8.8, h: 0.5,
+      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0, lineSpacingMultiple: 1.1
     });
   }
 };

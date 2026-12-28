@@ -10,7 +10,7 @@ module.exports = {
       x: 0.6, y: 1.12, w: 8.8, h: 0.32, fontSize: 11.5, fontFace: "Microsoft YaHei",
       bold: true, color: C.textDark, margin: 0
     });
-    codeBlock(s, 0.6, 1.5, 8.8, 1.6,
+    codeBlock(s, 0.6, 1.48, 8.8, 1.52,
       "apiVersion: policy/v1\n" +
       "kind: PodDisruptionBudget\n" +
       "metadata:\n" +
@@ -19,24 +19,24 @@ module.exports = {
       "  minAvailable: 2          # 至少保持 2 个可用\n" +
       "  selector:\n" +
       "    matchLabels:\n" +
-      "      app: web", 10.5);
+      "      app: web", 10);
     // ALLOWED DISRUPTIONS
-    card(s, 0.6, 3.3, 8.8, 0.65, C.accent);
+    card(s, 0.6, 3.16, 8.8, 0.62, C.accent);
     s.addText("ALLOWED DISRUPTIONS = 当前可用副本数 − minAvailable = 3 − 2 = 1  →  kubectl get pdb 显示：web-pdb  MIN AVAILABLE 2  ALLOWED DISRUPTIONS 1", {
-      x: 0.9, y: 3.38, w: 8.2, h: 0.5, fontSize: 11, fontFace: "Consolas",
+      x: 0.9, y: 3.22, w: 8.2, h: 0.5, fontSize: 10.5, fontFace: "Consolas",
       color: C.textDark, valign: "middle", margin: 0
     });
     // 两个边界
-    card(s, 0.6, 4.1, 8.8, 0.95, C.accentWarm);
+    card(s, 0.6, 3.92, 8.8, 0.88, C.accentWarm);
     s.addText("• 只约束“主动驱逐”（drain 等自愿中断）——节点宕机、Pod 崩溃等非自愿中断不归它管（控制器照样重建）", {
-      x: 0.9, y: 4.18, w: 8.2, h: 0.36, fontSize: 10.5, fontFace: "Microsoft YaHei",
+      x: 0.9, y: 4.0, w: 8.2, h: 0.34, fontSize: 10.5, fontFace: "Microsoft YaHei",
       color: C.textDark, margin: 0
     });
     s.addText("• 只保护“副本数量”不保护“可用性”——若 3 副本里 2 个 CrashLoop（readiness 失败），PDB 可能直接阻止 drain（可用数已低于 minAvailable）", {
-      x: 0.9, y: 4.58, w: 8.2, h: 0.36, fontSize: 10.5, fontFace: "Microsoft YaHei",
+      x: 0.9, y: 4.38, w: 8.2, h: 0.34, fontSize: 10.5, fontFace: "Microsoft YaHei",
       color: C.textDark, margin: 0
     });
     // 生产实践
-    calloutBar(s, "生产实践：核心服务（数据库 / 网关 / 所有多副本应用）必须配 PDB——否则一次节点维护就可能造成全量中断；minAvailable（保底）与 maxUnavailable（上限）二选一", 5.15);
+    calloutBar(s, "生产实践：核心服务（数据库 / 网关 / 所有多副本应用）必须配 PDB——minAvailable（保底）与 maxUnavailable（上限）二选一", 4.92);
   }
 };

@@ -1,14 +1,14 @@
-// slide-08.js — 分隔页 14.3
+// slide-08.js — 分隔页 03
 const { divider } = require("./common");
 module.exports = {
-  slideConfig: { type: "divider", index: 8, title: "集群升级：完整流程" },
+  slideConfig: { type: "divider", index: 8, title: "集群升级：v1.37 → v1.38" },
   createSlide(pres) {
     const s = pres.addSlide();
-    divider(s, "14.3", "集群升级：完整流程", [
-      "升级前先做三件事：备份 etcd / 版本窗口 / 兼容性说明",
-      "顺序铁律：kubeadm → 控制面 → worker 逐台（容量只少一台）",
-      "失败回滚靠 etcd 快照；版本兼容窗口 ±1 次版本（不能跳版本）",
-      "Addons 升级是容易漏的一环"
+    divider(s, "03", "集群升级：kubeadm v1.37 → v1.38", [
+      "版本偏斜策略：每次仅升 1 个次版本，控制面先行",
+      "主控制面用 upgrade apply，其余节点一律用 upgrade node",
+      "升级中三层业务保障：PDB + 优雅终止 + 多副本",
+      "Addons 核对：Calico / CoreDNS / Envoy Gateway（替代 ingress-nginx）"
     ]);
   }
 };

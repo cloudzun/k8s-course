@@ -1,24 +1,34 @@
-// slide-01.js — 封面
-const { C, topAccentBar, bottomAccentBar } = require("./common");
+// slide-01.js — 第 17 章封面（v3.0 现代云原生 + Helm v4.3）
+const { C, SHAPE, FONT, topAccentBar, bottomAccentBar, pillTag } = require("./common");
 module.exports = {
-  slideConfig: { type: "cover", index: 1, title: "第17章 Helm 与 Kustomize" },
+  slideConfig: { type: "cover", index: 1, title: "Helm v4 与 Kustomize" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.darkBg };
-    topAccentBar(s);
-    bottomAccentBar(s);
-    s.addShape("rect", { x: 0.8, y: 1.1, w: 0.05, h: 2.4, fill: { color: C.accent } });
-    s.addText("第 17 章 Helm 与 Kustomize", {
-      x: 1.2, y: 1.2, w: 8.0, h: 1.0,
-      fontSize: 38, fontFace: "Microsoft YaHei", bold: true, color: C.textLight, margin: 0
+    topAccentBar(s, C.cyan);
+    bottomAccentBar(s, C.primary);
+
+    s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 1.4, h: 5.505, fill: { color: "1E3A8A" } });
+    s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 0.06, h: 5.505, fill: { color: C.cyan } });
+
+    pillTag(s, 0.9, 0.78, 1.55, "CHAPTER 17", "1E3A8A", "93C5FD");
+    pillTag(s, 2.6, 0.78, 2.3, "K8s v1.38 · Helm v4.3", "064E3B", "6EE7B7");
+    pillTag(s, 5.05, 0.78, 2.1, "CKA 域 1 / CKAD", "312E81", "C7D2FE");
+
+    s.addShape(SHAPE.RECT, { x: 0.9, y: 1.45, w: 0.07, h: 1.95, fill: { color: C.cyan } });
+    s.addText("Helm v4 与 Kustomize", {
+      x: 1.2, y: 1.45, w: 7.1, h: 0.9,
+      fontSize: 36, fontFace: FONT.SANS, bold: true, color: C.textLight, margin: 0, valign: "middle"
     });
-    s.addText("应用打包与部署 · Chart/Release/Repository · values 模板渲染 · base/overlay · 企业交付流程", {
-      x: 1.2, y: 2.4, w: 8.0, h: 0.6,
-      fontSize: 17, fontFace: "Microsoft YaHei", italic: true, color: "9DB8E8", margin: 0
+    s.addText("OCI Chart 渲染流程 · v3→v4 迁移 · Kustomize Overlay · GitOps 持续交付闭环", {
+      x: 1.2, y: 2.48, w: 7.1, h: 0.8,
+      fontSize: 15, fontFace: FONT.SANS, color: "CBD5E1", margin: 0, lineSpacingMultiple: 1.35
     });
-    s.addText("Kubernetes 容器云原生实战课程 · 配套实验手册（实验 09 Lab 6 / 实验 13）", {
-      x: 1.2, y: 4.3, w: 8.0, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: "A8B8D8", margin: 0
+
+    s.addShape(SHAPE.RECT, { x: 0.9, y: 4.35, w: 7.3, h: 0.02, fill: { color: "334155" } });
+    s.addText("Kubernetes 容器云原生实战课程 v3.0   |   配套：实验 09 Lab 6 & 实验 13", {
+      x: 0.9, y: 4.55, w: 7.3, h: 0.4,
+      fontSize: 11.5, fontFace: FONT.SANS, color: "94A3B8", margin: 0, valign: "middle"
     });
   }
 };

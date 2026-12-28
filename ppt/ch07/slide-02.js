@@ -1,28 +1,29 @@
 // slide-02.js — 学习目标
-const { C, sectionTitle, numBadge } = require("./common");
+const { C, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgLight };
-    sectionTitle(s, "学习目标", C.bgLight);
+    sectionTitle(s, "学习目标", C.bgLight, "第 7 章");
     const goals = [
-      "解释指标链路：kubelet → metrics-server → metrics API，知道 HPA 与 kubectl top 的数据来源",
-      "解释 HPA 工作原理（控制循环 + 指标 → 期望副本数），说出指标类型与计算公式",
-      "解释 HPA 伸缩节奏（稳定窗口/冷却）与 behavior 精细控制策略",
-      "区分三种扩缩的定位：HPA 水平 / VPA 垂直 / ClusterAutoscaler 节点级",
-      "解释资源治理三层防线：requests/limits → LimitRange → ResourceQuota 的管辖范围",
-      "解释 LimitRange 与 ResourceQuota 的拒绝机制（准入控制，Forbidden / exceeded quota）",
-      "说出“没有限制”与“限制过严”的风险，能设计合理的资源治理方案",
+      "解释指标链路：kubelet（cAdvisor）→ metrics-server → metrics API → kubectl top / HPA",
+      "解释 HPA v2 工作原理（15s 控制循环 + 期望副本公式）、稳定窗口与 behavior 策略",
+      "掌握 In-Place Pod Vertical Scaling（原地垂直扩缩，v1.35 GA）的触发机制、状态流转与边界",
+      "理解 Pod-level resources（Pod 级共享资源预算，v1.38 GA）及升级准入校验注意点",
+      "对比五大弹性工具定位：HPA v2 / VPA / KEDA / Cluster Autoscaler / Karpenter",
+      "掌握资源治理三层防线：requests/limits → LimitRange → ResourceQuota 准入拦截",
+      "能结合业务特征设计“应用级 + 节点级 + 规格基线”的完整弹性与多租户治理方案",
     ];
     goals.forEach((g, i) => {
-      const y = 1.2 + i * 0.55;
-      numBadge(s, 0.7, y + 0.03, i + 1);
+      const y = 1.18 + i * 0.54;
+      numBadge(s, 0.7, y + 0.04, i + 1, (i === 2 || i === 3) ? C.accent : C.primary);
       s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.5,
-        fontSize: 13, fontFace: "Microsoft YaHei",
+        x: 1.32, y, w: 8.05, h: 0.48,
+        fontSize: 12, fontFace: "Microsoft YaHei",
         color: C.textDark, valign: "middle", margin: 0
       });
     });
+    slideFooter(s, "第 7 章 自动扩缩与资源治理 · Kubernetes v1.38");
   }
 };

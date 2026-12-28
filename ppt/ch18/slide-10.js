@@ -1,29 +1,26 @@
-// slide-10.js — 18.2.5 保护层：探针 / 优雅终止 / PDB
-const { C, sectionTitle, numBadge, calloutBar } = require("./common");
+// slide-10.js — 保护与安全隔离层
+const { C, FONT, sectionTitle, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 10, title: "保护层：探针 / 优雅终止 / PDB" },
+  slideConfig: { type: "content", index: 10, title: "保护与安全隔离层" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "保护层：探针 / 优雅终止 / PDB（生产加配）");
-    s.addText("生产版还应有（本课程实验为教学简化版）：", {
-      x: 0.6, y: 1.1, w: 8.8, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
+    sectionTitle(s, "保护与安全隔离层：从“能跑”到“生产可用”", C.bgWhite, "生产 Checklist");
     const items = [
-      { t: "readinessProbe + livenessProbe", d: "readinessProbe（已配）+ livenessProbe 防死锁 → 第 4 章" },
-      { t: "preStop 排空", d: "发布不丢请求 → 第 4 章" },
-      { t: "PDB（PodDisruptionBudget）", d: "min-available=1，节点维护有保护 → 第 6 章" },
-      { t: "ResourceQuota / LimitRange", d: "命名空间治理 → 第 7 章" },
+      { t: "探针与生命周期", d: "readinessProbe + livenessProbe + preStop sleep 排空，配合 terminationGracePeriodSeconds 避免滚动更新 502。", c: C.primary },
+      { t: "PDB 中断预算", d: "minAvailable: 1（或 maxUnavailable: 1），防止节点 drain 维护时瞬时打空全部副本。", c: C.cyan },
+      { t: "NetworkPolicy 隔离", d: "默认拒绝入站，仅允许 WordPress Pod 访问 MySQL:3306，并显式放行 CoreDNS 53/UDP+TCP。", c: C.danger },
+      { t: "配额与安全上下文", d: "ResourceQuota / LimitRange 限流防雪崩；runAsNonRoot + drop ALL + PSA v1.38 基线。", c: C.accent },
+      { t: "证书与备份演练", d: "TLS Secret 交给 cert-manager 自动续期；MySQL 定时逻辑备份 + PVC 快照异地恢复验证。", c: C.accentWarm },
     ];
     items.forEach((it, i) => {
-      const y = 1.55 + i * 0.62;
-      numBadge(s, 0.7, y + 0.03, i + 1);
+      const y = 1.15 + i * 0.68;
+      numBadge(s, 0.68, y + 0.08, i + 1, it.c);
       s.addText([
-        { text: it.t + "　", options: { bold: true, color: C.primary } },
-        { text: it.d, options: { color: C.textDark } },
-      ], { x: 1.35, y, w: 8.0, h: 0.5, fontSize: 12.5, fontFace: "Microsoft YaHei", valign: "middle", margin: 0 });
+        { text: it.t + "　", options: { bold: true, color: C.primaryDark } },
+        { text: it.d, options: { color: C.textBody } },
+      ], { x: 1.3, y, w: 8.1, h: 0.56, fontSize: 11.8, fontFace: FONT.SANS, valign: "middle", margin: 0, lineSpacingMultiple: 1.2 });
     });
-    calloutBar(s, "“能跑”与“生产可用”的差距就在保护层——演练跑通链路后，对照保护层清单逐项补配。", 4.55);
+    calloutBar(s, "“能跑起来”与“敢上生产”的差距就在这 5 层护城河——教材 §18.3.2 提供完整 12 项上线前 Checklist。", 4.76);
+    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
   }
 };

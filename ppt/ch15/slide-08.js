@@ -1,28 +1,37 @@
-// slide-08.js — 15.2.3 PromQL 极简实战
-const { C, sectionTitle, codeBlock } = require("./common");
+// slide-08.js — PromQL 极简实战与 ServiceMonitor
+const { C, FONT, sectionTitle, codeBlock, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 8, title: "PromQL 极简实战" },
+  slideConfig: { type: "code", index: 8, title: "PromQL 极简实战与 ServiceMonitor" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "PromQL 极简实战（会看、会写一条就够）", C.bgLight);
-    s.addText("Prometheus 查询语言——至少掌握一条典型查询；rate = 每秒增量（计数器最常用处理）", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "PromQL 极简实战与 ServiceMonitor", C.bgLight, "高频查询");
+
+    codeBlock(s, 0.55, 1.12, 8.9, 1.56,
+      "# 1. 节点 CPU 使用率（rate 处理 Counter 计数器）\n" +
+      "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)\n\n" +
+      "# 2. 业务 HTTP 5xx 错误率（RED 黄金指标核心公式）\n" +
+      "sum(rate(http_requests_total{app=\"order-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{app=\"order-api\"}[5m]))\n\n" +
+      "# 3. P99 延迟（Histogram 分桶）\n" +
+      "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))",
+      9.1
+    );
+
+    s.addText("Prometheus Operator 声明式抓取：ServiceMonitor 绑定目标 Service", {
+      x: 0.55, y: 2.86, w: 8.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    codeBlock(s, 0.6, 1.55, 8.8, 0.72,
-      "# 节点 CPU 使用率（rate 处理计数器）\n100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)\ncontainer_memory_usage_bytes{namespace=\"default\"}   # Pod 内存用量", 10);
-    codeBlock(s, 0.6, 2.42, 8.8, 0.78,
-      "- alert: NodeCPUHigh\n  expr: (100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)) > 80\n  for: 5m        # 持续 5 分钟才告警（防抖动）", 10);
-    s.addText("采集配置：ServiceMonitor——Prometheus Operator 用它声明“抓哪些服务的指标”", {
-      x: 0.6, y: 3.38, w: 8.8, h: 0.3,
-      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    codeBlock(s, 0.6, 3.72, 8.8, 1.5,
-      "apiVersion: monitoring.coreos.com/v1\nkind: ServiceMonitor\nmetadata:\n  name: myapp\nspec:\n  selector: { matchLabels: { app: myapp } }   # 选 Service\n  endpoints:\n  - port: metrics                              # 指标端口（应用暴露 /metrics）", 10);
-    s.addText("核心认知：指标采集的“最后一公里”= 应用暴露 /metrics + ServiceMonitor 声明抓取（kube-prometheus-stack 已帮你做好）", {
-      x: 0.6, y: 5.3, w: 8.8, h: 0.3,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    codeBlock(s, 0.55, 3.18, 8.9, 1.4,
+      "apiVersion: monitoring.coreos.com/v1\n" +
+      "kind: ServiceMonitor\n" +
+      "metadata:\n" +
+      "  name: order-api\n" +
+      "spec:\n" +
+      "  selector: { matchLabels: { app: order-api } }\n" +
+      "  endpoints: [{ port: metrics, path: /metrics, interval: 15s }]",
+      9.5
+    );
+
+    warnBar(s, "高基数陷阱：严禁把 user_id / order_id / 动态 URL 放进指标标签，否则时间序列爆炸打爆 Prometheus 内存！", 4.74);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

@@ -1,33 +1,30 @@
-// slide-26.js — 思考题
-const { C, sectionTitle, calloutBar } = require("./common");
+// slide-25.js — 本章小结
+const { C, sectionTitle, numBadge } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 26, title: "思考题" },
+  slideConfig: { type: "summary", index: 26, title: "本章小结" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "思考题");
-    const qs = [
-      "为什么 Kubernetes v1.24 要移除 dockershim？用 containerd 和用 Docker 的本质区别是什么？",
-      "三个网段（节点/Pod/Service）为什么必须互不重叠？如果 Pod 网段选了和节点一样的 192.168.0.0/16 会发生什么？",
-      "kubeadm init 的七步里，哪一步对应第 2 章的“静态 Pod”？控制面组件为什么用静态 Pod 而非 Deployment 管理？",
-      "worker join 为什么需要“token + CA hash”两样东西？缺一个会有什么风险？",
-      "为什么没装 CNI 时节点一直是 NotReady？kubelet 是怎么知道“网络没就绪”的？",
-      "如果只要求“Pod 能互通、不在乎网络策略”的小集群，你选什么 CNI？为什么？",
+    s.background = { color: C.bgLight };
+    sectionTitle(s, "本章小结", C.bgLight);
+    const items = [
+      "方式抉择：kubeadm（过程可见、可扩展、CKA 考）＞ 托管（生产黑盒）＞ 轻量单机（本地体验）",
+      "规划四件事：形态（3 节点教学 / Stacked vs External HA）、版本（1.38 三件套锁定）、三网段互不重叠、cgroup2fs 前置",
+      "运行时选型：containerd 2.2（原生 CRI、CNCF 毕业）取代 dockershim；强校验 SystemdCgroup = true",
+      "init 原理（v1beta4）：预检 → PKI → kubeconfig → 静态 Pod → 拉起控制面 → 附加组件 → join 命令",
+      "join 原理：token（入场券）+ CA hash（防中间人）+ TLS bootstrap（换长期证书）；NotReady 等 CNI 属正常",
+      "CNI 选型：Calico v3.32+（BGP + NetworkPolicy）vs Flannel（极简）vs Cilium（eBPF）；Pod 网段须与 init 一致",
+      "验证四层：节点 Ready / 组件 Running / 跨节点调度 / 镜像拉取",
+      "国内变通：问题本质是镜像可达性；换仓库 / 本地注入 pause / 加速站；先测再配",
+      "维护起点：etcd 备份是装完集群的第一件事（CKA 必考）",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.25 + i * 0.62;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.03, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.03, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.55,
-        fontSize: 12, fontFace: "Microsoft YaHei",
+    items.forEach((g, i) => {
+      const y = 1.15 + i * 0.45;
+      numBadge(s, 0.7, y + 0.02, i + 1);
+      s.addText(g, {
+        x: 1.35, y, w: 8.05, h: 0.42,
+        fontSize: 11.2, fontFace: "Microsoft YaHei",
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    calloutBar(s, "CKA 考点（域 1：集群架构、安装与配置 25%，权重最高的实操域）：kubeadm init 参数含义、token 续发、镜像预热、join 的 token + CA hash、CNI 与 Ready 的关系、wait-control-plane 排查、etcd 备份（snapshot save/restore，第 14 章展开）。", 5.05);
   }
 };

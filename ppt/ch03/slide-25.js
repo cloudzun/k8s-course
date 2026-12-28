@@ -1,30 +1,53 @@
-// slide-25.js — 本章小结
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-24.js — 3.10/3.11 维护起点与实验指引
+const { C, sectionTitle, card } = require("./common");
 module.exports = {
-  slideConfig: { type: "summary", index: 25, title: "本章小结" },
+  slideConfig: { type: "content", index: 25, title: "维护起点与实验演练指引" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "本章小结", C.bgLight);
-    const items = [
-      "方式抉择：kubeadm（过程可见、可扩展、CKA 考）＞ 托管（生产黑盒）＞ 轻量单机（本地体验）",
-      "规划四件事：形态（3 节点教学最优）、版本（三件套一致 + 锁定）、网络（三个网段互不重叠）、环境（swap/内核每项有原理）",
-      "运行时选型：containerd（直接实现 CRI、轻量、CNCF 托管）取代 dockershim 时代；SystemdCgroup 必须与 kubelet 对齐",
-      "init 原理：预检 → PKI 证书 → kubeconfig → 静态 Pod 清单 → 拉起控制面 → 附加组件 → join 命令；失败先查镜像，别急着 reset",
-      "join 原理：token（入场券）+ CA hash（防中间人）+ TLS bootstrap（换取长期证书）；NotReady 是等 CNI 的正常中间态",
-      "CNI 选型：Calico（BGP 性能 + NetworkPolicy + 生产主流）vs Flannel（极简）vs Cilium（更强更复杂）；Pod 网段必须与 init 一致",
-      "验证四层：节点 Ready / 组件 Running / 跨节点调度 / 镜像拉取",
-      "国内变通：问题本质是镜像可达性；三类思路（换仓库 / 本地注入 pause / 加速站）；先测再配",
-      "维护起点：etcd 备份是装完集群的第一件事（CKA 必考）",
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "安装之后：维护起点与实验指引");
+    s.addText("安装之后：集群维护的起点（动手实验在实验 12，完整流程第 14 章展开）", {
+      x: 0.6, y: 1.18, w: 4.6, h: 0.55,
+      fontSize: 13.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    });
+    const lefts = [
+      { t: "etcd 备份（装完第一件事）", d: "etcd = 集群的全部状态——配置快照 + 周期策略 + 恢复演练，CKA 必考" },
+      { t: "升级认知", d: "kubeadm 升级有固定顺序：控制面先行、worker 逐台排空升级（第 14 章展开）" },
+      { t: "实验 12“集群维护与运维”", d: "etcd 备份恢复 + kubeadm 升级 + 节点维护演练" },
     ];
-    items.forEach((g, i) => {
-      const y = 1.2 + i * 0.47;
-      numBadge(s, 0.7, y + 0.03, i + 1);
-      s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.43,
-        fontSize: 11.5, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+    lefts.forEach((it, i) => {
+      const y = 1.85 + i * 0.95;
+      card(s, 0.6, y, 4.55, 0.85, C.accent);
+      s.addText(it.t, {
+        x: 0.85, y: y + 0.06, w: 4.1, h: 0.3,
+        fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
       });
+      s.addText(it.d, {
+        x: 0.85, y: y + 0.37, w: 4.1, h: 0.42,
+        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+      });
+    });
+    s.addText("实验演练指引（本章动手内容全在实验手册 实验 01）", {
+      x: 5.4, y: 1.18, w: 4.2, h: 0.55,
+      fontSize: 13.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    });
+    const rights = [
+      "手动安装（10 步）：按本章原理走完整流程（含国内变通与故障清单）",
+      "实验 12：etcd 备份恢复 / kubeadm 升级 / 节点维护演练",
+      "附录 A-F：加速站清单与预测试、配置原理、版本组合、worker 一键脚本、单节点安装、实测记录（9 个坑）",
+      "Kubectl 基础：第 2 章 Killercoda 演练的命令在自有集群完整过一遍",
+    ];
+    rights.forEach((r, i) => {
+      const y = 1.85 + i * 0.6;
+      s.addShape("ellipse", { x: 5.55, y: y + 0.08, w: 0.16, h: 0.16, fill: { color: C.accent } });
+      s.addText(r, {
+        x: 5.85, y, w: 3.7, h: 0.55,
+        fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+      });
+    });
+    s.addText("教学建议：先在 Killercoda（第 2 章）建立命令直觉 → 读本章理解原理 → 按实验手册（实验 01）动手安装 → 对照 §3.8 验收", {
+      x: 0.6, y: 4.85, w: 8.8, h: 0.4,
+      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
     });
   }
 };

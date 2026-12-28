@@ -1,24 +1,34 @@
-// slide-01.js — 封面
-const { C, topAccentBar, bottomAccentBar } = require("./common");
+// slide-01.js — 第 19 章封面（v3.0 新版 CKA v1.37→v1.38）
+const { C, SHAPE, FONT, topAccentBar, bottomAccentBar, pillTag } = require("./common");
 module.exports = {
-  slideConfig: { type: "cover", index: 1, title: "CKA 考试指南" },
+  slideConfig: { type: "cover", index: 1, title: "新版 CKA 考试指南" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.darkBg };
-    topAccentBar(s);
-    bottomAccentBar(s);
-    s.addShape("rect", { x: 0.8, y: 1.1, w: 0.05, h: 2.4, fill: { color: C.accent } });
-    s.addText("第 19 章 CKA 考试指南", {
-      x: 1.2, y: 1.2, w: 8.0, h: 1.0,
-      fontSize: 38, fontFace: "Microsoft YaHei", bold: true, color: C.textLight, margin: 0
+    topAccentBar(s, C.cyan);
+    bottomAccentBar(s, C.primary);
+
+    s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 1.4, h: 5.505, fill: { color: "1E3A8A" } });
+    s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 0.06, h: 5.505, fill: { color: C.cyan } });
+
+    pillTag(s, 0.9, 0.78, 1.55, "CHAPTER 19", "1E3A8A", "93C5FD");
+    pillTag(s, 2.6, 0.78, 2.35, "2026/2027 新版 CKA", "064E3B", "6EE7B7");
+    pillTag(s, 5.1, 0.78, 2.0, "v1.37 → v1.38", "312E81", "C7D2FE");
+
+    s.addShape(SHAPE.RECT, { x: 0.9, y: 1.45, w: 0.07, h: 1.95, fill: { color: C.cyan } });
+    s.addText("新版 CKA 考试指南", {
+      x: 1.2, y: 1.45, w: 7.1, h: 0.9,
+      fontSize: 36, fontFace: FONT.SANS, bold: true, color: C.textLight, margin: 0, valign: "middle"
     });
-    s.addText("考试概览 · 五大域考点浓缩 · 效率技巧 · 常见陷阱 · 备考路线图", {
-      x: 1.2, y: 2.4, w: 8.0, h: 0.6,
-      fontSize: 17, fontFace: "Microsoft YaHei", italic: true, color: "9DB8E8", margin: 0
+    s.addText("PSI 白名单规则 · Gateway API 高频题 · Helm/CRD · kuberc 提效 · 版本避坑", {
+      x: 1.2, y: 2.48, w: 7.1, h: 0.8,
+      fontSize: 15, fontFace: FONT.SANS, color: "CBD5E1", margin: 0, lineSpacingMultiple: 1.35
     });
-    s.addText("Kubernetes 容器云原生实战课程 · 备考冲刺章（实验 01-12 即题库）", {
-      x: 1.2, y: 4.3, w: 8.0, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: "A8B8D8", margin: 0
+
+    s.addShape(SHAPE.RECT, { x: 0.9, y: 4.35, w: 7.3, h: 0.02, fill: { color: "334155" } });
+    s.addText("Kubernetes 容器云原生实战课程 v3.0   |   配套：实验 01–14 全流程即题库", {
+      x: 0.9, y: 4.55, w: 7.3, h: 0.4,
+      fontSize: 11.5, fontFace: FONT.SANS, color: "94A3B8", margin: 0, valign: "middle"
     });
   }
 };

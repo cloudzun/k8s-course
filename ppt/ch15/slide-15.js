@@ -1,44 +1,56 @@
-// slide-15.js — 15.5 分布式追踪（Tracing）
-const { C, sectionTitle, card } = require("./common");
+// slide-15.js — 现代落地栈：OpenTelemetry + Prometheus + Loki + Tempo + Grafana（archBox + 矢量箭头重绘）
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowRight, arrowDown, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 15, title: "分布式追踪 Tracing" },
+  slideConfig: { type: "diagram", index: 15, title: "OTel + Prometheus + Loki/Tempo + Grafana" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "分布式追踪（Tracing）：请求的一生");
-    s.addText("问题：微服务里一个请求经过 A → B → C，出问题时“慢在哪一环”？日志（局部）与指标（统计）都答不了", { x: 0.6, y: 1.1, w: 8.8, h: 0.32, fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    // 请求链路图
-    const boxes = [
-      { t: "用户请求", x: 0.7, w: 1.4, c: "E8F0FE", lc: "326CE5" },
-      { t: "网关\nspan: 5ms", x: 2.5, w: 1.5, c: "E8F0FE", lc: "326CE5" },
-      { t: "订单服务\nspan: 120ms", x: 4.4, w: 1.7, c: "E8F0FE", lc: "326CE5" },
-      { t: "数据库\nspan: 95ms", x: 6.5, w: 1.5, c: "FDECEA", lc: "D94F4F" },
+    sectionTitle(s, "现代落地栈：OTel + Prometheus + Loki/Tempo + Grafana", C.bgWhite, "CNCF 标准");
+
+    // 顶行：业务 Pod -> OTel Collector -> 后端三件套
+    archBox(s, 0.55, 1.18, 2.15, 1.38, "业务 Pod（统一埋点）", "OTel SDK / 自动插桩\n透传 W3C traceparent\n只输出 OTLP 协议", "green");
+    arrowRight(s, 2.76, 1.76, 0.42, "OTLP\n:4317", C.primary);
+
+    // OTel Collector 虚框/强调框
+    s.addShape(SHAPE.ROUND_RECT, {
+      x: 3.24, y: 1.1, w: 3.15, h: 1.54, rectRadius: 0.08,
+      fill: { color: C.bgWarn }, line: { color: C.accentWarm, width: 1.5 }
+    });
+    s.addText("OTel Collector（统一解耦网关）", {
+      x: 3.36, y: 1.18, w: 2.9, h: 0.26,
+      fontSize: 10.6, fontFace: FONT.SANS, bold: true, color: "92400E", align: "center", margin: 0
+    });
+    archBox(s, 3.38, 1.5, 0.88, 0.96, "Receivers", "OTLP\nfilelog\nkubelet", "amber");
+    archBox(s, 4.38, 1.5, 0.88, 0.96, "Processors", "batch\nk8sattrs\n尾采样", "amber");
+    archBox(s, 5.38, 1.5, 0.88, 0.96, "Exporters", "路由分发\n零代码\n切后端", "amber");
+
+    // 向右分流至 LGTM 后端
+    arrowRight(s, 6.46, 1.38, 0.42, "", C.primary);
+    archBox(s, 6.94, 1.08, 2.51, 0.56, "Prometheus / Mimir", "Metrics 时序库（PromQL）", "blue");
+    arrowRight(s, 6.46, 1.82, 0.42, "", C.accent);
+    archBox(s, 6.94, 1.72, 2.51, 0.56, "Grafana Loki", "Logs 低成本存储（LogQL）", "green");
+    arrowRight(s, 6.46, 2.28, 0.42, "", C.cyan);
+    archBox(s, 6.94, 2.36, 2.51, 0.56, "Grafana Tempo", "Traces 分布式追踪（TraceQL）", "cyan");
+
+    // 向下汇聚至 Grafana
+    arrowDown(s, 8.08, 2.98, 0.28, "一键关联跳转", C.primary);
+    archBox(s, 0.55, 3.34, 8.9, 0.66, "Grafana 统一可观测性平台（LGTM 关联闭环）", "同一 traceID 串联：PromQL 发现 5xx 飙升 → 点击 Exemplar 跳 Tempo 瀑布图 → 一键拉取 Loki 报错日志", "blue");
+
+    // 底部对比说明：三种查询语言
+    const qs = [
+      { t: "PromQL（指标）", d: "rate / histogram_quantile 查趋势与告警", c: C.primary },
+      { t: "LogQL（日志）", d: "{app=\"api\"} | json | status>=500", c: C.accent },
+      { t: "TraceQL（追踪）", d: "{status=error && duration>500ms}", c: C.cyan },
     ];
-    boxes.forEach(b => {
-      s.addShape("rect", { x: b.x, y: 1.6, w: b.w, h: 0.7, fill: { color: b.c }, line: { color: b.lc, width: 1 } });
-      s.addText(b.t, { x: b.x, y: 1.6, w: b.w, h: 0.7, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0 });
+    qs.forEach((q, i) => {
+      const x = 0.55 + i * 3.05;
+      s.addShape(SHAPE.ROUND_RECT, { x, y: 4.14, w: 2.8, h: 0.5, rectRadius: 0.06, fill: { color: C.bgCard }, line: { color: q.c, width: 0.9 } });
+      s.addText(`${q.t}：${q.d}`, {
+        x: x + 0.1, y: 4.16, w: 2.6, h: 0.46,
+        fontSize: 9.2, fontFace: FONT.SANS, color: C.textDark, align: "center", valign: "middle", margin: 0
+      });
     });
-    ["→", "→", "→"].forEach((a, i) => {
-      s.addText(a, { x: 2.15 + i * 1.9, y: 1.72, w: 0.4, h: 0.45, fontSize: 16, fontFace: "Microsoft YaHei", color: C.secondary, align: "center", margin: 0 });
-    });
-    // 分支：库存服务（慢在下游）
-    s.addShape("rect", { x: 4.4, y: 2.5, w: 1.7, h: 0.6, fill: { color: "E8F8E8" }, line: { color: "5BA85B", width: 1 } });
-    s.addText("库存服务\nspan: 40ms", { x: 4.4, y: 2.5, w: 1.7, h: 0.6, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0 });
-    s.addText("└─ 慢在这里！", { x: 6.55, y: 2.38, w: 2.6, h: 0.3, fontSize: 10.5, fontFace: "Microsoft YaHei", bold: true, color: "D94F4F", margin: 0 });
-    s.addText("traceID 贯穿所有 span → 火焰图/瀑布图 → 一眼定位“慢在哪一环”；技术栈：OpenTelemetry SDK + Jaeger/Tempo", { x: 0.6, y: 3.18, w: 8.8, h: 0.32, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0 });
-    // 核心概念
-    s.addText("核心概念（OpenTelemetry 标准——云原生追踪事实标准）", { x: 0.6, y: 3.6, w: 8.8, h: 0.28, fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0 });
-    const concepts = [
-      { t: "Trace（追踪）", d: "一个请求的全链路，由 traceID 关联" },
-      { t: "Span（跨度）", d: "链路上的一段：一次服务调用/操作，含耗时与状态" },
-      { t: "传播（Propagation）", d: "请求头携带 traceID 传递（traceparent 头），各服务把 span 上报到追踪后端" },
-    ];
-    concepts.forEach((cd, i) => {
-      const x = 0.6 + i * 3.0;
-      card(s, x, 3.95, 2.8, 1.0, C.primary);
-      s.addText(cd.t, { x: x + 0.15, y: 4.05, w: 2.5, h: 0.3, fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0 });
-      s.addText(cd.d, { x: x + 0.15, y: 4.38, w: 2.5, h: 0.5, fontSize: 10, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    });
-    s.addText("核心认知：Metrics“出问题了”· Logs“说了什么”· Traces“慢在哪一环”——三支柱 + 追踪齐备，才能高效定位故障", { x: 0.6, y: 5.08, w: 8.8, h: 0.32, fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0 });
+
+    calloutBar(s, "核心价值：应用只接入一次 OpenTelemetry (OTLP)，后端替换 Jaeger→Tempo 或 ES→Loki 业务代码零改动。", 4.76);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

@@ -1,41 +1,39 @@
-// slide-16.js — 9.4.6 展望：Gateway API
-const { C, sectionTitle, card } = require("./common");
+// slide-16.js — 9.4 Gateway API 三层角色分离架构与 Envoy Gateway 选型
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowRight, card, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 16, title: "展望：Gateway API" },
+  slideConfig: { type: "diagram", index: 16, title: "Gateway API 核心架构" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "展望：Gateway API（Ingress 的继任者）", C.bgLight);
-    card(s, 0.6, 1.35, 4.3, 1.75, C.accentWarm);
-    s.addText("Ingress 的局限（生产暴露的问题）", {
-      x: 0.9, y: 1.45, w: 3.7, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
+    sectionTitle(s, "Gateway API：面向角色的现代七层流量标准", C.bgLight, "CKA 必考");
+
+    // 顶部三层角色分离流程
+    archBox(s, 0.55, 1.18, 2.55, 1.38, "① GatewayClass", "基础设施团队（集群级）\n声明控制器实现：Envoy Gateway", "slate");
+    arrowRight(s, 3.18, 1.76, 0.4, "实例化", C.primary);
+    archBox(s, 3.65, 1.18, 2.65, 1.38, "② Gateway", "平台运维团队（入口治理）\n监听 80/443 · TLS Secret · 准入边界", "blue");
+    arrowRight(s, 6.38, 1.76, 0.4, "挂载路由", C.accent);
+    archBox(s, 6.85, 1.18, 2.6, 1.38, "③ HTTPRoute", "应用开发团队（业务路由）\nHost/Path/Header · 90%/10% 权重", "green");
+
+    // 底部对比两张卡片
+    card(s, 0.55, 2.82, 4.3, 1.78, C.danger);
+    s.addText("为何加速告别社区 ingress-nginx？", {
+      x: 0.82, y: 2.92, w: 3.85, h: 0.34,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
     });
-    s.addText("· 能力被“注解”绑架（不同控制器各自发明注解，不可移植）\n· 只能管南北向（外部进集群），管不了东西向（服务间流量）\n· 路由 / 流量治理能力有限（权重分流靠控制器扩展）", {
-      x: 0.9, y: 1.83, w: 3.7, h: 1.15,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, lineSpacingMultiple: 1.25, margin: 0
+    s.addText("• 2026 年 3 月已正式归档退役（EOL），零安全补丁\n• 注解地狱：各厂商私自定义注解，跨集群难移植\n• 运维端口/证书与开发路由混杂在同一份 YAML", {
+      x: 0.82, y: 3.3, w: 3.85, h: 1.2,
+      fontSize: 10.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.32, margin: 0
     });
-    card(s, 5.1, 1.35, 4.3, 1.75, C.primary);
-    s.addText("Gateway API 的核心模型", {
-      x: 5.4, y: 1.45, w: 3.7, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+
+    card(s, 5.15, 2.82, 4.3, 1.78, C.primary);
+    s.addText("控制器选型 & 迁移路径（实验 07 Lab 5）", {
+      x: 5.42, y: 2.92, w: 3.85, h: 0.34,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    s.addText("GatewayClass（控制器实现，类比 StorageClass）\n→ Gateway（入口实例：监听端口 / TLS）\n→ HTTPRoute（host/path/权重/Header）→ Service", {
-      x: 5.4, y: 1.83, w: 3.7, h: 1.15,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, lineSpacingMultiple: 1.25, margin: 0
+    s.addText("• 课程主推：Envoy Gateway v1.10（CNCF 原生、轻量）\n• 备选：NGINX Gateway Fabric / Cilium Gateway API\n• 平滑迁移：并行部署 → ingress2gateway 翻译 → 切流", {
+      x: 5.42, y: 3.3, w: 3.85, h: 1.2,
+      fontSize: 10.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.32, margin: 0
     });
-    card(s, 0.6, 3.3, 8.8, 1.15, C.accent);
-    s.addText("与 Ingress 的关系：不是“替换即弃”——Ingress 仍被广泛支持，Gateway API 是演进方向（v1.36 已 GA）", {
-      x: 0.9, y: 3.42, w: 8.2, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
-    });
-    s.addText("关键优势：标准化（不再依赖控制器注解）· 南北向 + 东西向都支持 · 权重分流 / Header 路由内建（金丝雀 / A-B 发布的天然载体，呼应第 5 章发布策略）", {
-      x: 0.9, y: 3.8, w: 8.2, h: 0.6,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    s.addText("决策逻辑：现有集群继续用 Ingress（成熟稳定）；新架构 / 需要高级流量治理 → 评估 Gateway API。用法与 Ingress 思路一脉相承。", {
-      x: 0.6, y: 4.7, w: 8.8, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+
+    warnBar(s, "CKA 排障关键：创建后用 kubectl describe gateway/httproute 核对 Accepted=True 与 ResolvedRefs=True。", 4.82);
   }
 };

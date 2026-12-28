@@ -1,31 +1,55 @@
-// slide-24.js — 4.6 走查：一个 Pod 的完整生命周期
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-24.js — Pod 级 resources（Kubernetes v1.38 GA）共享资源池
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowDown, codeBlock, calloutBar, pillTag } = require("./common");
 module.exports = {
-  slideConfig: { type: "process", index: 24, title: "Pod 完整生命周期走查" },
+  slideConfig: { type: "concept", index: 24, title: "Pod 级 resources（v1.38 GA）" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgLight };
-    sectionTitle(s, "走查：一个 Pod 的完整生命周期", C.bgLight);
-    const steps = [
-      "提交：kubectl apply deployment.yaml（1 副本，带 readiness + liveness 探针）",
-      "调度：scheduler 按 requests 过滤打分，选中 node2",
-      "创建：kubelet 建 pause 沙箱 → 拉镜像 → 建容器（Waiting: Pulling）",
-      "启动：容器 Running；postStart 钩子并发执行（注册 / 初始化）",
-      "探针：startup 成功 → readiness 成功 → 加入 Service 接流量（liveness 失败即重启）",
-      "更新 / 删除：摘流量 → preStop 排空 → SIGTERM → 优雅退出（超时 SIGKILL）",
-      "回收：删除 Pod 对象（中途内存超限可能已 OOM 被杀，退出码 137）",
-    ];
-    steps.forEach((t, i) => {
-      const y = 1.25 + i * 0.55;
-      numBadge(s, 0.7, y + 0.02, i + 1);
-      s.addText(t, {
-        x: 1.35, y, w: 8.1, h: 0.5,
-        fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-      });
+    sectionTitle(s, "Pod 级 resources：共享资源池机制", C.bgLight, "v1.38 GA");
+
+    // 左侧：共享资源池示意图（archBox）
+    s.addShape(SHAPE.ROUND_RECT, {
+      x: 0.55, y: 1.12, w: 4.35, h: 3.46,
+      rectRadius: 0.08, fill: { color: C.bgWhite }, line: { color: C.primary, width: 1.4 },
     });
-    s.addText("对照第 2 章控制循环：Pod 的生死由 ReplicaSet 控制器监视——它死了，控制器立刻补一个新的（自愈）", {
-      x: 0.6, y: 5.25, w: 8.8, h: 0.3,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
+    pillTag(s, 0.72, 1.24, 3.3, "Pod.spec.resources（总预算池）", C.bgBlue, C.primary);
+    archBox(s, 0.75, 1.66, 3.95, 0.68, "共享配额池：CPU 2 核 / Mem 2Gi", "requests: 1 CPU, 1Gi  |  limits: 2 CPU, 2Gi", "blue");
+    arrowDown(s, 1.68, 2.38, 0.28, "按需弹性取用", C.accent);
+    arrowDown(s, 3.55, 2.38, 0.28, "", C.cyan);
+
+    archBox(s, 0.75, 2.7, 1.85, 0.96, "主业务容器", "高峰期可借用\n空闲 CPU / 内存\n无需静态死切", "green");
+    archBox(s, 2.85, 2.7, 1.85, 0.96, "原生 Sidecar", "代理/日志容器\n共享同一 Pod 池\n告别 OOM 拍脑袋", "cyan");
+
+    s.addText("✓ 降低碎片浪费：不再被迫给每个 Sidecar 预留冗余 limits\n✓ 仍支持叠加容器级细粒度 limits（受 Pod 总池封顶）\n✓ 配合 In-Place Resize（v1.35 GA）可原地动态调额", {
+      x: 0.75, y: 3.8, w: 3.95, h: 0.68,
+      fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.32, margin: 0,
     });
+
+    // 右侧：YAML 配置示例
+    pillTag(s, 5.1, 1.12, 2.8, "v1.38 GA 标准 YAML 写法", C.bgAccent, C.accent);
+    codeBlock(s, 5.1, 1.5, 4.35, 3.08,
+`apiVersion: v1
+kind: Pod
+metadata:
+  name: web-pod-budget
+spec:
+  # Pod 级共享资源预算（v1.38 GA）
+  resources:
+    requests:
+      cpu: "1000m"
+      memory: "1Gi"
+    limits:
+      cpu: "2000m"
+      memory: "2Gi"
+  initContainers:
+  - name: envoy-sidecar
+    image: envoyproxy/envoy:v1.32
+    restartPolicy: Always
+    # 无需再单独硬切小块 limits！
+  containers:
+  - name: app
+    image: myorg/web:v3`, 9.8);
+
+    calloutBar(s, "一句话总结：容器级 resources 解决“单个容器防越界”，Pod 级 resources（v1.38 GA）解决“多容器共享弹性预算”！", 4.78);
   }
 };

@@ -1,335 +1,546 @@
 # 第 14 章 集群日常管理与维护
 
-> 配套实验手册：《Kubernetes 实验手册》（manual/ 目录）**实验 12「集群维护与运维」**（3 个 Lab：etcd 备份恢复/kubeadm 升级/节点维护演练）。前 13 章讲"集群怎么用"，本章讲"集群怎么管"——从"会敲命令"升级为"懂流程"：维护窗口、升级流程、备份策略、高可用认知。机制层面的细节（证书、etcd）已在第 13 章讲透。
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（GA）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（理论 2h + 实验 2h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch06-scheduling-and-pod-placement/">第 6 章</a> · <a href="../ch13-cluster-security-hardening/">第 13 章</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/12-cluster-maintenance/">实验 12 集群维护与运维</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1 架构与配置（25%）· 域 5 排障（30%）</span></div>
+</div>
+
+> 前 13 章聚焦“集群怎么搭、应用怎么跑、安全怎么守”，本章转向“**集群怎么长期稳健地管**”——从“会敲单条命令”升级为“**掌握工程化运维流程**”。内容覆盖维护窗口、**`kubeadm` v1.37 → v1.38 升级路径与版本偏斜策略**、**etcd 快照备份与灾备恢复五步走查**、**控制面高可用拓扑对比（堆叠 etcd vs 外部 etcd）**、**Velero 应用级灾备**、**Cluster Autoscaler vs Karpenter 节点弹性选型**以及生产运维日历。课程统一基于 **Kubernetes v1.38**（CKA 当前考核 v1.37 → v1.38 过渡），底层证书与静态加密机制见第 13 章。
 
 ## 学习目标
 
 学完本章，你应该能够：
 
-1. 说出运维的四大对象（节点/控制面/数据/版本）与各自的例行动作
-2. 执行完整的节点维护流程（cordon → drain → 维护 → uncordon），解释 PDB 在其中的保护作用
-3. 描述集群升级的完整流程（准备 → 控制面 → worker 逐台 → 验证），解释顺序背后的原因
-4. 说出升级的版本兼容窗口（为什么不能跳版本）与回滚预案
-5. 设计 etcd 备份策略（周期/保留/异地/恢复演练），解释"恢复会丢什么"
-6. 解释控制面高可用架构（多控制面 + 负载均衡）与 etcd Raft 奇数节点的原理
-7. 掌握命名空间配额治理与对象清理的运维视角
+1. 说出集群运维的四大对象（节点 / 控制面 / 数据 / 版本）与“先备份、先演练”工程铁律
+2. 执行完整的节点维护窗口流程（`cordon` → `drain` → 维护 → `uncordon`），准确处理 `local storage` / PDB 阻塞 / 孤儿 Pod 等异常，并说明 PDB 在其中的保护边界
+3. 完整走查 **`kubeadm` v1.37 → v1.38 升级路径**（控制面 → Worker 逐台 → Addons 核对），解释 Kubernetes **版本偏斜策略（Version Skew Policy）**与不能跳次要版本的底层原因
+4. 设计 etcd 备份策略（频率 / 保留 / 异地 / 加密 / 演练闭环），并独立走查 `etcdctl snapshot save / status / restore` 灾备恢复五步流程，说清“恢复会丢失什么”
+5. 对比**堆叠 etcd（Stacked etcd）与外部 etcd（External etcd）**两种控制面高可用拓扑，并解释 Raft 多数派为什么要求奇数节点（3 / 5 / 7）
+6. 区分 etcd 快照与 **Velero** 应用级灾备的职责边界，依据 RTO / RPO 矩阵规划 L1–L4 灾备等级与固定运维日历
+7. 对比 **Cluster Autoscaler vs Karpenter** 的扩缩容机制、适用场景与选型决策逻辑
 
 ---
 
-## 14.1 运维思维：从"命令"到"流程"
+## 14.1 运维思维：从“单条命令”到“受控流程”
 
-前 13 章的每个机制（drain/备份/证书）在运维中不是孤立命令，而是**流程的一部分**。集群运维围绕四个对象：
+前 13 章接触的 `drain`、证书续期、快照备份在生产中从来不是孤立动作，而是**可审计、可回滚、有前置检查与后置验证的变更流程**。日常集群运维围绕四个核心对象展开：
 
-| 运维对象 | 例行动作 | 机制来源 |
-|---|---|---|
-| **节点** | 维护窗口（cordon/drain/uncordon）、污点隔离 | 第 6 章 |
-| **控制面** | 证书续期、etcd 备份、升级 | 第 13 章、本章 |
-| **数据** | 备份策略、恢复演练 | 本章 |
-| **版本** | 升级、回滚预案 | 本章 |
+| 运维对象 | 例行动作 | 变更风险等级 | 关联章节 |
+|---|---|---|---|
+| **节点（Node）** | 维护窗口（`cordon` / `drain` / `uncordon`）、内核补丁、污点隔离、弹性扩缩 | 中（依赖多副本与 PDB） | 第 6 章、§14.2、§14.7 |
+| **控制面（Control Plane）** | 证书续期、参数调优、控制面 HA 巡检、静态 Pod 变更 | 高（影响全集群管控面） | 第 13 章、§14.5 |
+| **数据（Data）** | etcd 快照与异地归档、碎片整理、PV 快照、Velero 应用级灾备、恢复演练 | 极高（决定 RPO / RTO） | 第 10 章、§14.4、§14.5 |
+| **版本（Version）** | `kubeadm` 小版本/次版本升级、Addons（CNI / CoreDNS / Gateway API）同步升级 | 高（涉及 API 废弃与数据面重启） | §14.3 |
 
-> **运维铁律**：**先备份再动集群**（升级/维护/恢复前），**先演练再上生产**（恢复演练、升级演练）——流程的价值在于"出事时有预案"。
+!!! abstract "核心认知：两条运维铁律"
+    1. **先备份，再动集群**：任何升级、迁移、内核变更或证书轮换前，必须先留一份刚校验通过的 etcd 快照。
+    2. **先演练，再上生产**：升级必须在 staging 环境走完一轮并核对弃用 API；备份必须周期性在隔离环境真正做一次 `restore` 验证。**流程的价值在于“出事时有确定的退路”。**
 
 ---
 
-## 14.2 节点管理流程
+## 14.2 节点管理与维护窗口流程
 
-### 14.2.1 维护窗口三步曲（流程化）
+### 14.2.1 维护窗口四步曲
 
-第 6 章 §6.5 讲过机制，运维视角是**完整流程**：
+当某台 Worker 节点需要升级内核、更换磁盘或重启宿主机时，运维视角不是直接执行 `reboot`，而是严格执行四步维护窗口流程：
 
-<!-- 原 ASCII 图已转为 Mermaid -->
 ```mermaid
 flowchart LR
-    start(["维护窗口开始"]) --> cor["① cordon node2\n（隔离：新 Pod 不调度）"]
-    cor --> dra["② drain node2\n（排空：业务优雅迁移，PDB 约束）"]
-    dra -->|"验证：业务全在别处"| mnt["③ 执行维护\n（换硬件/重启）"]
-    mnt --> unc["④ uncordon node2\n（恢复调度）"]
-    unc -->|"验证：节点 Ready"| done(["维护窗口结束"])
+    start(["维护窗口开始"]) --> cor["① cordon node2\n（隔离：打 unschedulable\n新 Pod 不再调度）"]
+    cor --> dra["② drain node2\n（排空：驱逐存量 Pod\n受 PDB 与优雅终止约束）"]
+    dra -->|"验证：无非 DaemonSet 业务 Pod"| mnt["③ 执行宿主机维护\n（升级 kubelet / 内核\n换硬件 / 重启）"]
+    mnt --> unc["④ uncordon node2\n（恢复调度：允许新 Pod）"]
+    unc -->|"验证：节点 Ready 且版本正常"| done(["维护窗口结束"])
 
     style start fill:#E8F4FD,stroke:#4A90D9
     style cor fill:#E8F4FD,stroke:#4A90D9
     style dra fill:#FFF3E0,stroke:#E08A3C
     style mnt fill:#F5F5F5,stroke:#666666
     style unc fill:#E8F8E8,stroke:#5BA85B
+    style done fill:#E8F8E8,stroke:#5BA85B
 ```
 
-> 读图要点：**三步曲的节奏是"先挡新、再腾空、后恢复"**——cordon 与 drain 分开是为了平滑（存量业务不受影响）；drain 的"业务无感迁移"依赖第 4 章优雅终止 + 第 6 章 PDB（两条链路的汇合点）。
+> 读图要点：**节奏是“先挡新、再腾空、执行维护、最后放行”**——`cordon` 与 `drain` 分离是为了平滑迁移，避免排空期间不断有新 Pod 被调度上来造成震荡。真正的“业务无感迁移”是第 4 章**优雅终止**（`preStop` + `SIGTERM` + `terminationGracePeriodSeconds`）与第 6 章 **PDB**（`PodDisruptionBudget`）两条机制的汇合点。
 
-**为什么分三步**：cordon 与 drain 分开，是为了**平滑**——先挡新流量（存量业务不受影响），再逐台腾空（配合 PDB 保证可用性），维护完恢复。**"排空 = 业务无感迁移"依赖第 4 章的优雅终止与第 6 章的 PDB**（两条链路的汇合点）。
+典型执行示例（具体操作步骤见 [实验 12 Lab 3](../manual/12-cluster-maintenance.md)）：
 
-**Drain 异常处理**（维护中最常卡住的三个场景）：
+```bash
+# ① 隔离节点：仅阻止新 Pod 调度，存量 Pod 不受影响
+kubectl cordon node2
 
-| 卡住现象 | 原因 | 处理 |
+# ② 排空节点：忽略 DaemonSet，确认可丢弃 emptyDir 后安全驱逐
+kubectl drain node2 --ignore-daemonsets --delete-emptydir-data
+
+# ③ 执行维护完成后，解除不可调度标记
+kubectl uncordon node2
+```
+
+> 注意：`kubectl drain` 内部会先自动给节点打上 `cordon`（`SchedulingDisabled`）再逐个调用 **Eviction API**（而非直接 `delete`），这样才能触发 PDB 校验。运维规范仍建议显式先 `cordon`、核对节点状态后再 `drain`，以便在复杂变更前留出观察窗口。
+
+### 14.2.2 Drain 常见卡住场景与安全开关
+
+`drain` 在生产中最常遇到四类报错，**切忌盲目加 `--force`**：
+
+| 卡住报错 / 现象 | 底层原因 | 规范处理方式 |
 |---|---|---|
-| `cannot delete Pods with local storage` | Pod 挂了本地卷（emptyDir/hostPath） | drain 加 `cannot delete Pods with local storage`（确认数据可丢后）；或先处理这些 Pod |
-| drain 一直 Pending（PDB 拦） | 应用可用副本已低于 PDB 下限 | 评估：等业务恢复 / 临时调 PDB / `--disable-eviction` 强驱（慎用） |
-| 驱逐后 Pod 起不来 | 调度不满足（资源/亲和/污点） | 修调度条件；或 drain 加 `--force`（跳过驱逐校验，慎用） |
+| `cannot delete DaemonSet-managed Pods` | 节点上运行着 `calico-node`、`kube-proxy`、日志采集等 DaemonSet | 加 `--ignore-daemonsets`（DaemonSet 本应保留在每台节点，直到节点关机） |
+| `cannot delete Pods with local storage` | Pod 挂载了 `emptyDir` 等本地临时卷，驱逐后卷内数据会丢失 | 确认数据为缓存/可重建临时文件后，加 `--delete-emptydir-data` |
+| `Cannot evict pod as it would violate the pod's disruption budget` | 该应用当前可用副本数已触及 PDB 下限（`ALLOWED DISRUPTIONS = 0`） | **优先排查原因**：等其他节点新 Pod 变为 `Ready` / 排查是否 `Pending`；仅在紧急止损且业务允许降级时临时调整 PDB 或使用 `--disable-eviction`（慎用） |
+| `cannot delete Pods not managed by ReplicationController, ReplicaSet, Job, DaemonSet or StatefulSet` | 存在裸 Pod（无控制器托管），驱逐后**不会自动重建** | 确认该 Pod 可销毁或先手动迁移；确认后再加 `--force` |
 
-> 铁律：**`--force`/`--force` 是"明确后果"的开关**——先想清楚再传；PDB 卡住时优先"解决问题"而不是"绕开保护"。
+!!! warning "生产避坑：分清 `--delete-emptydir-data`、`--force` 与 `--disable-eviction`"
+    这三个参数是“**显式确认后果**”的安全开关，绝不能当成默认习惯盲敲：
+    - `--delete-emptydir-data`：确认节点上的 `emptyDir` 数据允许随 Pod 销毁；
+    - `--force`：确认无控制器托管的**裸 Pod** 删了不需要自动重建（并不会跳过 PDB 校验！）；
+    - `--disable-eviction`：改用普通 Delete API 直接删除 Pod，**完全绕过 PDB 保护**，仅在节点即将物理失联或 PDB 配置死锁时由值班负责人审批使用。
 
-### 14.2.2 PDB 与业务保护（回顾 + 运维视角）
+### 14.2.3 PDB 与运维保护边界
 
-第 6 章 §6.5.2 的 PDB 在运维中的意义：**没有 PDB，一次节点维护可能造成全量中断**（某应用副本恰好全在维护节点上）。运维规范：
+维护窗口前应先巡检全集群的 PDB 状态：
 
-- **核心服务必须配 PDB**（min-available 或 max-unavailable）
-- drain 被 PDB 拦住（ALLOWED DISRUPTIONS = 0）时，**先评估再决定**：等业务恢复 / 调 PDB / 确认可以强驱
-- 维护窗口前检查：`kubectl get pdb -A` 看各应用的保护状态
+```bash
+kubectl get pdb -A
+```
 
-### 14.2.3 污点隔离（节点级运维手段）
+重点关注 `ALLOWED DISRUPTIONS` 列：
 
-第 6 章 §6.4 的污点在运维中的用途：
+- **值为 `≥ 1`**：允许 `drain` 立即驱逐对应数量的 Pod，驱逐后控制器会在其他节点补齐副本，待新 Pod `Ready` 后再驱逐下一个。
+- **值为 `0`**：说明应用正处于降级临界点（例如 `replicas: 2`、`minAvailable: 2`，或已有 1 个副本不健康）。`drain` 会持续重试等待，直到 `ALLOWED DISRUPTIONS ≥ 1`。
 
-- **故障隔离**：节点异常先 `NoExecute` 驱逐业务（快速止损），再排查
-- **专用节点**：GPU/高内存节点打污点，只让匹配的负载上来
-- **灰度节点**：新版本节点先隔离，验证完再放开
+!!! failure "真实生产排障微案例：单副本配置 `minAvailable: 1` 导致整夜 drain 死锁"
+    **现象**：某业务团队给 `replicas: 1` 的后台定时同步服务配了 `PDB(minAvailable: 1)`（误以为“至少保 1 个活着”）。SRE 执行节点内核升级 `drain` 时，命令行卡死超 40 分钟，持续刷屏 `Cannot evict pod as it would violate the pod's disruption budget`。
+    **根因**：`replicas = 1` 且 `minAvailable = 1` 时，`ALLOWED DISRUPTIONS = 1 - 1 = 0`，任何自愿驱逐都被永久阻止——这既保护不了单副本不中断（升级/宕机仍会断），又锁死了整个集群的自动化维护。
+    **修复**：无状态服务至少扩到 `replicas: 2` 再配 `maxUnavailable: 1`；若业务确属单实例且可短时重启，不应配 `minAvailable: 1`，应改用 `maxUnavailable: 1` 或在维护窗口直接走停机切换。
+
+### 14.2.4 污点隔离：节点级快速止损
+
+结合第 6 章的污点机制，运维中常用三类节点污点：
+
+- **故障应急隔离**：发现节点磁盘 IO 抖动或内核告警时，打上 `node-issue=true:NoExecute` 立即驱逐不带容忍的业务 Pod（快速止损），随后从容排查。
+- **专用节点池**：GPU、高内存、本地 NVMe 等昂贵节点打上 `dedicated=gpu:NoSchedule`，仅让携带对应 `tolerations` 与 `nodeAffinity` 的负载落入。
+- **灰度验证节点**：新购入或刚升级 OS / containerd 的节点先打上 `canary=true:NoSchedule`，只放灰度应用验证稳定性，确认无误后再移除污点全面投产。
 
 ---
 
-## 14.3 集群升级：完整流程
+## 14.3 集群升级：`kubeadm` v1.37 → v1.38 完整路径 ⭐
 
-### 14.3.1 升级前的准备（先做三件事）
+### 14.3.1 版本偏斜策略（Version Skew Policy）：为什么不能跳版本
 
-1. **备份 etcd**（§14.4）——升级失败要能回滚
-2. **确认版本窗口**：`kubeadm upgrade plan` 查看当前可升级的版本与依赖
-3. **读兼容性说明**：升级到新版本的 breaking changes（如 API 移除）
+Kubernetes 对集群各组件之间的版本差有严格上限，称为**版本偏斜策略**（假设 `kube-apiserver` 当前处于次要版本 `v1.38`）：
 
-### 14.3.2 升级顺序（为什么是这个顺序）
+| 组件 | 相对 `kube-apiserver`（`v1.38`）允许的版本范围 | 核心约束说明 |
+|---|---|---|
+| **`kube-apiserver`（HA 多控制面）** | `v1.37` ~ `v1.38`（最多差 1 个次版本） | 升级控制面期间允许短暂共存 1 个次版本差 |
+| **`kube-controller-manager` / `kube-scheduler`** | `v1.37` ~ `v1.38`（**不得高于 apiserver**） | 必须与 apiserver 同版本或落后至多 1 个次版本 |
+| **`kubelet`** | `v1.35` ~ `v1.38`（**不得高于 apiserver**，最多落后 3 个次版本） | 官方自 v1.28 起放宽至 `-3`，确保大规模节点池可平滑分批升级 |
+| **`kube-proxy`** | `v1.35` ~ `v1.38`（最多与 apiserver 差 3 个次版本，与 kubelet 同理） | 仍建议与节点 `kubelet` 保持版本对齐 |
+| **`kubectl`** | `v1.37` ~ `v1.39`（`±1` 个次版本） | 客户端工具可在 apiserver 的前 1 / 后 1 个次版本内使用 |
 
-<!-- 原 ASCII 图已转为 Mermaid -->
+> **为什么 `kubeadm` 禁止跳次要版本升级？** 因为 API 转换（Storage Version Migration）、弃用/移除的 API 字段、以及组件间协议兼容性均只保证跨 **1 个次要版本**（`v1.36 → v1.37 → v1.38`）平滑演进。强行从 `v1.36` 直跳 `v1.38` 会跳过中间版本的配置迁移逻辑，极易导致静态 Pod 启动失败或存量资源序列化异常。
+
+### 14.3.2 升级前检查清单（先做四件事）
+
+在动手升级 `v1.37 → v1.38` 前，必须完成以下检查：
+
+1. **留存 etcd 快照**：刚生成的快照文件已完成 `snapshot status` 校验并拷贝至集群外目录（§14.4）。
+2. **排查已移除 / 弃用 API**：升级前阅读 Kubernetes v1.38 Release Notes 中的 *Urgent Upgrade Notes* 与 *Deprecations and Removals*，可使用 `kubent`（kube-no-trouble）或 `pluto` 扫描集群中是否仍在使用将被移除的 API 版本。
+3. **核对运行时与 Addons 兼容矩阵**：确认 `containerd`（本课程对齐 `2.2.x` + `cgroup v2`）、CNI（`Calico v3.32+`）、`CoreDNS`、网关控制器（`Envoy Gateway`）与 `v1.38` 兼容。
+4. **验证节点与工作负载健康**：确认 `kubectl get nodes` 全为 `Ready`、`kubectl get pdb -A` 无异常死锁，且所有控制面证书剩余有效期充足。
+
+### 14.3.3 `kubeadm` v1.37 → v1.38 升级全流程
+
 ```mermaid
 flowchart TD
-    s1["① 升级 kubeadm 工具\n（先升安装工具）"] --> s2["② 控制面 upgrade apply\n（迁移组件 + 更新证书）"]
-    s2 --> s3["③ 控制面 kubelet/kubectl\n升级 + 重启"]
-    s3 --> s4["④ worker 逐台\n（drain → 升级 → upgrade node → uncordon）"]
-    s4 --> s5["⑤ 验证\n（全部 Ready + 新版本）"]
+    p0(["前置检查 + etcd 快照备份"]) --> s1["① 主控制面节点\n升级 kubeadm 至 v1.38.x"]
+    s1 --> s2["② 执行 kubeadm upgrade plan\n核对目标版本与 Addons 变更"]
+    s2 --> s3["③ 执行 kubeadm upgrade apply v1.38.x\n（迁移静态 Pod + 更新配置 + 续期证书）"]
+    s3 --> s4["④ 其余控制面节点（HA 集群）\n升级 kubeadm → kubeadm upgrade node"]
+    s4 --> s5["⑤ 控制面节点逐台\ncordon/drain → 升 kubelet & kubectl → 重启 → uncordon"]
+    s5 --> s6["⑥ Worker 节点逐台（按批次）\ndrain → 升 kubeadm/kubelet/kubectl → upgrade node → 重启 → uncordon"]
+    s6 --> s7["⑦ Addons 核对与升级\nCoreDNS / CNI / Gateway / metrics-server"]
+    s7 --> s8(["验证：全部节点 Ready 且 v1.38.x\n业务探针与告警全绿"])
 
-    style s1 fill:#F5F5F5,stroke:#666666
+    style p0 fill:#FFF3E0,stroke:#E08A3C
+    style s1 fill:#E8F4FD,stroke:#4A90D9
     style s2 fill:#E8F4FD,stroke:#4A90D9
-    style s4 fill:#FFF3E0,stroke:#E08A3C
-    style s5 fill:#E8F8E8,stroke:#5BA85B
+    style s3 fill:#E8F4FD,stroke:#4A90D9,stroke-width:2px
+    style s4 fill:#E8F4FD,stroke:#4A90D9
+    style s5 fill:#E8F4FD,stroke:#4A90D9
+    style s6 fill:#FFF3E0,stroke:#E08A3C
+    style s7 fill:#F5F5F5,stroke:#666666
+    style s8 fill:#E8F8E8,stroke:#5BA85B
 ```
 
-> 读图要点：**顺序铁律：kubeadm → 控制面 → worker 逐台**——先升工具才能管理新版本；控制面先行让管理端就绪；worker 逐台保证任何时刻集群只少一台容量（业务无感）。
+> 读图要点：**升级顺序铁律是“先工具 → 再首控制面 `apply` → 再其余控制面 `node` → 再 Worker 逐台”**。先升级 `kubeadm` 是因为旧版工具不认识新版本的配置模板与升级逻辑；控制面先行是为了满足“kubelet/controller 版本不得高于 apiserver”的偏斜策略；Worker 逐台升级确保任意时刻集群损失容量可控（通常仅少 1 台）。
 
-**顺序背后的原因**：
+核心命令脉络如下（完整实操与 Debian/Ubuntu 包锁 `apt-mark unhold/hold` 步骤见 [实验 12 Lab 2](../manual/12-cluster-maintenance.md)）：
 
-- **kubeadm 先升**：旧 kubeadm 不认识新版本的升级流程
-- **控制面先行**：apiserver 新版本才能接受新版本 worker 的注册
-- **worker 逐台**：一台一台 drain/升级/恢复——**集群容量只少一台，业务无感**
-- **版本一致**：最终所有节点同版本（跨一个次版本兼容，但一致最稳）
+```bash
+# 【主控制面节点】
+# 1. 升级 kubeadm 包至目标 patch 版本（示例 v1.38.x）后，查看升级计划
+kubeadm upgrade plan
 
-### 14.3.3 升级中的业务保障（三条机制叠加）
+# 2. 执行控制面升级（会自动备份并更新静态 Pod、RBAC、CoreDNS 与证书）
+kubeadm upgrade apply v1.38.x
+
+# 3. 升级本节点 kubelet 与 kubectl（建议先 drain，多控制面可无感切换）
+kubectl drain master1 --ignore-daemonsets
+# （包管理器升级 kubelet、kubectl 后执行）
+sudo systemctl daemon-reload && sudo systemctl restart kubelet
+kubectl uncordon master1
+
+# 【其余控制面节点 / 每台 Worker 节点】
+# 1. 在管理端排空目标节点
+kubectl drain node2 --ignore-daemonsets --delete-emptydir-data
+
+# 2. 在目标节点升级 kubeadm → 更新节点本地配置 → 升级 kubelet/kubectl
+sudo kubeadm upgrade node
+# （包管理器升级 kubelet、kubectl 后执行）
+sudo systemctl daemon-reload && sudo systemctl restart kubelet
+
+# 3. 在管理端恢复调度并验证 VERSION 列
+kubectl uncordon node2
+kubectl get nodes -o wide
+```
+
+> **提示**：升级过程中 `kubeadm upgrade apply` 会顺带续期控制面默认证书（延长 1 年），而 `kubeadm upgrade node` 会升级该节点的 kubelet 配置与 `kube-proxy` 等相关同步状态。升级控制面时，**`etcd`、`kube-apiserver`、`kube-controller-manager`、`kube-scheduler` 的切换是毫秒/秒级滚动**，已运行的业务 Pod 在数据面上几乎无感知。
+
+### 14.3.4 升级中的三层业务保障
+
+升级 Worker 节点期间，业务持续可用依赖三层机制叠加：
 
 ```text
-worker 升级时：
-   drain（PDB 约束逐个驱逐）→ 业务 Pod 迁移到其他节点
-   → 滚动/重建（第 5 章）→ 优雅终止（第 4 章）
-   
-三层保障：PDB（驱逐有保护）+ 优雅终止（下线不丢请求）+ 多副本（迁移有备份）
+Worker 升级时的三层保障链：
+  ① 多副本 + 反亲和 / 拓扑分布（第 5/6 章） → 其他节点有可用副本承接流量
+  ② PDB 驱逐约束（第 6 章 / §14.2.3）       → 限制同时下线副本数，防止雪崩
+  ③ 优雅终止（第 4 章）                     → 摘流量 → preStop → SIGTERM，在途请求零丢失
 ```
 
-### 14.3.4 失败与回滚预案
+### 14.3.5 Addons 升级管理（最容易遗漏的环节）
 
-- **升级失败先看 `kubeadm upgrade plan` 的兼容性提示**（多数失败是版本/依赖问题）
-- **回滚手段**：etcd 快照恢复到升级前（§14.4）——**这就是"升级前备份"的意义**
-- 部分失败（某 worker 没起来）：单独修复该节点，不要回滚整个集群
+`kubeadm upgrade` 只负责核心控制面、`CoreDNS`、`kube-proxy` 与 `kubelet` 配置，**不会自动升级第三方 Addons**：
 
-### 14.3.5 版本兼容窗口（不能跳版本）
-
-kubeadm **不支持跨次要版本升级**：1.36 → 1.37 → 1.38（每次只升一个次版本）。原因：控制面与节点的版本差有上限（±1 次版本），跳版本会导致不兼容。**升级要一步一步来**（多次小版本升级 vs 一次大跳）。
-
-### 14.3.6 Addons 升级管理（容易漏的一环）
-
-**kubeadm upgrade 只升级核心组件（控制面 + kubelet）——不升级 Addons**（CNI 插件、CoreDNS、ingress-nginx、metrics-server 等）：
-
-```text
-升级后核对清单：
-  ① CNI（Calico）：版本是否兼容新 K8s？→ 查官方兼容矩阵，按需升级（升级 CNI 是高风险操作，先 drain 或选低峰）
-  ② CoreDNS：kubeadm 会提示可升级版本 → kubectl -n kube-system rollout restart deploy/coredns 前先确认镜像
-  ③ 其他组件（ingress-nginx/metrics-server/dashboard）：各自按官方发布节奏升级
-```
-
-> **生产教训**：K8s 升级后"集群正常但功能异常"（网络策略失效/ingress 行为变化/指标没了），**八成是 Addons 版本不兼容**——**把 Addons 升级写进升级流程清单**（第 14.3.2 节顺序口诀的补充项）。节点自动扩缩（Cluster Autoscaler/Karpenter，云环境）概念见第 7 章 §7.3.2。
-
----
-
-## 14.4 etcd 备份策略：不只是"存个快照"
-
-第 13 章/实验 12 已实操快照命令，本章讲**策略**——备份的三个决策：
-
-### 14.4.1 备份什么、多久、存哪
-
-| 决策 | 建议 | 原因 |
+| Addon 组件 | 升级方式与核对要点 | 风险提示 |
 |---|---|---|
-| 频率 | 每日 + 每次重大变更（升级/迁移）后 | 恢复丢失窗口最小化 |
-| 保留 | 滚动保留 N 份（如 7 天）+ 月度归档 | 防磁盘膨胀 + 可回退到更早 |
-| 存放 | **异地**（与集群分离：另一台机器/对象存储） | 集群整体故障（机房挂）时备份还能用 |
-| 加密 | 备份文件加密存储 | 备份里有 Secret（第 13 章 §13.3.3） |
+| **CNI（Calico v3.32+）** | 查阅 Calico 与 K8s v1.38 官方兼容矩阵，按 Operator / Manifest 滚动升级 | 高风险操作：升级期间可能短暂影响新建 Pod IP 分配或策略下发，须选低峰期 |
+| **CoreDNS** | `kubeadm upgrade plan` 会提示目标 CoreDNS 版本，升级后确认 `kube-system` 中副本 `Ready` 且 DNS 解析正常 | 若曾自定义过 Corefile，务必先备份 ConfigMap 防止参数冲突 |
+| **七层网关（Envoy Gateway）** | 按 Gateway API CRD 版本与 Envoy Gateway 发行说明先升 CRD、再升控制器（注：原 `ingress-nginx` 已于 2026-03 归档退役，存量集群应规划迁移） | 跨次版本先用测试 `HTTPRoute` 验证路由与 TLS |
+| **metrics-server / CSI / 监控栈** | 随各自 Helm Chart / Manifest 版本升级，确认 API 弃用告警清零 | 避免监控栈失联导致升级后“盲飞” |
 
-### 14.4.2 恢复演练（"恢复会丢什么"）
+### 14.3.6 升级失败与回滚预案
 
-**恢复（restore）意味着：集群回滚到快照时刻**——之后的所有变更（新建的 Pod/修改的配置）都会丢失。所以：
+- **预检查失败或中途暂停**：先看 `kubeadm upgrade plan` 和 `journalctl -u kubelet -n 100` 的具体报错（常见于镜像拉取失败、包版本未锁定或旧配置字段不兼容）。**修复原因后可直接重跑 `kubeadm upgrade apply`，该命令设计为幂等**。
+- **单个 Worker 异常**：单独隔离修复该节点（必要时重装 kubelet 或重建节点重新 `join`），**不要为了 1 台 Worker 回滚整个集群**。
+- **控制面灾难性升级失败**：`kubeadm` **不支持直接 `downgrade` 降级命令**；唯一可靠的整体回滚路径是利用升级前留存的 etcd 快照恢复集群状态（§14.4），并将控制面组件静态 Pod 与二进制回退到原版本。
 
-- **恢复前先想清楚**：快照时刻到现在丢了什么？丢得起吗？（往往"丢几分钟数据"优于"集群瘫痪"）
-- **定期演练**：备份能不能用，**只有恢复过才知道**——CKA 的 etcd restore 题考的就是流程熟练度
-- 恢复流程（实验 12 Lab 1 五步）：停 apiserver → snapshot restore 到新目录 → 替换数据目录 → 恢复 manifest → 验证
-
-### 14.4.3 验证闭环
-
-```text
-备份（snapshot save）→ 验证（snapshot status）→ 演练（restore 到临时环境）
-   → 定期循环——"备份 + 验证 + 演练"三件套缺一不可
-```
-
-> **运维铁律**：没有验证过的备份 = 没有备份。
+!!! tip "CKA 考点：升级题常见失分点"
+    - 忘记先 `kubectl drain` 就直接升 Worker 的 `kubelet`（或升完忘记 `kubectl uncordon`）；
+    - 在**其余控制面节点**或 **Worker 节点**误敲 `kubeadm upgrade apply`（除首个控制面外，其余节点一律敲 **`kubeadm upgrade node`**）；
+    - 升级完 `kubelet` 包忘记执行 `systemctl daemon-reload && systemctl restart kubelet`；
+    - 忘记用 `kubectl get nodes` 检查节点重新回到 `Ready` 且 `VERSION` 已变为目标版本。
 
 ---
 
-## 14.5 控制面高可用（概念层）
+## 14.4 etcd 快照备份与灾备恢复完整走查 ⭐
 
-### 14.5.1 为什么需要
+第 13 章讲透了 etcd 的静态加密与 TLS 认证，本节从运维与灾备角度把“**怎么备份、怎么恢复、怎么验证**”走查到底。
 
-第 3 章的单控制面集群（本课程）有一个**单点**：控制面节点挂了，`kubectl` 连不上、调度停摆、甚至业务 Pod 状态无法维持。生产环境控制面必须**冗余**。
+### 14.4.1 备份策略四要素
 
-### 14.5.2 多控制面架构（kubeadm 支持）
+| 决策维度 | 生产建议 | 设计依据 |
+|---|---|---|
+| **频率** | 每小时~每日定时快照 + **每次重大变更（升级/迁移/大批量改动）前**手动快照 | 控制 RPO（允许丢失的最大时间窗口） |
+| **保留** | 本地滚动保留最近 7 天 + 对象存储保留 30 天 / 月度归档 | 防磁盘打满，同时应对“潜伏数日才发现的误删/脏变更” |
+| **存放位置** | **异地独立存储**（独立于集群的 S3/OSS/MinIO 对象存储或灾备主机） | 防止控制面主机磁盘损坏或整个可用区故障导致快照陪葬 |
+| **安全加密** | 快照文件启用 KMS / AES 加密并收紧访问权限 | 若集群未启用 etcd 静态加密，快照中将包含所有明文 Secret（base64 只是编码） |
 
-<!-- 原 ASCII 图已转为 Mermaid -->
+### 14.4.2 快照备份、校验与恢复五步走查
+
+```mermaid
+flowchart LR
+    b1["① snapshot save\n（经 TLS 连接 2379\n生成一致性快照）"] --> b2["② snapshot status\n（校验 Hash / Revision\n/ Total Keys / Size）"]
+    b2 --> b3["③ 异地加密归档\n（上传至独立对象存储）"]
+    b3 -. "定期演练 / 灾难触发" .-> r1["④ 移走控制面静态清单\n（停止 apiserver 与 etcd）"]
+    r1 --> r2["⑤ snapshot restore\n（恢复到新目录\n如 /var/lib/etcd-restore）"]
+    r2 --> r3["⑥ 替换数据目录并还原清单\n（kubelet 自动拉起组件）"]
+    r3 --> r4(["⑦ 验证节点、对象与业务\n确认恢复成功"])
+
+    style b1 fill:#E8F4FD,stroke:#4A90D9
+    style b2 fill:#E8F4FD,stroke:#4A90D9
+    style b3 fill:#E8F4FD,stroke:#4A90D9
+    style r1 fill:#FFF3E0,stroke:#E08A3C
+    style r2 fill:#FFF3E0,stroke:#E08A3C
+    style r3 fill:#FFF3E0,stroke:#E08A3C
+    style r4 fill:#E8F8E8,stroke:#5BA85B
+```
+
+> 读图要点：**`snapshot restore` 必须恢复到一个全新的空目录，绝不要直接覆盖正在运行的 `/var/lib/etcd`！** 在生产中通常保留原数据目录的备份（如 `/var/lib/etcd.bak`），然后修改 `/etc/kubernetes/manifests/etcd.yaml` 中的 `hostPath` 指向新目录，或将新目录安全替换到原路径后还原静态 Pod 清单。
+
+关键命令速查（`etcdctl` 需显式携带 TLS 三件套，路径可在 `/etc/kubernetes/manifests/etcd.yaml` 中直接核对；完整实操见 [实验 12 Lab 1](../manual/12-cluster-maintenance.md)）：
+
+```bash
+# ① 备份快照（v3 API）
+ETCDCTL_API=3 etcdctl \
+  --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt \
+  --key=/etc/kubernetes/pki/etcd/server.key \
+  snapshot save /backup/etcd-snapshot.db
+
+# ② 校验快照完整性（必做！使用 etcdutl 或 etcdctl 均可）
+ETCDCTL_API=3 etcdctl --write-out=table snapshot status /backup/etcd-snapshot.db
+
+# ③ 恢复到全新的数据目录（以单节点 etcd 为例；注意 etcdutl v3.5+ 推荐用法）
+ETCDCTL_API=3 etcdctl snapshot restore /backup/etcd-snapshot.db \
+  --data-dir=/var/lib/etcd-restore
+```
+
+> **版本提示（`etcdctl` vs `etcdutl`）**：在较新版本的 etcd（v3.5/v3.6+）发行包中，离线快照操作（`snapshot restore`、`snapshot status`）已逐步迁移至专用工具 **`etcdutl`**，而在线 `snapshot save` 仍由 `etcdctl` 执行；两者在恢复时也支持通过 `--data-dir` 指定新目录，若环境同时存在两个工具，可先用 `etcdutl --help` / `etcdctl snapshot --help` 确认参数。
+
+**完整恢复五步核对清单**（对应 CKA 高频实操题）：
+
+1. **停写控制面**：将 `/etc/kubernetes/manifests/kube-apiserver.yaml`（以及单节点场景下视情况移走 `etcd.yaml`）临时移出 manifests 目录，等待 `crictl ps` 确认旧组件停止。
+2. **执行离线恢复**：运行 `snapshot restore` 将快照解包至新目录（如 `/var/lib/etcd-restore`），确保目录权限归属正确。
+3. **切换数据目录**：保留旧 `/var/lib/etcd` 备份（如重命名为 `/var/lib/etcd.old`），将新目录移至 `/var/lib/etcd` 或同步更新 `etcd.yaml` 中 `volumes.hostPath.path`。
+4. **恢复控制面清单**：把移走的静态 Pod 清单放回 `/etc/kubernetes/manifests/`，kubelet 会自动拉起 `etcd` 与 `kube-apiserver`。
+5. **端到端验证**：等待 30–60 秒后执行 `kubectl get nodes`、`kubectl get pods -A`，确认快照时刻存在的资源全部回归且状态健康。
+
+### 14.4.3 “恢复会丢失什么”与验证闭环
+
+**恢复的本质是“时间倒流到快照时刻”**：快照之后创建/修改的 Deployment、ConfigMap、Secret、PVC 元数据等**全部会丢失**。此外，**etcd 只存集群元数据，不存 PV 中的业务文件或数据库行数据**。
+
+- 因此，恢复前必须权衡：**丢几分钟~几小时的集群配置变更** vs **整个集群控制面不可用**；同时应确认是否有配合的 PV 快照/Velero 备份来对齐应用数据。
+- **验证闭环三件套**：`snapshot save`（生成）→ `snapshot status`（校验）→ **定期在隔离环境 `restore` 演练**（验证真正可用）。
+
+!!! abstract "核心认知：没有验证过的备份 = 没有备份"
+    每年都有团队在事故发生后才发现 cron 定时备份脚本早已因证书过期静默失败，或者导出的快照文件为 0 字节。**不仅要对备份任务本身配置 Prometheus 告警（如距离上次成功备份 > 24h 告警），更要每季度/每半年真刀真枪演练一次恢复。**
+
+---
+
+## 14.5 控制面高可用与灾备架构（HA / DR）
+
+### 14.5.1 堆叠 etcd vs 外部 etcd 拓扑对比
+
+单控制面集群适合学习测试，但存在明显单点故障：控制面宕机后 `kubectl` 失联、调度停摆、故障节点上的 Pod 无法自愈。生产环境必须部署**多控制面 + 前端负载均衡器（VIP / SLB / HAProxy + Keepalived）**，并按 etcd 部署位置分为两种官方推荐拓扑：
+
 ```mermaid
 flowchart TB
-    LB["负载均衡器\n（VIP 192.168.0.100:6443）"]
-    subgraph CP["控制面 ×3"]
-        M1["master1\nAPI Server + etcd"]
-        M2["master2\nAPI Server + etcd"]
-        M3["master3\nAPI Server + etcd"]
+    subgraph STACKED["方案 A：堆叠 etcd（Stacked etcd · 推荐默认）"]
+        LB1["负载均衡 VIP :6443"]
+        subgraph CP1["控制面 ×3（控制面与 etcd 同机）"]
+            M1["master1\napiserver + cm + sched\n+ etcd-1"]
+            M2["master2\napiserver + cm + sched\n+ etcd-2"]
+            M3["master3\napiserver + cm + sched\n+ etcd-3"]
+        end
+        LB1 --> M1
+        LB1 --> M2
+        LB1 --> M3
+        M1 <-->|"Raft"| M2
+        M2 <-->|"Raft"| M3
+        M1 <-->|"Raft"| M3
     end
-    subgraph WN["工作节点"]
-        W["Worker × N"]
+
+    subgraph EXTERNAL["方案 B：外部 etcd（External etcd · 大规模/高隔离）"]
+        LB2["负载均衡 VIP :6443"]
+        subgraph CP2["无状态控制面 ×3"]
+            A1["master1\napiserver + cm + sched"]
+            A2["master2\napiserver + cm + sched"]
+            A3["master3\napiserver + cm + sched"]
+        end
+        subgraph ET["独立 etcd 集群 ×3/5（专用 SSD 节点）"]
+            E1[("etcd-1")]
+            E2[("etcd-2")]
+            E3[("etcd-3")]
+        end
+        LB2 --> A1
+        LB2 --> A2
+        LB2 --> A3
+        A1 & A2 & A3 -->|"TLS :2379"| E1 & E2 & E3
+        E1 <-->|"Raft"| E2
+        E2 <-->|"Raft"| E3
+        E1 <-->|"Raft"| E3
     end
 
-    LB --> M1
-    LB --> M2
-    LB --> M3
-    CP --> W
-
-    style LB fill:#FFF3E0,stroke:#E08A3C
-    style CP fill:#E8F4FD,stroke:#4A90D9,stroke-width:2px
-    style WN fill:#E8F8E8,stroke:#5BA85B,stroke-width:2px
+    style STACKED fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.5px
+    style EXTERNAL fill:#F8FAFC,stroke:#94A3B8,stroke-width:1.5px
+    style LB1 fill:#FFF3E0,stroke:#E08A3C
+    style LB2 fill:#FFF3E0,stroke:#E08A3C
+    style CP1 fill:#E8F4FD,stroke:#4A90D9
+    style CP2 fill:#E8F4FD,stroke:#4A90D9
+    style ET fill:#E8F8E8,stroke:#5BA85B
 ```
 
-> 读图要点：**kubectl/worker 只连 VIP**（负载均衡统一入口），VIP 背后是 3 个控制面节点——任一控制面节点挂掉，其他两个继续服务（控制面无单点）。kubeadm 用 `--control-plane-endpoint` 指定 VIP、`join --control-plane` 加入其余节点。
+> 读图要点：无论采用哪种拓扑，**所有 `kubectl` 与 Worker 节点都只连接统一的 `--control-plane-endpoint`（VIP:6443）**。`kube-controller-manager` 与 `kube-scheduler` 内置 **Leader 选举**（同一时刻仅 1 个 Active，其余 Standby，主节点挂掉秒级切换），而 `kube-apiserver` 本身是无状态的，可全部 Active 并发承载请求。
 
-- **--control-plane-endpoint**：给多个控制面一个统一入口（负载均衡 VIP）——kubectl/worker 都连它
-- 任一 控制面节点挂 → 其他控制面继续服务（控制面无单点）
-- 架构细节（kubeadm 配置/证书分发）是进阶运维内容——**本章建立概念，知道生产长什么样**
-
-### 14.5.3 etcd Raft：为什么是奇数节点
-
-etcd 集群用 **Raft 共识算法**（第 2 章 §2.4.2）：**写操作需要多数派（超过一半）节点确认**：
-
-```text
-3 节点 etcd：容忍 1 台挂（2/3 仍是多数派）
-5 节点 etcd：容忍 2 台挂（3/5 仍是多数派）
-
-偶数节点（如 4）：挂 2 台 = 2/4 不是多数派 → 集群只读/不可用
-   → 4 节点不比 3 节点更"高可用"（容错数相同），还多花钱
-```
-
-> **为什么奇数**：N 节点能容忍 (N-1)/2 台故障——3 和 4 容错都是 1 台，**4 没有意义**。所以 etcd 用 3/5/7 奇数节点。
-
-### 14.5.4 设计指南：高可用与灾备架构（HA/DR）
-
-> 从应用视角的端到端高可用设计框架（与第 6 章 PDB、第 16 章 SRE 联动）。
-
-**高可用设计检查清单**：
-
-```text
-□ 控制面 HA：apiserver ≥3 + 前端 LB（VIP/SLB）；etcd 3/5 奇数 + SSD + 跨机架/AZ
-              scheduler/controller-manager 内置 Leader 选举（多副本自动）
-□ 应用层 HA：无状态 ≥2 副本（关键 ≥3）；topologySpreadConstraints 跨 AZ 打散（第 6 章）
-              PDB 必配（maxUnavailable: 1）；探针三件套；优雅终止（preStop + grace）
-□ 数据层 HA：有状态 → StatefulSet + 跨 AZ PV；数据库主从/集群 + 独立备份
-```
-
-**灾备等级与 RTO/RPO**：
-
-| 灾备等级 | RTO | RPO | 实现方案 |
-|---|---|---|---|
-| L1 基础 | < 4h | < 24h | etcd 快照 + 异地存储（§14.4） |
-| L2 标准 | < 1h | < 1h | etcd 快照 + PV 快照（第 10 章）+ **Velero**（见下） |
-| L3 高级 | < 15min | ≈ 0 | 多集群主备 + 数据同步 + DNS 切换 |
-| L4 同城双活 | ≈ 0 | 0 | 跨 AZ 集群 + 全局负载均衡 |
-
-**故障域设计**：故障域从小到大（容器 → Pod → 节点 → 机架 → AZ → 区域）——**单个故障域失败不应导致服务完全不可用**；控制面跨 2 个故障域；核心业务 Pod 跨 2 个 AZ（topologyKey: zone）。
-
-**应用级灾备：Velero**（etcd 快照只保"集群状态"，**Velero 备份"应用数据 + 应用对象"**）：
-
-```text
-Velero = 集群对象备份（Deployment/ConfigMap/...）+ PV 数据备份（配合存储快照）
-   → 整应用级恢复：把 WordPress 全套（对象 + 数据库卷数据）恢复到另一个集群
-   → 用途：跨集群迁移、集群级灾难恢复（etcd 都丢了也能救回应用）、测试环境克隆
-```
-
-> 决策逻辑：**etcd 快照保"集群本身"、Velero 保"业务应用"**——生产灾备是两者组合（L2 及以上等级标配 Velero）。
-
-## 14.6 运维日历（SRE 例行动作）
-
-> 第 16 章 SRE 规范的落地载体——把"该做的事"固定成日历，与第 16 章 SRE 规范配套：
-
-| 频率 | 运维项目 | 执行标准 |
+| 对比维度 | 堆叠 etcd（Stacked etcd） | 外部 etcd（External etcd） |
 |---|---|---|
-| 每日 | 监控告警巡检 + Pod 异常扫描 | 自动化巡检脚本 |
-| 每周 | 资源利用率分析 + 容量趋势 | requests vs 实际使用 |
-| 每月 | **证书有效期检查** + etcd 碎片整理 | 剩余 <90 天必须续期（第 13 章） |
-| 每季度 | 安全漏洞扫描 + RBAC 权限审计 | Trivy + `kubectl auth can-i` |
-| 每半年 | 灾备演练（etcd 恢复 + Velero 恢复） | 必须验证 RTO/RPO 达标 |
-| 按需 | K8s 版本升级（不跨大版本） | 先 staging → 再 production |
+| **所需机器数** | 至少 **3 台**（控制面与 etcd 共用） | 至少 **6 台**（3 台控制面 + 3 台独立 etcd） |
+| **部署与运维复杂度** | 低（`kubeadm init --control-plane-endpoint` 原生一键集成） | 高（需单独规划、安装、升级与监控 etcd 集群） |
+| **故障耦合度** | 中：损失 1 台控制面节点，同时损失 1 个 etcd 成员 | 低：控制面节点与数据存储完全隔离，apiserver 负载波动不抢占 etcd 磁盘 IO |
+| **典型适用场景** | **绝大多数中大型生产自建集群** | 超大规模集群（数千节点/高 QPS 写入）、对存储 IO 与故障域隔离有极致要求 |
+
+> **决策逻辑**：**常规生产集群优先选“堆叠 etcd”**（省一半机器、运维路径最短，配独立 NVMe 数据盘给 `/var/lib/etcd` 即可）；只有集群规模与写入压力大到控制面 CPU/内存明显干扰 etcd fsync 延迟时，才拆分为“**外部 etcd**”。
+
+### 14.5.2 etcd Raft 共识：为什么必须是奇数节点
+
+etcd 底层使用 **Raft 共识算法**：每次写操作必须获得集群中**多数派（超过一半，即 `floor(N/2) + 1`）**节点持久化确认后才算提交。因此 `N` 节点集群最多只能容忍 `(N - 1) / 2` 台节点同时故障（向下取整）：
+
+| etcd 节点数 `N` | 多数派要求（Quorum） | 可容忍故障节点数 | 工程评估 |
+|---|---|---|---|
+| **1 节点** | 1 | **0** | 仅适合单机实验/教学 |
+| **3 节点** | 2 | **1** | **生产默认甜点值** |
+| **4 节点** | 3 | **1**（挂 2 台即失 majority） | **最差选择**：花 4 台成本，容错数与 3 节点完全一样，且写确认还更慢 |
+| **5 节点** | 3 | **2** | 超大规模/跨 3–5 故障域核心集群 |
+| **7 节点** | 4 | **3** | 极端高可用场景（写延迟增大，通常不推荐超过 5） |
+
+> 记住这个结论：**4 节点 etcd 不会比 3 节点更可靠**。因为 3 节点容忍 1 台挂、4 节点同样只容忍 1 台挂（剩 2 台不构成超过一半），多加那 1 台不仅白花钱，还增加 Raft 日志复制开销。
+
+### 14.5.3 灾备等级（RTO / RPO）与故障域设计
+
+**故障域（Failure Domain）**从小到大分为：容器 → Pod → 节点 → 机架 → 可用区（AZ）→ 区域（Region）。高可用设计的基本原则是：**任何一个单一故障域失效，都不应导致核心业务完全不可用**（控制面跨 2–3 个 AZ，核心业务 Pod 配合第 6 章 `topologySpreadConstraints` 跨 AZ 打散）。
+
+| 灾备等级 | RTO（恢复时间目标） | RPO（数据丢失目标） | 典型实现方案 |
+|---|---|---|---|
+| **L1 基础级** | `< 4h` | `< 24h` | 每日 etcd 快照 + 异地对象存储归档（§14.4） |
+| **L2 标准级** | `< 1h` | `< 1h` | 高频 etcd 快照 + CSI `VolumeSnapshot`（第 10 章）+ **Velero** 应用级灾备 |
+| **L3 高级** | `< 15min` | `≈ 0` | 多集群主备架构 + 数据库主从/异步复制 + 全局 DNS / GSLB 切换 |
+| **L4 同城双活** | `≈ 0` | `0` | 跨 AZ 多活集群 + 多活存储/数据库 + 实时流量调度 |
+
+### 14.5.4 Velero 应用级灾备（补齐 etcd 快照盲区）
+
+**etcd 快照只保护“集群定义本身”**，无法满足“只恢复某个被误删的业务命名空间”或“把一整套带数据的应用迁移到另一个新集群”。**Velero** 正是为此而生的云原生应用级灾备工具：
+
+```mermaid
+flowchart LR
+    subgraph SRC["源集群（prod）"]
+        OBJ["Kubernetes 资源对象\nDeployment / Service /\nConfigMap / Secret / PVC"]
+        PV["业务持久卷数据\n（PV / 云盘 / 本地卷）"]
+    end
+    VEL["Velero 控制器\n（定时 Schedule / 钩子）"]
+    OBJ --> VEL
+    PV -->|"CSI VolumeSnapshot\n或内置文件系统备份"| VEL
+    VEL -->|"加密归档"| S3[("异地对象存储\nS3 / OSS / MinIO")]
+    S3 -->|"按 Namespace / Label\n精准恢复或跨集群迁移"| DST["目标集群（灾备 / 新集群）"]
+
+    style SRC fill:#E8F4FD,stroke:#4A90D9
+    style VEL fill:#FFF3E0,stroke:#E08A3C
+    style S3 fill:#F5F5F5,stroke:#666666
+    style DST fill:#E8F8E8,stroke:#5BA85B
+```
+
+> 读图要点：**etcd 快照保“集群底座”，Velero 保“业务应用”**。当某个团队误删了 `payment` 命名空间里的全套对象和数据时，你不可能把整个集群的 etcd 回滚回去（那会连累其他所有团队）——此时用 Velero 执行命名空间级 `velero restore` 即可精准还原。L2 及以上生产集群通常同时部署 **etcd 快照 + Velero**。
 
 ---
 
-## 14.7 命名空间与资源治理（运维视角）
+## 14.6 生产运维日历（SRE 例行动作）
 
-第 7 章的资源治理机制，运维视角的例行动作：
+把“该做的事”固定为制度化的运维日历，是避免故障累积的关键（与第 16 章 SRE 规范联动）：
 
-- **配额巡检**：`kubectl get resourcequota -n <ns>`——哪些命名空间接近配额（该扩容/清理了）
-- **对象清理**：无用命名空间直接删（连带清空）；残留的 Failed/Completed Pod（Job 历史）定期清理（CronJob 的 historyLimit 配合）
-- **资源账单**：按命名空间聚合用量（`kubectl top` + 配额数据）——成本归属
+| 周期 | 运维巡检 / 执行项 | 达标标准与关联工具 |
+|---|---|---|
+| **每日** | 告警收敛巡检、CrashLoop / Pending 异常 Pod 扫描、备份任务成功状态核对 | Prometheus / Alertmanager + 自动化巡检，确认无静默失败的备份 |
+| **每周** | 节点 CPU/内存利用率与 `requests` 水位复盘、磁盘/inode 与容器镜像垃圾清理趋势 | `kubectl top` + Grafana 容量大盘；防止触发 `DiskPressure` 驱逐 |
+| **每月** | **控制面证书有效期检查**、etcd DB 大小监控与必要时的碎片整理（defrag） | 剩余 `< 90 天` 启动续期（`kubeadm certs check-expiration`，见第 13 章与实验 12 Lab 4）；etcd DB 默认配额 2 GiB，接近上限及时告警清理历史 revision |
+| **每季度** | 容器镜像漏洞扫描、RBAC 权限审计、弃用 API 清单扫描 | Trivy + `kubectl auth can-i` + `kubent` / `pluto` |
+| **每半年** | **灾备恢复演练**（etcd 快照恢复 + Velero 跨命名空间/跨集群恢复） | 记录真实耗时，验证 RTO / RPO 满足业务承诺 |
+| **按需（半年~1 年）** | Kubernetes 次版本升级（`v1.37 → v1.38`，绝不跳版本）+ Addons 同步 | 必须先走完 staging 集群验证，再进入生产分批维护窗口 |
+
+!!! info "排障关联：etcd 数据库写满告警（`mvcc: database space exceeded`）"
+    etcd 是 MVCC 键值库，每一次对象变更都会留下历史版本；默认空间上限通常为 `2 GiB`。若集群内存在频繁更新的大对象或死循环控制器，etcd 空间耗尽后会**进入只读告警状态（NOSPACE alarm）**，全集群无法创建/修改任何资源！标准恢复思路是：定位并止住高频写入源 → 执行 `compact`（压缩旧 revision）→ 逐节点执行 `defrag`（整理磁盘碎片释放空间）→ `alarm disarm` 解除只读锁。
+
+---
+
+## 14.7 节点弹性与资源治理（运维视角）
+
+### 14.7.1 节点自动扩缩：Cluster Autoscaler vs Karpenter
+
+第 7 章讲解了 **Pod 级**扩缩容（HPA / VPA / In-Place Vertical Scaling）；当集群所有节点都塞满、新 Pod 因 `Insufficient cpu/memory` 卡在 `Pending` 时，就需要**节点级**自动扩缩器按需拉起或回收云主机节点。目前主流方案有 **Cluster Autoscaler（CA）** 与 **Karpenter**：
+
+| 对比维度 | Cluster Autoscaler（CA） | Karpenter |
+|---|---|---|
+| **底层调度抽象** | 绑定云厂商预定义的**节点组（NodeGroup / ASG / MIG）** | **无节点组（Group-less）**：直接监听 Pending Pod 需求，按需实时挑选最优机型 |
+| **机型与 Spot 混部灵活性** | 较低：通常需为不同 CPU/内存/GPU/架构维护多个独立节点组 | 极高：通过 `NodePool` + `EC2NodeClass` 等声明约束，自动匹配最便宜且刚好的实例规格（含 Spot/按量混部） |
+| **扩容速度** | 较慢（需经过云厂商 ASG 扩组 → 节点注册链路，常需 2–4 分钟） | 快（直调云实例 API，通常 40–60 秒拉起并就绪，适合突发大流量与 AI 批处理） |
+| **缩容与碎片整合** | 支持空闲节点回收与简单缩容 | 内置 **Consolidation（碎片整合）**：自动将低利用率节点上的 Pod 迁移合并，或把大机型原地替换为更便宜的小机型，显著降本 |
+| **多云与自建支持** | 成熟覆盖 AWS / GCP / Azure / 阿里云 / 华为云等几乎所有云平台 | 原生源自 AWS EKS，已逐步拓展支持 Azure AKS / OCI 等多云生态 |
+
+> **决策逻辑**：**多云通用托管集群或对节点规格高度规整的场景，选 Cluster Autoscaler**（心智简单、生态覆盖最全）；**AWS / 大规模弹性波动 / 重度依赖 Spot 降本或 GPU 异构混部的集群，优先评估 Karpenter**（扩容更快、碎片整合省钱显著）。自建裸机集群则依赖提前预留物理冗余 + 完善的维护窗口管理。
+
+### 14.7.2 命名空间配额巡检与僵尸对象清理
+
+运维日常资源治理同样依赖例行动作（机制详见第 7 章）：
+
+- **配额水位巡检**：定期检查 `kubectl get resourcequota -A`，提前识别 `used` 接近 `hard` 上限的业务命名空间，避免发版时突然撞到 `exceeded quota`。
+- **历史垃圾清理**：定期检查并清理已完成或失败残留的 Pod（尤其是未配置 `successfulJobsHistoryLimit` / `failedJobsHistoryLimit` / `ttlSecondsAfterFinished` 的 Job 与 CronJob），防止 etcd 对象膨胀。
+- **成本与容量分账**：按命名空间聚合 `requests` 与实际用量（`kubectl top` + Prometheus 趋势），识别长期“申请 4 核只用 0.1 核”的资源浪费团队，推动合理收紧配额或开启 VPA / 原地垂直扩缩。
 
 ---
 
 ## 14.8 实验演练指引
 
-本章机制对应实验 **12「集群维护与运维」**（3 个 Lab）：
+本章配套 [实验 12“集群维护与运维”](../manual/12-cluster-maintenance.md)（共 4 个 Lab）：
 
-- **Lab 1 etcd 备份与恢复**：snapshot save/status/restore 五步 + 备份策略认知（§14.4 的实操）
-- **Lab 2 kubeadm 集群升级**：先 kubeadm → 控制面 apply → worker 逐台 drain/upgrade/uncordon（§14.3 的实操；升级前先备份是铁律）
-- **Lab 3 节点维护综合演练**：cordon/drain/uncordon + PDB 保护观察（§14.2 的实操）
+- **Lab 1 etcd 备份与恢复（必做）**：完整实操 `snapshot save` / `status` / `restore` 五步流程与恢复后验证（§14.4）
+- **Lab 2 `kubeadm` 集群升级（必做）**：先升 `kubeadm` → 控制面 `upgrade apply` → Worker 逐台 `drain` / `upgrade node` / `uncordon`（§14.3）
+- **Lab 3 节点维护综合演练（必做）**：完整执行 `cordon` → `drain` → 维护 → `uncordon`，验证 PDB 保护效果（§14.2）
+- **Lab 4 证书续期演练（可选·进阶）**：`kubeadm certs check-expiration` 体检、`renew all` 续期、重启控制面静态容器加载新证书与更新 `admin.conf`（§14.6）
 
-> 教学建议：三个 Lab 对应本章三个核心流程（备份/升级/维护）；实验 12 做完，第 14 章概念全部落地。
+> 教学建议：Lab 1–3 直接对应 CKA 高频实操题（备份恢复、集群升级、节点排空），务必亲手敲通一遍并养成先校验、先备份的习惯。
 
 ---
 
 ## 本章小结
 
-- **运维 = 流程**：维护窗口三步曲、升级五步走、备份三件套——每个动作都有"为什么这个顺序"
-- **节点维护**：cordon（挡新）→ drain（排空，PDB 保护）→ 维护 → uncordon；污点用于故障隔离/专用节点
-- **升级**：备份 → kubeadm 先升 → 控制面 apply → worker 逐台 → 验证；**不能跳版本**（±1 兼容窗口）；回滚靠 etcd 快照
-- **备份策略**：每日 + 变更后、滚动保留、**异地存放**、定期恢复演练（"没验证过的备份 = 没有备份"）；恢复会丢"快照之后的变更"
-- **控制面高可用**：多控制面 + VIP（--control-plane-endpoint）；etcd Raft 奇数节点（3/5/7，容错 (N-1)/2）
-- **治理**：配额巡检、对象清理、按命名空间归账
+- **运维 = 受控流程**：牢记“先备份再动集群、先演练再上生产”两条铁律，把维护、升级、备份与治理固定进制度化流程。
+- **节点维护**：`cordon`（挡新）→ `drain`（Eviction 排空，PDB 保护 + 优雅终止）→ 维护 → `uncordon`；理解 `--ignore-daemonsets`、`--delete-emptydir-data`、`--force` 与 `--disable-eviction` 的精确语义，避免误操作。
+- **集群升级（`v1.37 → v1.38`）**：严格遵守“升级前备份 → `kubeadm` 先升 → 首控制面 `apply` → 其余控制面/Worker `upgrade node` → Addons 同步核对”顺序；严守版本偏斜策略，**绝不跳次要版本升级**。
+- **etcd 灾备与 HA**：落实“备份 + `status` 校验 + 定期 `restore` 演练”三件套；掌握**堆叠 etcd vs 外部 etcd** 拓扑选型与 Raft 奇数节点原理（`3 / 5 / 7`，容错 `(N-1)/2`）；**etcd 保集群状态，Velero 保业务应用**。
+- **弹性与治理**：结合 Cluster Autoscaler / Karpenter 选型、运维日历与配额巡检，形成长期稳健运营闭环。
 
-**衔接**：第 15 章讲可观测性（监控/日志/事件三支柱）——"集群管得好不好"要用数据说话；第 16 章讲排障方法论（故障来了怎么查）。
+**衔接下一章**：第 15 章进入可观测性体系（指标、日志、事件与分布式追踪）——集群运行得好不好、资源水位够不够、变更有没有引发异常，全靠数据说话；第 16 章将汇总为完整的分层排障与 SRE 可靠性工程。
 
 ## 思考题
 
-1. 为什么维护节点要"先 cordon 再 drain"而不是直接 drain？
-2. 升级 worker 时为什么要逐台而不是全部一起升？（提示：集群容量与业务）
-3. 为什么 kubeadm 不能跨次要版本升级？跳版本会怎样？
-4. etcd 备份恢复后，"丢失"的是什么？升级失败回滚时为什么能接受这个丢失？
-5. 4 节点 etcd 比 3 节点更可靠吗？为什么？（提示：Raft 多数派）
-6. "没有验证过的备份 = 没有备份"——怎么才算"验证过"？
+1. 为什么维护节点要“先 `cordon` 再 `drain`”而不是直接 `drain`？遇到 `cannot delete Pods with local storage` 和 PDB 拦截分别应如何处理？
 
-> **CKA 考点标注**（对应域 1/5）：
-> - **必考命令**：`etcdctl snapshot save/status/restore`、`etcdctl snapshot save/status/restore`、`etcdctl snapshot save/status/restore`、`etcdctl snapshot save/status/restore`
-> - **必考流程**：etcd 备份恢复五步（CKA 实操题）、升级顺序、节点维护流程
-> - **必考概念**：Raft 奇数节点、--control-plane-endpoint、版本兼容窗口
-> - 排障关联（域 5）：升级失败（upgrade plan 看提示）、节点维护后业务异常（PDB/优雅终止排查）
+    ??? success "查看参考答案"
+        `cordon` 先“挡新”（打上 `SchedulingDisabled`，阻止新 Pod 调度进来且不影响存量业务），`drain` 再“排空”（通过 Eviction API 逐个优雅迁移存量 Pod）。分开执行能避免排空期间新 Pod 不断调度上来导致震荡，并给运维留出观察窗口（§14.2.1）。遇到 `cannot delete Pods with local storage`，须先确认该 Pod 的 `emptyDir` 数据属于临时可重建数据，再加 `--delete-emptydir-data`；遇到 PDB 拦截（`ALLOWED DISRUPTIONS = 0`），应优先排查原因（等新副本 `Ready` 或检查是否单副本误配了 `minAvailable: 1`），不要随意使用 `--disable-eviction` 绕开保护（§14.2.2–14.2.3）。
+
+2. 升级 Worker 节点时为什么要逐台（或小批次）而不是全部一起升？
+
+    ??? success "查看参考答案"
+        逐台升级保证任何时刻集群只损失 1 台节点的计算容量，业务无感迁移（§14.3.3）。每台按 `drain` → 升级 `kubeadm/kubelet/kubectl` → `kubeadm upgrade node` → 重启 `kubelet` → `uncordon` 执行，叠加多副本、PDB 驱逐保护与优雅终止三层保障；若全部同时升级，将瞬间丢失全部 Worker 容量，导致业务全量中断。
+
+3. 为什么 `kubeadm` 不能跨次要版本升级？从 `v1.36` 升到 `v1.38` 应该怎么规划？
+
+    ??? success "查看参考答案"
+        因为 Kubernetes 版本偏斜策略限制控制面与节点间、以及控制面组件之间的兼容性窗口，API 存储版本迁移和弃用字段处理只保证跨 1 个次要版本平滑过渡（§14.3.1）。从 `v1.36` 升到 `v1.38` 必须分两步走：`v1.36 → v1.37 → v1.38`，每次升级前备份 etcd、执行 `kubeadm upgrade plan` 并核对 Addons 与弃用 API 清单。
+
+4. etcd 快照恢复后，“丢失”的是什么？为什么说“etcd 快照保集群底座，Velero 保业务应用”？
+
+    ??? success "查看参考答案"
+        恢复意味着把集群状态回滚到快照时刻，**丢失的是快照之后的所有集群对象变更**（如新建/修改的 Pod、ConfigMap、Secret 等）（§14.4.3）。升级失败回滚时可以接受，因为“丢几分钟配置变更”远优于“集群控制面瘫痪”。etcd 只保存集群元数据，不保存 PV 里的业务数据，也无法单独无损回滚某一个命名空间；**Velero** 同时备份资源对象与 PV 数据，支持按命名空间精细恢复与跨集群迁移（§14.5.4）。
+
+5. 4 节点 etcd 比 3 节点更可靠吗？为什么？
+
+    ??? success "查看参考答案"
+        **不是**，4 节点与 3 节点容错能力完全相同，反而多花成本并增加 Raft 写延迟（§14.5.2）。etcd 的 Raft 共识要求写操作获得多数派确认（超过一半）：3 节点允许挂 1 台（剩 2/3 仍为多数派）；4 节点挂 2 台后仅剩 2/4，不再构成多数派，集群变为只读/不可用。`N` 节点可容忍 `(N-1)/2` 台故障（向下取整），因此生产只选 3 / 5 / 7 奇数节点。
+
+6. “没有验证过的备份 = 没有备份”——怎么才算真正“验证过”？
+
+    ??? success "查看参考答案"
+        必须形成“**生成 + 校验 + 演练**”闭环（§14.4.3）：① `snapshot save` 定时生成并异地加密存储（同时监控备份任务成功指标）；② `snapshot status` 校验快照完整性（Hash / Revision / Total Keys / Size）；③ 定期在隔离环境实际执行一次 `snapshot restore` 演练（对应实验 12 Lab 1 五步走查），确认 RTO / RPO 真实达标。
+
+7. Cluster Autoscaler 与 Karpenter 在扩缩容机制上最核心的区别是什么？分别适合什么场景？
+
+    ??? success "查看参考答案"
+        Cluster Autoscaler 绑定云厂商预定义的**节点组（ASG/MIG）**进行扩缩，多云兼容性最成熟，适合节点规格规整的通用托管集群；Karpenter 采用**无节点组（Group-less）**设计，直接根据 Pending Pod 需求实时挑选最优机型与 Spot 实例，扩容更快且内置碎片整合（Consolidation）降本能力，适合流量剧烈波动、重度使用 Spot 或异构 GPU 混部的集群（§14.7.1）。
+
+!!! tip "CKA 考点标注（域 1 架构与配置 25% · 域 5 排障 30%）"
+    - **必考命令**：`etcdctl snapshot save / status / restore`、`kubeadm upgrade plan / apply / node`、`kubectl cordon / drain / uncordon`、`kubectl get pdb -A`
+    - **必考流程**：etcd 备份恢复五步（CKA 极高频实操题）、`kubeadm` 控制面与 Worker 升级顺序（**记住只有首控制面用 `apply`，其余一律用 `node`**）、节点维护窗口四步曲
+    - **必考概念**：版本偏斜策略（`±1` 次版本升级禁止跳级）、堆叠 vs 外部 etcd、Raft 奇数节点与 `--control-plane-endpoint`
+    - **排障关联（域 5）**：`drain` 卡在 `local storage` / PDB / 裸 Pod、`kubelet` 升级后未重启导致节点版本不更新或 `NotReady`、升级后 Addons（CNI / CoreDNS）不兼容

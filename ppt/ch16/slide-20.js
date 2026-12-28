@@ -1,34 +1,30 @@
-// slide-20.js — 思考题
-const { C, sectionTitle, calloutBar } = require("./common");
+// slide-20.js — 本章小结
+const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 20, title: "思考题" },
+  slideConfig: { type: "summary", index: 20, title: "本章小结" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "思考题", C.bgLight);
-    const qs = [
-      "一个“503 Service Unavailable”，你的排查顺序是什么？（从分层框架出发写完整步骤）",
-      "kubectl logs 和 kubectl logs --previous 的区别？什么场景必须用 --previous？",
-      "CrashLoop 退出码 137 和 143 分别意味着什么？怎么进一步确认？",
-      "“报错即答案”——举三个报错例子，说明它们各自直说了什么问题？",
-      "滚动更新要“零中断”，除了 maxUnavailable: 0 还需要什么配置？（提示：readiness）",
-      "为什么说“PDB 只管自愿中断”？节点宕机时谁在保护业务？",
-      "主动演练的最小实践是什么？在实验环境怎么验证“自愈”？",
+    sectionTitle(s, "本章小结", C.bgLight, "CKA 30% 核心");
+    const items = [
+      "五层决策树：Node → Pod → Container → Network → Storage，另加控制面失联兜底（crictl + manifests）",
+      "证据链与三条铁律：现象 → Events → Logs → 指标 → 根因；报错即答案、先恢复再排查、一次只改一个",
+      "五大经典故障：Pending / ImagePullBackOff / CrashLoopBackOff（退出码全解）/ Service 不通 / Node NotReady",
+      "排障利器：kubectl debug 三路径（临时容器 / 副本 / 节点调试），无需动辄 SSH 进宿主机",
+      "可靠性三件套：滚动更新 0/1 + readinessProbe、优雅终止 preStop 消除 502 竞态、PDB 计算（只管自愿中断）",
+      "SRE 制度化：SLO / Error Budget 月度预算、Burn Rate 多窗口告警与 72 小时无指责复盘",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.2 + i * 0.56;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.04, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.04, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.5,
-        fontSize: 12, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+    items.forEach((g, i) => {
+      const y = 1.22 + i * 0.62;
+      numBadge(s, 0.65, y + 0.05, i + 1);
+      s.addText(g, {
+        x: 1.28, y, w: 8.1, h: 0.56,
+        fontSize: 12.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
       });
     });
-    calloutBar(s, "CKA 考点标注（域 5，30%，权重最高）：describe Events 段、退出码解读、NotReady（kubelet）、Service/DNS（Endpoints）、PVC、Forbidden、exceeded quota、PDB、滚动更新、优雅终止。", 5.12);
+    s.addText("衔接：综合实战将串联全书机制，运用五层排障决策树与可观测性信号完成全链路故障定位。", {
+      x: 0.6, y: 4.98, w: 8.8, h: 0.3,
+      fontSize: 11, fontFace: FONT.SANS, italic: true, color: C.textMid, margin: 0
+    });
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

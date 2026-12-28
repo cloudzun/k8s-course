@@ -1,38 +1,33 @@
-// slide-40.js — 2.8.1 kubectl 命令体系
-const { C, sectionTitle, codeBlock } = require("./common");
+// slide-40.js — 2.8.1 kubectl 命令体系 + v1.38 新特性
+const { C, FONT, sectionTitle, calloutBar } = require("./common");
 module.exports = {
   slideConfig: { type: "table", index: 40, title: "kubectl 命令体系" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "kubectl 命令体系");
+    sectionTitle(s, "kubectl 命令体系与 v1.38 演进", C.bgWhite, "K8s v1.38");
     s.addText("统一格式：kubectl <动词> <资源类型> [名称] [选项]", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
-      fontSize: 14, fontFace: "Consolas", bold: true, color: C.primary, margin: 0
+      x: 0.6, y: 1.05, w: 8.8, h: 0.32,
+      fontSize: 13.5, fontFace: FONT.MONO, bold: true, color: C.primary, margin: 0
     });
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Consolas", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.5 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 11, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 11, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.MONO, fontSize: 11, color: C.primary, bold: true, valign: "middle" });
     const rows = [
-      [{ text: "动词", options: hdr }, { text: "作用", options: hdr }],
-      [{ text: "get", options: mkF(0) }, { text: "查看资源列表（-o wide 更多列、-o yaml 完整对象）", options: celA }],
-      [{ text: "describe", options: mkF(1) }, { text: "查看详细状态 + 事件（排障首选）", options: celB }],
-      [{ text: "apply", options: mkF(0) }, { text: "声明式创建/更新（幂等）——生产标准", options: celA }],
-      [{ text: "run / create / delete", options: mkF(1) }, { text: "命令式快速操作 / 命令式对象创建 / 删除", options: celB }],
-      [{ text: "explain", options: mkF(0) }, { text: "查看字段结构（写 yaml 的字典）", options: celA }],
-      [{ text: "logs / exec / scale", options: mkF(1) }, { text: "日志 / 进入容器（v1.36 需 -- 分隔）/ 扩缩容", options: celB }],
-      [{ text: "config", options: mkF(0) }, { text: "管理 kubeconfig / 上下文", options: celA }],
+      [{ text: "高频动词", options: hdr }, { text: "核心作用与生产用法", options: hdr }],
+      [{ text: "get", options: mkF(0) }, { text: "查看资源列表（-o wide 节点/IP，-o yaml 看 spec/status）", options: celA }],
+      [{ text: "describe", options: mkF(1) }, { text: "查看对象详细配置与底部 Events 事件（排障第一命令）", options: celB }],
+      [{ text: "apply", options: mkF(0) }, { text: "声明式创建/增量更新（幂等）——生产发布标准", options: celA }],
+      [{ text: "create / run / expose", options: mkF(1) }, { text: "命令式创建，常配 --dry-run=client -o yaml 生成模板", options: celB }],
+      [{ text: "explain / logs / exec", options: mkF(0) }, { text: "离线查字段文档 / 看日志 / 进容器（须用 -- 分隔命令）", options: celA }],
+      [{ text: "scale / config", options: mkF(1) }, { text: "手动扩缩容 / 管理 kubeconfig 多集群上下文", options: celB }],
     ];
     s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.6, w: 8.8, colW: [2.6, 6.2],
+      fontFace: FONT.SANS,
+      x: 0.6, y: 1.44, w: 8.8, colW: [2.5, 6.3],
       border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.46,
+      rowH: 0.42,
     });
-    s.addText("常用选项：-n <ns> 指定命名空间 · -A 所有命名空间 · -l 标签筛选 · -f 从文件 · -w 持续监听", {
-      x: 0.6, y: 5.05, w: 8.8, h: 0.35,
-      fontSize: 12, fontFace: "Consolas", color: C.textMid, margin: 0
-    });
+    calloutBar(s, "K8s v1.38 新特性（GA）：新增 ~/.kube/kuberc 个人偏好配置，且 exec/logs/port-forward 流式操作全面转正 WebSockets。", 4.86);
   }
 };

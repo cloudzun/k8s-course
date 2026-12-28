@@ -1,51 +1,49 @@
-// slide-04.js — 19.1 考试形式与环境
-const { C, sectionTitle, calloutBar } = require("./common");
+// slide-04.js — 新版 CKA 考试形式与 PSI 浏览器白名单
+const { C, FONT, sectionTitle, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 4, title: "考试形式与环境" },
+  slideConfig: { type: "table", index: 4, title: "考试形式与 PSI 白名单" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "考试概览");
-    s.addText("考试形式", {
-      x: 0.6, y: 1.1, w: 8.8, h: 0.32,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
+    sectionTitle(s, "新版 CKA 考试参数与 PSI 浏览器白名单", C.bgWhite, "2026/2027");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.5 };
+    const cA = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.6, color: C.textDark, valign: "middle" };
+    const cB = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.6, color: C.textDark, valign: "middle" };
+    const mF = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.8, color: C.primary, bold: true, valign: "middle", align: "center" });
     const rows = [
-      [{ text: "项目", options: hdr }, { text: "说明", options: hdr }],
-      [{ text: "形式", options: mkF(0) }, { text: "在线实操：真实集群终端，不是选择题", options: celA }],
-      [{ text: "时长", options: mkF(1) }, { text: "2 小时 · 约 15-20 道题 · 每题一个集群场景", options: celB }],
-      [{ text: "环境", options: mkF(0) }, { text: "浏览器内终端 + 多个预置集群（不同 context）", options: celA }],
-      [{ text: "网络", options: mkF(1) }, { text: "无外网：镜像/文档都取不到——靠记忆和命令补全", options: celB }],
-      [{ text: "评分", options: mkF(0) }, { text: "按操作结果（对象是否正确创建/配置）——部分得分", options: celA }],
+      [{ text: "项目", options: hdr }, { text: "2026/2027 官方规则与要点", options: hdr }],
+      [{ text: "时长 / 题量", options: mF(0) }, { text: "120 分钟 · 15–20 道真实集群实操题 · 按期望结果给部分分（Partial Credit）", options: cA }],
+      [{ text: "及格 / 有效期", options: mF(1) }, { text: "66% 通过 · 证书有效期 2 年（报名含 1 次免费补考 + 2 次 Killer.sh 模拟）", options: cB }],
+      [{ text: "K8s 版本", options: mF(2) }, { text: "当前 v1.37（v1.38 已于 2026-12-16 发布，通常 4–8 周内切换，考前核对 FAQ）", options: cA }],
+      [{ text: "交付平台", options: mF(3) }, { text: "PSI Secure Browser（内嵌 Ubuntu 远程桌面：终端 + Firefox 白名单浏览器）", options: cB }],
     ];
     s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.48, w: 8.8, colW: [1.3, 7.5],
+      fontFace: FONT.SANS,
+      x: 0.58, y: 1.12, w: 8.84, colW: [1.65, 7.19],
       border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.4,
+      rowH: [0.38, 0.42, 0.42, 0.42, 0.42],
     });
-    s.addText("环境要点与评分思路", {
-      x: 0.6, y: 4.02, w: 8.8, h: 0.3,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    const pts = [
-      "多集群：每题开头 kubectl config use-context <目标> 切换——答错集群 = 白做",
-      "kubectl 补全默认可用 + vi/nano 编辑器；无外网不能用在线文档",
-      "按“期望对象是否达标”给分——partial credit 存在，做一半有一半分",
-      "时间策略：每题平均 7 分钟，卡住 5 分钟就跳过，回头再补",
-    ];
-    pts.forEach((p, i) => {
-      const y = 4.36 + i * 0.26;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.03, w: 0.16, h: 0.16, fill: { color: C.accent } });
-      s.addText(p, {
-        x: 0.95, y, w: 8.4, h: 0.24,
-        fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-      });
-    });
-    calloutBar(s, "无外网环境：kubectl explain 是唯一字典——所有命令与字段结构靠记忆 + 命令补全。", 5.1);
+
+    card(s, 0.58, 3.34, 4.3, 1.26, C.accent);
+    s.addText("PSI 浏览器官方白名单（可查文档！）", { x: 0.84, y: 3.43, w: 3.85, h: 0.28, fontSize: 11.4, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0 });
+    s.addText(
+      "• https://kubernetes.io/docs（含站内搜索）\n" +
+      "• https://kubernetes.io/blog\n" +
+      "• https://helm.sh/docs\n" +
+      "• https://gateway-api.sigs.k8s.io",
+      { x: 0.84, y: 3.74, w: 3.85, h: 0.8, fontSize: 9.9, fontFace: FONT.MONO, color: C.textDark, lineSpacingMultiple: 1.24, margin: 0 }
+    );
+
+    card(s, 5.12, 3.34, 4.3, 1.26, C.danger);
+    s.addText("远程桌面与纪律红线", { x: 5.38, y: 3.43, w: 3.85, h: 0.28, fontSize: 11.4, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0 });
+    s.addText(
+      "• 严禁打开外链搜索结果、GitHub 或个人笔记\n" +
+      "• 禁止嵌套 SSH：从节点返回 base 必敲 exit\n" +
+      "• 每题第一动作：use-context + get nodes 验证\n" +
+      "• 拷贝粘贴注意 Linux 终端快捷键 Ctrl+Shift+C/V",
+      { x: 5.38, y: 3.74, w: 3.85, h: 0.8, fontSize: 10.1, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.24, margin: 0 }
+    );
+
+    calloutBar(s, "提效认知：新版不是“无外网纯盲考”——复杂 YAML 直接在 kubernetes.io/docs 或 gateway-api 搜骨架复制修改！", 4.76);
+    slideFooter(s, "第 19 章 新版 CKA 考试指南");
   }
 };

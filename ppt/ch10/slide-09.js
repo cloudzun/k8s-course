@@ -1,50 +1,41 @@
-// slide-09.js — 10.3.2 访问模式与回收策略
-const { C, sectionTitle, card } = require("./common");
+// slide-09.js — 访问模式与回收策略（补齐 ReadWriteOncePod）
+const { C, FONT, sectionTitle, calloutBar } = require("./common");
 module.exports = {
   slideConfig: { type: "table", index: 9, title: "访问模式与回收策略" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "访问模式 · 回收策略");
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Consolas", fontSize: 10.5, color: C.primary, bold: true, valign: "middle" });
-    s.addText("访问模式（Access Modes）：一块 PV 能被几个节点/几个 Pod 同时用", {
-      x: 0.6, y: 1.12, w: 4.2, h: 0.3,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
+    sectionTitle(s, "访问模式 · 回收策略", C.bgWhite, "CKA 必考");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.MONO, fontSize: 9.8, color: C.primary, bold: true, valign: "middle" });
+    s.addText("四大访问模式（Access Modes）：底层存储的能力约束", {
+      x: 0.55, y: 1.08, w: 4.55, h: 0.3,
+      fontSize: 11, fontFace: FONT.SANS, bold: true, color: C.textDark, margin: 0
     });
-    s.addText("回收策略（Reclaim Policy）：PVC 删除后，PV 怎么处理", {
-      x: 5.2, y: 1.12, w: 4.2, h: 0.3,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
-    });
-    s.addTable([
-      [{ text: "访问模式", options: hdr }, { text: "含义", options: hdr }],
-      [{ text: "ReadWriteOnce（RWO）", options: mkF(0) }, { text: "单节点读写（数据库标配）", options: celA }],
-      [{ text: "ReadOnlyMany（ROX）", options: mkF(1) }, { text: "多节点只读", options: celB }],
-      [{ text: "ReadWriteMany（RWX）", options: mkF(0) }, { text: "多节点读写（共享存储如 NFS 才支持）", options: celA }],
-    ], {
-      fontFace: "Microsoft YaHei", x: 0.6, y: 1.5, w: 4.2, colW: [1.9, 2.3],
-      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.52
+    s.addText("三大回收策略（Reclaim Policy）：PVC 删除后的处理", {
+      x: 5.3, y: 1.08, w: 4.15, h: 0.3,
+      fontSize: 11, fontFace: FONT.SANS, bold: true, color: C.textDark, margin: 0
     });
     s.addTable([
-      [{ text: "策略", options: hdr }, { text: "行为", options: hdr }],
-      [{ text: "Retain", options: mkF(0) }, { text: "保留数据（PV 变 Released，管理员手动处理——数据安全）", options: celA }],
-      [{ text: "Delete", options: mkF(1) }, { text: "自动删除底层存储（云盘等可自动删）", options: celB }],
-      [{ text: "Recycle（已废弃）", options: mkF(0) }, { text: "清理后复用", options: celA }],
+      [{ text: "访问模式", options: hdr }, { text: "语义与典型存储", options: hdr }],
+      [{ text: "ReadWriteOnce\n(RWO)", options: mkF(0) }, { text: "单节点读写（同节点多 Pod 可挂）；云盘 / local-path", options: celA }],
+      [{ text: "ReadOnlyMany\n(ROX)", options: mkF(1) }, { text: "多节点只读；NFS / CephFS / 只读快照", options: celB }],
+      [{ text: "ReadWriteMany\n(RWX)", options: mkF(0) }, { text: "多节点读写；NFS / CephFS / 云文件存储", options: celA }],
+      [{ text: "ReadWriteOncePod\n(RWOP · GA)", options: mkF(1) }, { text: "全集群严格单 Pod 读写（CSI 专属，数据库防争写）", options: celB }],
     ], {
-      fontFace: "Microsoft YaHei", x: 5.2, y: 1.5, w: 4.2, colW: [1.6, 2.6],
-      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.52
+      fontFace: FONT.SANS, x: 0.55, y: 1.44, w: 4.55, colW: [1.65, 2.9],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.62
     });
-    card(s, 0.6, 3.85, 8.8, 0.95, C.accent);
-    s.addText("核心认知：访问模式是“底层存储能力”的约束——hostPath 只能 RWO；NFS 支持 RWX。应用声明 PVC 时选的模式必须 PV 支持。", {
-      x: 0.9, y: 3.95, w: 8.2, h: 0.75,
-      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.textDark,
-      lineSpacingMultiple: 1.2, margin: 0
+    s.addTable([
+      [{ text: "策略", options: hdr }, { text: "行为与适用场景", options: hdr }],
+      [{ text: "Retain\n（保留）", options: mkF(0) }, { text: "PV 变为 Released，底层盘与数据保留；管理员手动清理后复用（生产库首选）", options: celA }],
+      [{ text: "Delete\n（删除）", options: mkF(1) }, { text: "自动删除 PV 并销毁底层盘或目录（动态供应常见，误删即丢数据）", options: celB }],
+      [{ text: "Recycle\n（已废弃）", options: mkF(0) }, { text: "旧版 rm -rf 清理后复用，已淘汰禁用，应使用动态供应", options: celA }],
+    ], {
+      fontFace: FONT.SANS, x: 5.3, y: 1.44, w: 4.15, colW: [1.15, 3.0],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.78
     });
-    s.addText("（实验 08 Lab 3：静态绑定验证访问模式与容量匹配）", {
-      x: 0.6, y: 5.0, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    calloutBar(s, "核心认知：访问模式是底层协议/硬件约束——hostPath 仅 RWO；共享多副本必须选 RWX；数据库强独占优先 RWOP + Retain。", 4.78);
   }
 };

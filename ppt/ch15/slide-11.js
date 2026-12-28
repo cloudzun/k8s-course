@@ -1,26 +1,34 @@
-// slide-11.js — 15.3.1 kubectl logs 的边界 + 15.3.2 stdout 是标准
-const { C, sectionTitle, codeBlock, warnBar, calloutBar } = require("./common");
+// slide-11.js — kubectl logs 与 stdout 标准
+const { C, FONT, sectionTitle, codeBlock, warnBar, calloutBar, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "code", index: 11, title: "kubectl logs 与 stdout 标准" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "kubectl logs 的边界 · stdout 是标准", C.bgLight);
-    codeBlock(s, 0.6, 1.42, 8.8, 0.85,
-      "kubectl logs <pod>               # 当前容器日志\nkubectl logs <pod> -c <容器>      # 多容器指定容器\nkubectl logs <pod> --previous    # 崩溃前的日志（排障核心）", 12);
-    warnBar(s, "注意：容器重启后 kubectl logs 只能看到“当前容器”的日志——看上一个（崩溃的）实例要用 --previous；容器删除 = 日志消失（kubectl 层面）", 2.45);
-    s.addText("日志架构：stdout 是标准", {
-      x: 0.6, y: 3.1, w: 8.8, h: 0.35,
-      fontSize: 15, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    sectionTitle(s, "kubectl logs 的边界与 stdout 唯一标准", C.bgLight, "CKA 必考");
+    codeBlock(s, 0.55, 1.15, 8.9, 1.25,
+      "kubectl logs <pod> --tail=100 -f          # 实时跟踪当前容器最近 100 行日志\n" +
+      "kubectl logs <pod> -c <container>         # 多容器 Pod 指定目标容器\n" +
+      "kubectl logs <pod> --previous             # 崩溃前上一实例的日志（CrashLoop 核心！）\n" +
+      "kubectl logs -l app=order-api --prefix    # 按标签聚合查看多副本日志",
+      10
+    );
+    warnBar(s, "注意：容器重建后直接 kubectl logs 看不到崩溃现场！必须加 --previous；Pod 被删除后本地日志即消失。", 2.58);
+
+    s.addText("为什么 Kubernetes 强制推荐 stdout / stderr？", {
+      x: 0.55, y: 3.24, w: 8.9, h: 0.34,
+      fontSize: 14, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    s.addText("▸ 容器把日志写到 stdout/stderr → 容器运行时（containerd）捕获并轮转 → 每节点落盘 /var/log/containers/（kubelet 供 kubectl logs 读取）", {
-      x: 0.6, y: 3.55, w: 8.8, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    s.addText("▸ 应用不需要写文件——写文件（普通文件卷）反而麻烦：轮转、清理、收集都要自己管", {
-      x: 0.6, y: 4.0, w: 8.8, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    calloutBar(s, "打日志 = 打 stdout——K8s 应用的日志铁律：镜像里配好日志输出到 stdout，后面的收集才顺。", 4.75);
+    s.addText(
+      "• 标准链路：容器输出至 stdout/stderr → containerd 自动捕获与日志轮转 → 落盘宿主机 /var/log/containers/\n" +
+      "• 运维减负：无需在镜像里自写 logrotate，kubelet 与集中采集 Agent 均可直接按统一路径读取\n" +
+      "• 结构化加分：生产应用优先输出 JSON 日志（含 timestamp / level / trace_id），方便检索与联动追踪",
+      {
+        x: 0.55, y: 3.62, w: 8.9, h: 0.96,
+        fontSize: 11.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.32, margin: 0
+      }
+    );
+
+    calloutBar(s, "容器日志铁律：打日志 = 打 stdout/stderr（JSON 结构化 + 严禁打印密码/Token 等 Secret）。", 4.74);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

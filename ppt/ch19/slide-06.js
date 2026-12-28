@@ -1,36 +1,52 @@
-// slide-06.js — 19.2 域 1 集群架构、安装与配置（25%）
-const { C, sectionTitle } = require("./common");
+// slide-06.js — Gateway API 高频考点页（3–5 题速记骨架与 Status.Conditions 排障）
+const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, card, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 6, title: "域 1 集群架构安装配置" },
+  slideConfig: { type: "diagram", index: 6, title: "Gateway API 高频考点" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "域 1 集群架构、安装与配置（25%）", C.bgLight);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 11.5 };
-    const celA = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.primary, bold: true, valign: "middle" });
-    const mkL = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: "Consolas", fontSize: 10, color: C.accent, valign: "middle" });
-    const rows = [
-      [{ text: "考点", options: hdr }, { text: "关键命令 / 机制", options: hdr }, { text: "教材 / 实验", options: hdr }],
-      [{ text: "组件职责与通信", options: mkF(0) }, { text: "apiserver 唯一入口、etcd 状态存储、kubelet 心跳", options: celA }, { text: "第2/3章", options: mkL(0) }],
-      [{ text: "kubeadm 流程", options: mkF(1) }, { text: "kubeadm init/join、token 续发", options: celB }, { text: "第3章/实验01", options: mkL(1) }],
-      [{ text: "etcd 备份恢复 ★必考", options: mkF(0) }, { text: "etcdctl snapshot save/status/restore", options: celA }, { text: "第14章/实验12", options: mkL(0) }],
-      [{ text: "证书", options: mkF(1) }, { text: "kubeadm certs check-expiration/renew", options: celB }, { text: "第13章/实验09", options: mkL(1) }],
-      [{ text: "升级", options: mkF(0) }, { text: "kubeadm upgrade plan/apply、worker 逐台", options: celA }, { text: "第14章/实验12", options: mkL(0) }],
-      [{ text: "节点管理", options: mkF(1) }, { text: "cordon/drain/uncordon、PDB", options: celB }, { text: "第6/14章", options: mkL(1) }],
-      [{ text: "RBAC", options: mkF(0) }, { text: "create role/clusterrole/rolebinding/clusterrolebinding", options: celA }, { text: "第11章/实验09", options: mkL(0) }],
-      [{ text: "静态加密", options: mkF(1) }, { text: "EncryptionConfiguration（aescbc/identity）", options: celB }, { text: "第13章/实验09", options: mkL(1) }],
-    ];
-    s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.45, w: 8.8, colW: [2.3, 4.7, 1.8],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.4,
+    sectionTitle(s, "Gateway API 高频考点（3–5 题必拿分）", C.bgLight, "新版核心");
+
+    // 顶部角色流转图
+    archBox(s, 0.55, 1.12, 2.0, 0.92, "GatewayClass", "集群级 · 选控制器\n如 Envoy Gateway", "slate");
+    arrowRight(s, 2.6, 1.48, 0.3, "", C.primary);
+    archBox(s, 2.95, 1.12, 2.0, 0.92, "Gateway", "监听 80/443 · TLS\nallowedRoutes 边界", "blue");
+    arrowRight(s, 5.0, 1.48, 0.3, "", C.accent);
+    archBox(s, 5.35, 1.12, 2.0, 0.92, "HTTPRoute", "Host/Path/Header\nweights 金丝雀分流", "green");
+    arrowRight(s, 7.4, 1.48, 0.3, "", C.accentWarm);
+    archBox(s, 7.75, 1.12, 1.7, 0.92, "ReferenceGrant", "跨 ns 授权必配\n否则报 RefNotPermitted", "amber");
+
+    // 左侧：速写 YAML 骨架
+    codeBlock(s, 0.55, 2.22, 4.95, 2.42,
+      "apiVersion: gateway.networking.k8s.io/v1\n" +
+      "kind: HTTPRoute\n" +
+      "metadata: { name: web-route, namespace: app }\n" +
+      "spec:\n" +
+      "  parentRefs: [{ name: web-gw, namespace: gw-ns }]\n" +
+      "  hostnames: [\"web.example.com\"]\n" +
+      "  rules:\n" +
+      "    - matches: [{ path: { type: PathPrefix, value: / } }]\n" +
+      "      backendRefs:\n" +
+      "        - { name: web-svc, port: 80, weight: 90 }\n" +
+      "        - { name: web-v2,  port: 80, weight: 10 }",
+      9.4);
+
+    // 右侧：Status.Conditions 排障速查
+    card(s, 5.7, 2.22, 3.75, 2.42, C.danger);
+    s.addText("Status.Conditions 排障速查", {
+      x: 5.95, y: 2.31, w: 3.3, h: 0.28,
+      fontSize: 11.6, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0,
     });
-    s.addText("域 1 实操主战场：实验 01（装集群）/ 09（证书与 RBAC）/ 12（etcd 备份恢复）——etcd 备份恢复为必考实操。", {
-      x: 0.6, y: 5.2, w: 8.8, h: 0.32,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    s.addText(
+      "必查命令：\nkubectl describe gateway/httproute <name>\n\n" +
+      "① Accepted=False\n" +
+      "   → 查 parentRefs 名字/ns、监听器端口、\n     Gateway allowedRoutes 命名空间限制\n\n" +
+      "② ResolvedRefs=False\n" +
+      "   → 查 backendRefs Service 名/端口、\n     跨 ns TLS Secret 或 Service 是否缺\n     ReferenceGrant\n\n" +
+      "③ 存量迁移：ingress-nginx 2026-03 EOL",
+      { x: 5.95, y: 2.6, w: 3.32, h: 1.96, fontSize: 9.2, fontFace: FONT.SANS, color: C.textDark, lineSpacingMultiple: 1.18, margin: 0 }
+    );
+
+    warnBar(s, "白名单提示：考场可直接打开 gateway-api.sigs.k8s.io 复制标准 HTTPRoute 与 ReferenceGrant 模板！", 4.76);
+    slideFooter(s, "第 19 章 新版 CKA 考试指南");
   }
 };

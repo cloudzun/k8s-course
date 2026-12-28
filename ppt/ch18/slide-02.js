@@ -1,31 +1,28 @@
 // slide-02.js — 学习目标
-const { C, sectionTitle, numBadge } = require("./common");
+const { C, FONT, sectionTitle, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "学习目标", C.bgLight);
+    sectionTitle(s, "学习目标", C.bgLight, "全书总装");
     const goals = [
-      "从需求出发设计一个 Web 应用的集群架构（数据/应用分离原则）",
-      "用全书机制逐层落地：Secret/PVC → Deployment/探针 → Service/Ingress → HPA → PDB",
-      "说出“为什么前端无状态、数据库有状态”的架构决策依据",
-      "执行三层验证（全链路/持久化/扩展）并解释每个验证证明什么",
-      "说出多副本共享存储的限制与应对（local-path 的边界认知）",
-      "按规范顺序清理整套应用（先入口后数据）",
+      "从业务需求拆解出符合生产原则的“数据与应用分离”集群架构",
+      "用全书机制逐层总装：Secret/PVC/StatefulSet → Deployment/探针 → Service/Gateway API → HPA/PDB/NetworkPolicy",
+      "理解多副本前端共享存储的边界（local-path RWO vs NFS/云盘 RWX）",
+      "执行三层验证（全链路 / 持久化 / 弹性扩展）与 12 项上线前 Checklist",
+      "按“先入口、再应用、后数据”的规范顺序安全清理整套应用",
+      "走查 CRD 与 Operator 调和循环（Informer → WorkQueue → Reconcile）",
     ];
     goals.forEach((g, i) => {
-      const y = 1.25 + i * 0.62;
-      numBadge(s, 0.7, y + 0.03, i + 1);
+      const y = 1.15 + i * 0.56;
+      numBadge(s, 0.7, y + 0.04, i + 1, i === 5 ? C.accent : C.primary);
       s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.45,
-        fontSize: 13, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+        x: 1.32, y, w: 8.05, h: 0.48,
+        fontSize: 12.2, fontFace: FONT.SANS,
+        color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.18
       });
     });
-    s.addText("本章 = 全书机制的“总装”：用一个真实应用（WordPress 站点）把第 4-16 章核心机制串成完整链路——配套实验 11“综合演练：WordPress 应用发布”（5 个 Lab）。", {
-      x: 0.7, y: 5.0, w: 8.6, h: 0.4,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    calloutBar(s, "本章将第 4–17 章核心机制串成完整生产链路——配套实验 11“综合演练：WordPress 应用发布”（共 6 个 Lab）。", 4.76);
+    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
   }
 };

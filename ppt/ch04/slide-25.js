@@ -1,32 +1,43 @@
-// slide-25.js — 本章小结
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-23.js — 4.5.4 Downward API
+const { C, sectionTitle, card, codeBlock } = require("./common");
 module.exports = {
-  slideConfig: { type: "summary", index: 25, title: "本章小结" },
+  slideConfig: { type: "concept", index: 25, title: "Downward API" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "本章小结", C.bgLight);
-    const items = [
-      "Pod = 最小调度单元：共享网络 / 存储 / 生命周期；sidecar / 适配器 / 大使三种协作模式",
-      "容器配置：拉取策略默认由 tag 决定；command / args 覆盖 ENTRYPOINT / CMD；文件型配置走 ConfigMap",
-      "Init 容器：顺序执行、失败从头重跑、共享卷预置数据——“做完就撤”",
-      "探针三兄弟：readiness 摘流量 / liveness 重启 / startup 慢启动保护；探测方式按协议选",
-      "优雅终止：摘流量 → preStop → SIGTERM → 宽限期 → SIGKILL——发布不丢请求",
-      "资源模型：requests 管调度、limits 管运行；CPU 可压缩（节流）、内存不可压缩（OOM 137）",
-      "QoS 三档决定被杀顺序；内存 limits 是生产底线；Downward API 注入自身元数据",
-      "生命周期走查环环相扣；实验 02 十个 Lab 对应本章全部机制",
-    ];
-    items.forEach((t, i) => {
-      const y = 1.25 + i * 0.5;
-      numBadge(s, 0.7, y + 0.02, i + 1);
-      s.addText(t, {
-        x: 1.35, y, w: 8.1, h: 0.48,
-        fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-      });
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "Downward API：Pod 怎么“认识自己”");
+    card(s, 0.6, 1.3, 5.2, 3.6, C.primary);
+    s.addText("解决什么问题", {
+      x: 0.86, y: 1.42, w: 4.7, h: 0.35,
+      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
     });
-    s.addText("衔接：第 5 章讲“管 Pod 的人”——Deployment 等控制器基于本章的 Pod 机制实现滚动更新、扩缩容与自愈", {
-      x: 0.6, y: 5.32, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.accent, bold: true, margin: 0
+    s.addText("容器内部怎么知道自己的 Pod 名、命名空间、IP、所在节点？——Downward API 把 Pod 自身的元数据注入容器（环境变量或文件两种方式）", {
+      x: 0.86, y: 1.85, w: 4.7, h: 0.9,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "top", margin: 0
+    });
+    s.addText("两种注入方式", {
+      x: 0.86, y: 2.85, w: 4.7, h: 0.35,
+      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    });
+    s.addText("环境变量：Pod 名、命名空间、节点名、Pod IP（label / annotation 不能进 env）\n文件方式（volume）：label / annotation 等全部字段，挂载成文件、支持热更新", {
+      x: 0.86, y: 3.25, w: 4.7, h: 1.2,
+      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, lineSpacingMultiple: 1.3, valign: "top", margin: 0
+    });
+    const code = [
+      "env:",
+      "- name: MY_POD_NAME",
+      "  valueFrom:",
+      "    fieldRef:",
+      "      fieldPath: metadata.name",
+    ].join("\n");
+    codeBlock(s, 6.0, 1.5, 3.4, 1.7, code, 10.5);
+    s.addText("注入的是“自身信息”，不是外部配置——外部配置用 ConfigMap（第 8 章）", {
+      x: 6.0, y: 3.35, w: 3.4, h: 0.7,
+      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, valign: "top", margin: 0
+    });
+    s.addText("典型用途：应用上报日志时带“我是哪个 Pod”、监控系统标记来源、按 Pod 标签决定行为", {
+      x: 0.6, y: 5.05, w: 8.8, h: 0.35,
+      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
   }
 };

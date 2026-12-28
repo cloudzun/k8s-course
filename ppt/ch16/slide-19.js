@@ -1,33 +1,31 @@
-// slide-19.js — 本章小结
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-19.js — 实验演练指引（实验 10）
+const { C, SHAPE, FONT, sectionTitle, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "summary", index: 19, title: "本章小结" },
+  slideConfig: { type: "labs", index: 19, title: "实验演练指引" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "本章小结");
-    const items = [
-      "分层框架：节点 → Pod → 容器 → 网络 → 存储，从外到内、每层专属命令",
-      "证据链：现象 → 事件（describe/get events）→ 日志（logs --previous）→ 指标（top）→ 根因",
-      "三条纪律：报错即答案、先恢复再排查、一次只改一个",
-      "故障图谱：12 类典型故障的现象 → 第一步 → 根因 → 修复（速查表）",
-      "可靠性三件套：滚动更新 0/1（发布不中断，前提是 readiness）+ 优雅终止（下线不丢请求，preStop + grace）+ PDB（驱逐有保护）",
-      "主动演练：杀 Pod/杀节点验证自愈——“宣称的能力”要演练过才算数",
+    sectionTitle(s, "实验演练指引：实验 10“故障排查与可靠性”", C.bgWhite, "动手实战");
+    const labs = [
+      { t: "Lab 1 排查三板斧", d: "describe / logs --previous / get events 标准取证动作" },
+      { t: "Lab 2 镜像与退出码排查", d: "ImagePullBackOff + CrashLoopBackOff 退出码 127 / 137 定位" },
+      { t: "Lab 3 节点 NotReady 排查", d: "kubelet 服务状态与 journalctl 日志定位修复" },
+      { t: "Lab 4 Service / DNS 排查", d: "selector 标签错 → EndpointSlice 为空 → 503 修复闭环" },
+      { t: "Lab 5 可靠性工程演练", d: "滚动更新 0/1 调优 + preStop 优雅下线 + PDB 实测验证" },
     ];
-    items.forEach((g, i) => {
-      const y = 1.25 + i * 0.62;
-      numBadge(s, 0.7, y + 0.03, i + 1);
-      s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.58,
-        fontSize: 12.5, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+    labs.forEach((L, i) => {
+      const y = 1.24 + i * 0.66;
+      s.addShape(SHAPE.ROUND_RECT, { x: 0.55, y, w: 8.9, h: 0.56, rectRadius: 0.06, fill: { color: C.bgLight }, line: { color: C.borderLight, width: 0.8 } });
+      numBadge(s, 0.72, y + 0.07, i + 1, C.primary);
+      s.addText(L.t, {
+        x: 1.32, y: y + 0.04, w: 3.1, h: 0.48,
+        fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.primaryDark, valign: "middle", margin: 0
+      });
+      s.addText(L.d, {
+        x: 4.3, y: y + 0.04, w: 4.95, h: 0.48,
+        fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, valign: "middle", margin: 0
       });
     });
-    s.addShape("rect", { x: 0.6, y: 5.05, w: 8.8, h: 0.45, fill: { color: C.bgBlue } });
-    s.addText("衔接：第 18 章综合实战——用 WordPress 把全书机制串成真实应用，排障方法论将用于全链路故障定位", {
-      x: 0.85, y: 5.05, w: 8.3, h: 0.45,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      valign: "middle", margin: 0
-    });
+    calloutBar(s, "Lab 1–4 练“出事怎么查”，Lab 5 练“怎么不出事”——合起来就是 CKA 域 5（30%）的完整硬实力。", 4.74);
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

@@ -30,9 +30,9 @@ module.exports = {
       color: C.textMid, margin: 0
     });
     // 拓扑域
-    card(s, 0.6, 3.25, 8.8, 2.35, C.primary);
+    card(s, 0.6, 3.22, 8.8, 2.16, C.primary);
     s.addText("topologyKey：用什么维度衡量“同一处”——按哪个标签分组", {
-      x: 0.9, y: 3.38, w: 8.2, h: 0.35, fontSize: 13, fontFace: "Microsoft YaHei",
+      x: 0.9, y: 3.33, w: 8.2, h: 0.34, fontSize: 13, fontFace: "Microsoft YaHei",
       bold: true, color: C.primary, margin: 0
     });
     const tItems = [
@@ -42,16 +42,16 @@ module.exports = {
     ];
     tItems.forEach((t, i) => {
       s.addText("• " + t, {
-        x: 0.9, y: 3.8 + i * 0.36, w: 8.2, h: 0.35,
+        x: 0.9, y: 3.72 + i * 0.34, w: 8.2, h: 0.32,
         fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
       });
     });
     s.addText("node1（web-1, web-2）│ node2（web-3）│ node3（　）→ web-1 / web-2 同拓扑域，反亲和避免", {
-      x: 0.9, y: 4.95, w: 8.2, h: 0.28, fontSize: 9.5, fontFace: "Consolas",
+      x: 0.9, y: 4.78, w: 8.2, h: 0.25, fontSize: 9.5, fontFace: "Consolas",
       color: C.textMid, margin: 0
     });
     s.addText("核心认知：拓扑域 = “多分散 / 多聚合才算数”的度量单位——同节点分散是默认，跨可用区是生产进阶", {
-      x: 0.9, y: 5.28, w: 8.2, h: 0.3, fontSize: 10, fontFace: "Microsoft YaHei",
+      x: 0.9, y: 5.05, w: 8.2, h: 0.28, fontSize: 10, fontFace: "Microsoft YaHei",
       bold: true, color: C.accent, margin: 0
     });
   }

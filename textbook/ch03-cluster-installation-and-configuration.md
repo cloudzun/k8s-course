@@ -1,381 +1,506 @@
 # 第 3 章 集群安装与配置
 
-> 配套实验手册：《Kubernetes 实验手册》（manual/ 目录）**实验 01 「集群安装」**——本章讲**原理与决策**（为什么这么装、每一步在做什么、多个选项怎么选），**具体命令与操作步骤在实验手册**。第 2 章的每个组件（apiserver/etcd/kubelet...）将在本章讲清"它们是如何被安装、如何协同启动的"。
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · containerd 2.2 · Calico v3.32+</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2h + 搭建实验 3h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch01-containers-and-cloud-native/">第 1 章</a> · <a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/01-cluster-installation/">实验 01 集群安装</a> · <a href="../../manual/12-cluster-maintenance/">实验 12 维护</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1 架构、安装与配置（25% · 最高权重）</span></div>
+</div>
+
+> 本章系统拆解 **Kubernetes v1.38** 集群从零落地的**原理、架构规划与选型决策**——第 2 章认识的每个组件（`kube-apiserver`、`etcd`、`kube-scheduler`、`kubelet`、`containerd`、CNI），都会在本章说清“为什么这么配、底层怎么初始化、踩坑根因是什么”。具体命令行步骤与国内镜像脚本统一收拢在实验手册 [实验 01“集群安装”](../manual/01-cluster-installation.md)。
 
 ## 学习目标
 
 学完本章，你应该能够：
 
-1. 对比三种集群安装方式（kubeadm/托管/轻量单机），说出各自定位与选择逻辑，并解释本课程为什么选 kubeadm
-2. 说清安装前必须规划的四个方面（形态/版本/网络/环境），每个决策背后的原理
-3. 解释"容器运行时为什么是 containerd 而不是 Docker"，以及 CRI-O、Kata 等运行时各自适用场景
-4. 完整描述 kubeadm 安装流程的三阶段与每个阶段在做什么（不是背命令，而是理解流程）
-5. 解释 `kubeadm init` 每一步的原理：PKI 证书、静态 Pod、wait-control-plane、kubeconfig
-6. 解释 worker 加入的 token 机制与 TLS bootstrap 原理
-7. 对比主流 CNI 网络插件（Calico/Flannel/Cilium/Weave），说出本课程选 Calico 的理由
-8. 知道"为什么必须装 CNI 节点才 Ready"、"为什么 Pod 网段必须与 CNI 一致"
-9. 了解国内环境镜像获取的问题本质与变通思路（具体步骤在实验手册）
-10. 知道装完集群要验证什么、为什么验证这些
+1. 对比三种集群部署形态（云托管 / 轻量单机 / `kubeadm`），给出学习与生产的选型逻辑
+2. 完成安装前的四大规划（集群形态、版本锁齐、三网段不重叠、系统前置与内核调优）以及生产容量基线推演
+3. 理解 **etcd 性能底线** 与控制面高可用（Stacked vs External）拓扑架构
+4. 解释为什么 Kubernetes v1.24+ 移除 `dockershim` 并全面采用 `containerd 2.2`，掌握 **cgroup v2 + `SystemdCgroup = true`** 在 containerd 2.x 中的强校验要求
+5. 完整描述 `kubeadm init`（v1.38 / `v1beta4`）七步初始化原理、静态 Pod 引导与失败排查思路
+6. 解释工作节点 `kubeadm join` 的 `token` + CA hash + TLS Bootstrap 互信机制
+7. 对比主流 CNI 插件（Calico v3.32+ / Cilium / Flannel），说明“为什么装完 CNI 节点才 `Ready`”及 Pod 网段一致性铁律
+8. 掌握国内环境镜像拉取受阻的三类根因解法（换仓库 / 本地注入 `pause` / 镜像加速）及装完后的四层验收标准
 
 ---
 
-## 3.1 安装方式的抉择：为什么是 kubeadm
+## 3.1 安装方式的抉择：为什么选择 kubeadm
 
-搭建 Kubernetes 集群有三类主流方式，理解它们的定位差异，才知道教学与生产各自怎么选。
+搭建 Kubernetes 集群有三类主流途径，理解各自的工程定位与可见度差异，才能在学习与生产中做对选择：
 
-**云托管服务（EKS / AKS / GKE / ACK 等）**
+| 部署方式 | 代表工具 / 服务 | 核心优势 | 主要局限 | 推荐定位 |
+|---|---|---|---|---|
+| **云托管集群** | EKS / GKE / AKS / ACK | 一键创建，控制面由云厂商托管、自动升级修复 | 控制面是黑盒，无法亲历底层组件与排障 | **企业生产上云首选**（非学习底层首选） |
+| **轻量单机方案** | minikube / kind / k3s | 秒级启动，单机资源占用低，CI 测试极方便 | 与真实多节点生产拓扑、网络和存储差异明显 | **本地开发调试、快速验证** |
+| **标准自建工具** | **`kubeadm`**（本课程） | 官方标准、过程透明、可扩展至 3 控制面 HA | 需自行规划主机、证书续期与 `etcd` 备份 | **系统学习 + 私有化生产 + CKA 必考** |
 
-- 云厂商一键创建集群，控制面完全托管（你只管业务）
-- 优点：最快、最省心，生产落地主流
-- 缺点：控制面是黑盒——**你学不到集群怎么运转**，出了问题只能提工单
-- 定位：**生产使用，但不是学习途径**
-
-**轻量单机方案（minikube / kind / k3s）**
-
-- 在一台机器上模拟出集群（minikube 单节点、kind 用容器装节点、k3s 精简版）
-- 优点：秒级起集群、资源占用小，适合本地快速体验
-- 缺点：与生产多节点形态差异大（没有真正的跨节点调度/网络/存储）
-- 定位：**开发调试、临时体验**
-
-**kubeadm（本课程）**
-
-- 官方推荐的**标准安装工具**：一条 `init` 命令生成完整控制面，`init` 命令加入工作节点
-- 优点：**可控、可解释、可扩展**（从 3 节点到生产高可用都能用它）；过程透明——装完你对集群组成一清二楚
-- 定位：**学习 + 生产两相宜**，且 **CKA 考试直接考察 kubeadm 流程**
-
-> **决策逻辑**：学习阶段必须选"过程可见"的方式——kubeadm 把第 2 章讲的每个组件（etcd、apiserver、kubelet...）**一步步摆到你面前**；托管服务把这些全藏起来，学不到东西。
+!!! abstract "决策逻辑"
+    学习阶段必须选择“过程完全透明”的工具——**`kubeadm`** 用一条 `kubeadm init` 初始化完整控制面、一条 `kubeadm join` 加入工作节点，把第 2 章讲过的证书、静态 Pod、`etcd`、`kube-proxy`、CoreDNS 逐一呈现在你面前；云托管服务把这些全部隐藏了，遇到故障无从下手。
 
 ---
 
-## 3.2 安装前必须想清楚的事
+## 3.2 安装前必须规划的四大决策
 
-动手前有四个决策，每个都有原理支撑。
+动手执行任何安装命令前，先拍板以下四个基础决策，避免装到一半推倒重来。
 
-### 3.2.1 集群形态与资源
+### 3.2.1 集群形态与节点资源
 
-- **单节点**：1 台机器既是控制面又是工作节点——学习入门够用，但看不到跨节点调度与多节点网络
-- **标准 3 节点**（本课程）：1 控制面 + 2 工作节点——能完整演练调度、网络、存储、故障转移，是学习的最优形态
-- **生产高可用**：3 个控制面 + N 个工作节点——控制面自身也要冗余（多控制面 + 负载均衡，第 14 章）
+- **单节点**：1 台机器身兼控制面与工作节点——入门体验够用，但无法演练跨节点调度、故障漂移与真实跨机 CNI 路由。
+- **标准 3 节点（本课程）**：1 控制面 + 2 工作节点——完整覆盖跨节点调度、滚动更新、反亲和打散、CNI 互通与节点维护，是教学与实验的黄金形态。
+- **生产高可用（HA）**：**3 个控制面节点**（满足 `etcd` Raft 多数派容错）+ 前端负载均衡（HAProxy + Keepalived / 云 LB）+ N 个工作节点（详见 §3.2.6）。
 
-资源底线：每节点 2 核 / 2GB / 20GB 磁盘（教学建议 4 核 8GB 更从容）。**关键前提：节点间内网互通**——集群的所有协作都建立在节点互访上。
+> **资源底线**：实验节点每台至少 **2 核 / 2GB 内存 / 20GB 磁盘**（推荐 **4 核 / 8GB / 40GB SSD** 跑实验 07–14 更从容）。**硬性前提：所有节点之间内网互通，且延迟稳定。**
 
-### 3.2.2 版本策略
+### 3.2.2 版本策略与三件套对齐
 
-- 用**当前最新稳定版**（kubeadm 会告知可用版本），本课程基线 v1.36
-- **kubelet / kubeadm / kubectl 三件套必须同版本**——它们之间通过版本对齐的协议交互，跨版本会告警甚至失败
-- 工作节点与控制面版本一致（官方允许跨一个次版本，但一致最稳）
-- 装完后**锁定版本**（apt-mark hold）——防止系统自动升级把集群搞崩
+- **统一基线**：本课程全面对齐 **Kubernetes v1.38**（配套 `containerd 2.2.x`、Calico `v3.32+`、Envoy Gateway `v1.10`）。
+- **三件套同版本**：每台节点上的 `kubeadm`、`kubelet`、`kubectl` 必须严格锁定在同一版本（如 `1.38.x`），装完立即用 `apt-mark hold kubelet kubeadm kubectl` 锁死，防止系统自动 `apt upgrade` 悄悄拉跨集群。
+- **版本偏斜窗口（Version Skew）**：控制面组件与 Worker `kubelet` 允许相差最多 **1 个次要版本**（例如 v1.38 控制面可纳管 v1.37 Worker），但新装集群强烈建议全员一致。
 
-### 3.2.3 网络规划：三个网段不能打架
+### 3.2.3 网络规划：三个网段绝对不能重叠
 
-集群里有三个网络层次，规划时**必须互不重叠**：
+集群内部同时运行着三个独立的 IP 地址空间，规划时**必须两两互不重叠**：
 
-| 网段 | 用途 | 本课程取值 | 为什么不能冲突 |
+| 网段类型 | 参数 / 来源 | 本课程规划 | 重叠后果 |
 |---|---|---|---|
-| 节点网段 | 机器的真实内网 IP | `192.168.0.0/24` | 物理基础 |
-| **Pod 网段**（--pod-network-cidr） | 每个 Pod 的 IP | `10.244.0.0/16` | 与节点网段冲突会导致 Pod 与节点 IP 混淆、路由错乱 |
-| Service 网段（--service-cidr） | Service 虚拟 IP | `10.96.0.0/12`（默认） | 同样不能与上面两个重叠 |
+| **节点网段（物理/内网）** | 宿主机真实网卡 IP | `192.168.0.0/24` | 基础设施物理层，不可随意变动 |
+| **Pod 网段** | `--pod-network-cidr` | `10.244.0.0/16` | 若与节点网段重叠，内核路由将把 Pod IP 误发往物理网关导致全网错乱 |
+| **Service 网段** | `--service-cidr` | `10.96.0.0/12`（默认） | 若与前两者重叠，ClusterIP DNAT 会劫持真实主机或 Pod 流量 |
 
-> **常见错误**：云主机内网常用 `192.168.x.x`，若 Pod 网段也选 `192.168.x.x`，两者重叠——流量会被路由到错误的地方。**选一个明显不同的网段（10.244.x.x）就对了**。
+!!! warning "生产避坑：云主机内网常见冲突"
+    不少私有云与办公网主机本身就在 `10.244.x.x` 或 `192.168.x.x` 网段。如果宿主机内网恰巧用了 `192.168.0.0/16`，**切忌**再把 Pod 网段配成 `192.168.0.0/16`（旧版 Calico 官方示例默认恰恰是 `192.168.0.0/16`！）。动手前务必先用 `ip addr` 看清宿主机网段，再挑一个彻底错开的 RFC 1918 私有网段（如 `10.244.0.0/16` 或 `172.16.0.0/16`）。
 
-### 3.2.4 环境前置条件（每项的"为什么"）
+### 3.2.4 环境前置条件（逐项讲清“为什么”）
 
-- **关闭 swap（交换分区）**：kubelet 用 cgroup 精确限制 Pod 内存（limits），swap 会让"内存超限"变得不可控（先写磁盘再慢慢回收）——所以 kubeadm 预检**直接拒绝**开着 swap 的节点
-- **内核模块 overlay**：容器镜像分层文件系统（第 1 章）的底层支撑，没有它 containerd 无法工作
-- **内核模块 br_netfilter**：让经过网桥的流量也能被 iptables 处理——**CNI 的网络策略（第 9 章）依赖它**
-- **ip_forward=1**：节点内核转发——跨节点 Pod 通信、Service 转发的必经之路
-- **主机名与 hosts 解析**：kubeadm 用主机名标识节点，节点间必须能互相解析（不然证书请求和注册都会失败）
+- **关闭 Swap 交换分区**：`kubelet` 依赖 Linux cgroups 精确计算 Pod 内存用量并执行驱逐与 OOM 保护；启用 Swap 会使内存超限失真（数据被换出到慢速磁盘而非立即触发限制），因此 `kubeadm` 预检默认直接拒绝开启 Swap 的节点（需注释 `/etc/fstab` 并执行 `swapoff -a`）。
+- **加载 `overlay` 内核模块**：第 1 章讲过的镜像分层文件系统 **OverlayFS** 依赖该模块，缺少它 `containerd` 无法挂载容器根文件系统。
+- **加载 `br_netfilter` 内核模块**：让经过 Linux 网桥的二层流量同样经过 `iptables` / `nftables` 过滤链路——Service 转发与 CNI 的 `NetworkPolicy` 都依赖此参数。
+- **开启 `net.ipv4.ip_forward = 1`**：允许 Linux 内核作为路由器转发数据包，是跨节点 Pod 通信与 ClusterIP DNAT 转发的前提。
+- **确认启用 cgroup v2**：Kubernetes v1.38 已全面以 **cgroup v2** 为生产基线（cgroup v1 已处于弃用/移除阶段）。在所有节点执行 `stat -fc %T /sys/fs/cgroup/`，必须输出 `cgroup2fs`。
+- **主机名唯一与 `/etc/hosts` 互通**：`kubeadm` 默认以节点主机名生成 Node 对象名并参与 TLS 证书主题校验，各节点必须主机名唯一且能相互解析。
+- **时间同步（NTP / chrony）**：控制面组件依赖双向 TLS 证书有效期与 `etcd` Raft 租约，节点时钟漂移过大将直接引发证书校验失败或选主异常。
 
-### 3.2.5 设计指南：集群容量规划与节点选型
+### 3.2.5 设计指南：集群容量规划与内核调优基线
 
-> 从"给我一个业务需求"到"设计出一个集群"的规划链路（生产决策，教学环境按需参考）。
+从“业务规模”反推“集群规格”，是架构师与资深运维的基本功：
 
-**节点规格选型决策树**：
+**节点规格选型建议**：
 
-```text
-控制面节点（规模按集群节点数）：
-  · 小型（<50 节点）：4C/8G/50G SSD
-  · 中型（50-200 节点）：8C/16G/100G SSD
-  · 大型（200+ 节点）：16C/32G/200G SSD（etcd 独立部署）
+- **控制面节点**：小型（<50 节点）`4C / 8G / 50G SSD`；中型（50–200 节点）`8C / 16G / 100G SSD`；大型（200+ 节点）`16C / 32G / 200G SSD`（且 `etcd` 建议独立部署）。
+- **Worker 节点**：通用微服务 `8C / 32G`；计算密集 `16C / 32G`；内存/JVM 密集 `8C / 64G`；AI 推理按 GPU 独立节点池规划。
+- **三条黄金法则**：① 宁可多台小规格，不要少量巨无霸（降低单节点故障爆炸半径）；② 默认单节点上限 **110 个 Pod**；③ 预留 `kube-reserved` + `system-reserved` 约占节点总资源 15%–20%，防止业务挤垮 `kubelet` 与 `containerd`。
 
-Worker 节点（按负载类型）：
-  · 通用型：8C/32G（大多数微服务）
-  · 计算密集型：16C/32G（CPU 密集）
-  · 内存密集型：8C/64G（缓存/JVM 应用）
-  · GPU 节点：按 AI/ML 需求独立规划
+**CIDR 容量推演（Pod 网段 vs 集群规模）**：
 
-黄金法则：
-  · 宁可多节点小规格，不要少节点大规格（爆炸半径更小）
-  · 单节点 Pod 密度 ≤ 110（kubelet 默认上限）
-  · 预留 kube-reserved + system-reserved ≈ 节点总资源的 15-20%
-```
+| Pod 网段 | 每节点分配子网 | 理论最大节点数 | 理论最大 Pod 数 | 适用规模 |
+|---|---|---|---|---|
+| `/16`（如 `10.244.0.0/16`） | `/24`（254 可用 IP） | 256 | 65,536 | 中小型集群、教学与常规生产 |
+| `/14` | `/24` | 1,024 | 262,144 | 中大型企业生产集群 |
+| `/12` | `/24` | 4,096 | 1,048,576 | 超大规模多租户平台 |
 
-**CIDR 容量推演**（Pod 网段 vs 节点规模）：
+> 决策要点：Service CIDR 用 `/12`（可承载百万级 IP，常规 `10.96.0.0/12` 或 `/16` 足够）；**Pod CIDR 必须按“峰值节点数 × 每节点预留子网”反推**——切忌小气给 `/24`，否则加到第 2 台节点就没 IP 可分了。
 
-| Pod 网段 | 每节点子网 | 最大节点数 | 最大 Pod 数 |
-|----------|-----------|-----------|------------|
-| /16 | /24 | 256 | 65,536 |
-| /12 | /24 | 4,096 | 1,048,576 |
-
-> 设计要点：Service CIDR 用 /12 通常足够（4096 个 Service）；**Pod CIDR 必须按"节点数 × 每节点最大 Pod 数"反推**——节点多、Pod 密时用 /12 而不是 /16。
-
-**etcd 性能基线**（控制面的命脉）：
-
-- etcd 对磁盘延迟**极度敏感**——生产必须 **SSD**（fsync 延迟 < 10ms，机械盘会导致选举超时、集群不稳定）
-- 推荐 IOPS ≥ 3000；`etcdctl endpoint status` 的 **DB SIZE 超 2GB 告警、超 8GB 紧急处理**
-- 定期 **compact（压缩）+ defrag（碎片整理）** 纳入运维日历（第 14 章）
-
-**内核调优基线**（生产节点推荐 sysctl）：
+**生产节点内核调优基线（`sysctl`）**：
 
 ```text
-fs.inotify.max_user_watches         = 524288    # 大量 ConfigMap 挂载场景
-fs.file-max                         = 1048576   # 高并发连接
-net.netfilter.nf_conntrack_max      = 1048576   # Service 多时防 conntrack 表满
-net.ipv4.tcp_keepalive_time         = 600       # 长连接优化
-vm.max_map_count                    = 262144    # ES 等应用需要
+fs.inotify.max_user_watches      = 524288    # 大量 ConfigMap/Secret 挂载与日志采集必备
+fs.file-max                      = 1048576   # 支撑高并发连接与大量容器文件句柄
+net.netfilter.nf_conntrack_max   = 1048576   # 防止海量短连接/Service 打满 conntrack 丢包
+net.ipv4.tcp_keepalive_time      = 600       # 加速僵尸 TCP 连接回收
+vm.max_map_count                 = 262144    # Elasticsearch / OpenSearch 等中间件前置要求
 ```
 
-> 决策逻辑：**先定业务规模（节点数/Pod 密度）→ 反推 CIDR 与节点规格 → 按 etcd 基线选磁盘 → 套内核调优**——容量规划不是"越大越好"，是"匹配业务 + 留余量"。
+### 3.2.6 设计指南：etcd 性能基线与控制面高可用（HA）拓扑
+
+`etcd` 是整个集群唯一的“记忆中枢”，它对**磁盘 `fsync` 延迟极度敏感**——生产必须使用 **NVMe / 高性能 SSD**（要求 `p99 fsync` 延迟 `< 10ms`，IOPS `≥ 3000`）。严禁把生产 `etcd` 放在普通机械盘或超卖严重的小盘上，否则高写入下会频繁触发 Raft 心跳超时与重新选主，导致整个 `kube-apiserver` 卡顿。
+
+> **容量红线**：`etcd` 默认存储配额仅 **2GB**（最大建议不超过 **8GB**），超限会触发 `NOSPACE` 告警并切为只读模式。生产必须定期执行快照备份、压缩（`compact`）与碎片整理（`defrag`）（第 14 章详解）。
+
+生产环境部署 **3 节点控制面高可用（HA）** 有两种经典拓扑：
+
+```mermaid
+flowchart TB
+    LB["外部/虚拟负载均衡 VIP\n（HAProxy + Keepalived / 云 LB :6443）"]
+
+    subgraph STACKED["方案 A：堆叠式拓扑 Stacked etcd（kubeadm 默认 · 省机器）"]
+        direction LR
+        S1["Control Plane 1\napiserver + etcd-1\nscheduler + cm"]
+        S2["Control Plane 2\napiserver + etcd-2\nscheduler + cm"]
+        S3["Control Plane 3\napiserver + etcd-3\nscheduler + cm"]
+        S1 <-->|"Raft 2380"| S2
+        S2 <-->|"Raft 2380"| S3
+        S1 <-->|"Raft 2380"| S3
+    end
+
+    subgraph EXTERNAL["方案 B：外部独立式拓扑 External etcd（故障域隔离 · 超大规模首选）"]
+        direction LR
+        C1["CP-1\napiserver"]
+        C2["CP-2\napiserver"]
+        C3["CP-3\napiserver"]
+        E1[("etcd-1")]
+        E2[("etcd-2")]
+        E3[("etcd-3")]
+        C1 & C2 & C3 -->|"2379"| E1 & E2 & E3
+        E1 <-->|"Raft 2380"| E2 <-->|"Raft 2380"| E3
+    end
+
+    LB --> S1 & S2 & S3
+    LB -. "或指向" .-> C1 & C2 & C3
+
+    style LB fill:#FFF3E0,stroke:#E08A3C,stroke-width:1.5px
+    style STACKED fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style EXTERNAL fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style E1 fill:#FFF3E0,stroke:#E08A3C
+    style E2 fill:#FFF3E0,stroke:#E08A3C
+    style E3 fill:#FFF3E0,stroke:#E08A3C
+```
+
+> 读图要点：**无论哪种拓扑，`etcd` 都必须部署奇数个节点（3 或 5）**，确保多数派 Quorum（`⌊N/2⌋ + 1`）存活（3 节点容忍挂 1 台，5 节点容忍挂 2 台）。中小规模生产首选 **方案 A（Stacked）**，部署与维护成本最低；节点数超过 200 或 I/O 压力极大时再拆分至 **方案 B（External）**。
 
 ---
 
-## 3.3 容器运行时：为什么是 containerd，而不是 Docker
+## 3.3 容器运行时：containerd 2.2 与 cgroup v2 强校验
 
-### 3.3.1 运行时在集群中的角色
+### 3.3.1 从 `dockershim` 到 `containerd` 的历史演进
 
-第 2 章讲过：kubelet 通过 **CRI（容器运行时接口）** 指挥"跑容器的引擎"。这个引擎就是**容器运行时**。它必须实现 CRI 接口（gRPC 协议），kubelet 才能驱动它。
+第 1 章已剖析 OCI 调用链路。早期 Kubernetes 通过名为 **`dockershim`** 的内置适配层对接 Docker（`kubelet → dockershim → dockerd → containerd → runc`），多出来的 `dockerd` 守护进程既臃肿又增加了故障面。
 
-### 3.3.2 Docker 与 containerd 的历史纠葛（重要背景）
+**转折点（Kubernetes v1.24）**：社区正式**移除 `dockershim`**，不再直接驱动 `dockerd`。而 `containerd` 本身就是 Docker 的底层引擎，由 CNCF 托管并直接实现标准的 CRI（gRPC）接口——少一层抽象就少一个故障点，更轻、更快、更贴近内核。
 
-**早期**：Kubernetes 直接对接 Docker（通过一个叫 dockershim 的适配层）。Docker 当时是事实标准，K8s 必须兼容它。
+> **常见误解澄清**：移除 `dockershim` **并不意味着不能用 Docker**。开发机和 CI 流水线依然可以继续用 `docker build` 构建镜像（镜像符合 OCI 标准），集群节点只是把“运行容器”的职责交给了 **`containerd 2.2`**。
 
-**问题**：Docker 是"全家桶"架构——守护进程（dockerd）+ 容器引擎（containerd）+ 上层 CLI/网络/存储抽象。对 Kubernetes 来说，**它只需要"跑容器"这一层**（containerd 的能力），Docker 的额外层是冗余，还引入了"守护进程里的守护进程"的稳定性问题。
+### 3.3.2 主流运行时横向对比
 
-**转折（v1.24）**：Kubernetes 官方宣布**移除 dockershim**——不再支持直接对接 Docker。因为：
+| 容器运行时 | 底层隔离机制 | 核心特点 | 适用场景 |
+|---|---|---|---|
+| **`containerd 2.2`（本课程）** | Linux 进程（`runc`） | 轻量、原生 CRI、CNCF 毕业项目、生态最广 | **绝大多数自建与公有云集群默认首选** |
+| **`CRI-O`** | Linux 进程（`runc`/`crun`） | 专为 Kubernetes 而生，与 K8s 次版本严格对齐 | Red Hat / OpenShift 生态 |
+| **Kata Containers** | 轻量级虚拟机（微内核 VM） | 硬件级强隔离，独立 Guest 内核（开销略增） | 多租户 SaaS、不可信第三方代码沙箱 |
+| **gVisor（`runsc`）** | 用户态内核拦截系统调用 | 比 VM 轻量、比纯容器安全隔离强 | 无服务器计算、安全敏感 Web 负载 |
 
-- containerd 本身就是 Docker 的底层引擎，**直接实现了 CRI 接口**（Docker 反而是包了一层壳）
-- 少一层抽象 = 少一个故障点 = 更轻、更快、更贴近内核
-- containerd 由 CNCF 托管（与 K8s 同基金会），中立、可信
+> **决策逻辑**：常规生产无脑选 **`containerd`**；有强合规隔离需求时，可在 `containerd` 之上通过 Kubernetes `RuntimeClass` 局部引入 Kata 或 gVisor（无需整集群替换运行时）。
 
-**现状**：containerd 成为 Kubernetes 的**默认/主流运行时**（本课程实测 2.2.x）。**你照样用 Docker 构建镜像**（镜像符合 OCI 标准，第 1 章），只是"跑容器"这步交给 containerd。
+### 3.3.3 关键配置强校验：`SystemdCgroup = true` 与 containerd 2.x Schema
 
-### 3.3.3 其他运行时：各有各的场景
+安装完 `containerd 2.2` 后，最致命、最隐蔽的一处配置坑就是 **cgroup 驱动对齐与配置文件版本差异**：
 
-| 运行时 | 特点 | 适用场景 |
-|---|---|---|
-| **containerd**（本课程） | 轻量、标准、CNCF 托管 | **默认选择**，绝大多数场景 |
-| **CRI-O** | 专为 Kubernetes 而生，极简（只为 K8s 服务） | 偏爱极简、RedHat 生态（OpenShift 用） |
-| **Kata Containers** | 每个容器跑在轻量虚拟机里（硬件级隔离） | **安全敏感场景**：多租户、不可信负载（牺牲性能换隔离） |
-| gVisor | 用户态内核拦截系统调用 | 同样面向安全隔离场景 |
+1. **为什么必须开启 `SystemdCgroup = true`**：Ubuntu 22.04/24.04 等现代 Linux 默认运行在 **cgroup v2** 下并由 `systemd` 统一管理 cgroup 树，而 **`kubelet` 在 v1.22+（尤其 v1.38）默认采用 `systemd` 驱动**。如果 `containerd` 保留默认的 `cgroupfs` 驱动，两边各管一棵树，会导致容器资源 `limits` 失灵，甚至节点在高负载下发生不可预测的 OOM 与 `kubelet` 失稳。
+2. **containerd 2.2 的配置文件变化（重要升级坑！）**：`containerd 2.x` 生成的默认配置 `/etc/containerd/config.toml` 已升级为 **`version = 3`**，其插件路径从旧版 1.x 的 `io.containerd.grpc.v1.cri` 更名为 **`io.containerd.cri.v1.runtime`** 和 **`io.containerd.cri.v1.images`**：
 
-> **决策逻辑**：默认 containerd；要极致安全隔离考虑 Kata/gVisor；要用 OpenShift 生态考虑 CRI-O。本课程选 containerd = 主流、够用、简单。
+```toml
+# containerd 2.2 默认配置（version = 3）核心校验片段
+version = 3
 
-### 3.3.4 关键配置项的原理：SystemdCgroup
+[plugins.'io.containerd.cri.v1.images'.pinned_images]
+  sandbox = "registry.k8s.io/pause:3.10.1"   # 沙箱 pause 镜像（需与 kubeadm/kubelet 期望对齐）
 
-安装 containerd 时有一个**必须改的配置**：`SystemdCgroup = true`。为什么？
+[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]
+  SystemdCgroup = true                       # 必须为 true，与 kubelet 统一使用 systemd cgroup v2 驱动
+```
 
-cgroup（第 1 章）是内核限制资源（CPU/内存）的机制，而 **cgroup 有两种"驱动"**：systemd 或 cgroupfs。Ubuntu 用 systemd 管理整个系统的 cgroup 树——**kubelet 也用 systemd 驱动**。containerd 必须与 kubelet 用**同一种驱动**，否则两边对 cgroup 的管理会冲突，Pod 的资源限制（第 7 章 requests/limits）会失效。
-
-> 一句话：**containerd 的 cgroup 驱动要和 kubelet 对齐（都是 systemd）**——这是安装时最容易漏、漏了最隐蔽（集群能跑但资源限制不生效）的配置。
+!!! warning "生产避坑：切忌把 containerd 1.x 的旧配置直接贴进 2.2！"
+    很多网络老教程仍让你用 `sed` 修改 `config.toml` 中旧版的 `io.containerd.grpc.v1.cri` 路径，在 **containerd 2.2** 里该字段已被废弃或迁移！正确做法是先执行 `containerd config default > /etc/containerd/config.toml`，核对 `version = 3` 结构后再精准开启 `SystemdCgroup = true`，并重启 `containerd` 与校验 `kubelet` 日志无 cgroup driver mismatch 告警。
 
 ---
 
 ## 3.4 kubeadm 安装流程总览
 
-整个安装是一条流水线，先建立全局认知，再逐段理解：
+整个搭建过程是一条严密的三阶段流水线：
 
-```text
-阶段一：准备（每台节点）
-  系统参数（swap/内核/主机名）→ 容器运行时（containerd）→ kubeadm/kubelet/kubectl 三件套
-        │
-        ▼
-阶段二：控制面（master 一台）
-  kubeadm init → 生成证书与配置 → 拉起控制面静态 Pod → 配好 kubectl
-        │（输出 join 命令）
-        ▼
-阶段三：加入与联网（worker 每台 + 控制面）
-  kubeadm join（token + CA 校验）→ 装 CNI 网络插件 → 全部节点 Ready → 验收
+```mermaid
+flowchart LR
+    P1["阶段一：全节点准备\n关闭 swap · 内核模块与 sysctl\ncgroup v2 校验 · containerd 2.2\nkubeadm / kubelet / kubectl（v1.38）"] --> P2["阶段二：初始化控制面\n在 master 执行 kubeadm init\n生成 PKI / 静态 Pod / admin.conf\n输出 worker join 命令"]
+    P2 --> P3["阶段三：加入与联网\nWorker 执行 kubeadm join\n控制面部署 Calico v3.32+ CNI\n全节点 Ready → 四层验收"]
+
+    style P1 fill:#F5F5F5,stroke:#666666
+    style P2 fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style P3 fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
 ```
 
-**为什么是这个顺序**：
-
-- 先准备好运行时，控制面才能被"跑起来"（apiserver 等也是容器）
-- 先初始化控制面，才有 apiserver 可供 worker 注册
-- 先加入 worker，最后装 CNI——因为 **CNI 是集群级组件**，装一次管所有节点（而装完它，所有节点才真正 Ready）
+> 读图要点：**顺序不可颠倒**——必须先在每台节点装好 `containerd` 与三件套，再 `init` 初始化控制面（才有 `apiserver` 可供注册），然后 `join` 加入工作节点，最后统一部署集群级 CNI 插件（装完所有节点才会从 `NotReady` 变为 `Ready`）。
 
 ---
 
-## 3.5 控制面初始化：kubeadm init 在做什么
+## 3.5 控制面初始化：`kubeadm init` v1.38 七步全解析 ⭐
 
-`kubeadm init` 一条命令，背后是七个步骤——每一步对应第 2 章的一个知识点：
+在控制面节点敲下 `kubeadm init`（底层使用 `kubeadm.k8s.io/v1beta4` 配置规范），背后按顺序执行七个核心阶段，每一步都直接呼应第 2 章架构：
 
-<!-- 原 ASCII 图已转为 Mermaid -->
 ```mermaid
 flowchart TD
-    s1["① 预检\n（swap/内核/CRI/端口）"] --> s2["② 生成 PKI 证书\n（CA + 组件证书）"]
-    s2 --> s3["③ 生成 kubeconfig\n（admin.conf）"]
-    s3 --> s4["④ 生成静态 Pod 清单\n（/etc/kubernetes/manifests/）"]
-    s4 --> s5["⑤ kubelet 拉起控制面\n等待 apiserver 健康"]
-    s5 --> s6["⑥ 部署附加组件\n（kube-proxy/coredns + 污点）"]
-    s6 --> s7["⑦ 输出 join 命令\n（token + CA hash）"]
+    s1["① preflight 预检\nswap / 内核模块 / cgroup v2\nCRI socket / 端口占用检查"] --> s2["② certs 生成 PKI 证书\n根 CA + apiserver / etcd / kubelet 等\n客户端与服务端证书（默认 1 年）"]
+    s2 --> s3["③ kubeconfig 生成凭证\nadmin.conf / kubelet.conf\ncontroller-manager.conf / scheduler.conf"]
+    s3 --> s4["④ control-plane 生成静态 Pod 清单\n写入 /etc/kubernetes/manifests/\napiserver · etcd · scheduler · cm"]
+    s4 --> s5["⑤ wait-control-plane 启动并等待健康\nkubelet 直接拉起静态 Pod\n轮询 https://localhost:6443/livez"]
+    s5 --> s6["⑥ addons 与节点标记\n打上 control-plane 保护污点\n部署 CoreDNS + kube-proxy + bootstrap token"]
+    s6 --> s7["⑦ 输出 join 命令\n打印含 token 与 CA hash 的\nkubeadm join 指令"]
 
     style s1 fill:#F5F5F5,stroke:#666666
     style s2 fill:#FFF3E0,stroke:#E08A3C
-    style s4 fill:#E8F4FD,stroke:#4A90D9
-    style s5 fill:#E8F4FD,stroke:#4A90D9
+    style s4 fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style s5 fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
     style s7 fill:#E8F8E8,stroke:#5BA85B
 ```
 
-> 读图要点：**证书（②）与静态 Pod 清单（④）是承上启下的两步**——证书保证组件互信（第 2 章 §2.6.3 在此落地，⚠️ 默认 1 年有效期）；静态 Pod 清单让 kubelet 直接拉起整个控制面（第 2 章 §2.5.1）；最后输出的 join 命令是 worker 的"入场券"。
+> 读图要点：**第 ② 步（PKI 证书）与第 ④ 步（静态 Pod 清单）是整个控制面能“自己把自己拉起来”的关键**。之所以控制面组件用**静态 Pod** 而非 Deployment，是为了破解“先有鸡还是先有蛋”悖论——Deployment 必须依赖 `apiserver` 才能创建，而 `apiserver` 本身尚未启动；静态 Pod 由 `kubelet` 直接监控本地目录 `/etc/kubernetes/manifests/` 拉起，完全不依赖 `apiserver`！
 
-**关键参数及决策逻辑**：
+**`kubeadm init` 四个核心参数与选型逻辑**：
 
-- `--pod-network-cidr`：声明 Pod 网段（§3.2.3）——**必须与后面 CNI 的配置一致**（不一致 → Pod 拿不到 IP）
-- `--apiserver-advertise-address`：apiserver 对外宣告的地址——**用节点内网 IP**（worker 和 kubectl 都要连它；填公网 IP 会导致内网通信出问题）
-- `--image-repository`：控制面镜像从哪拉（默认 registry.k8s.io）——**国内环境的第一个变通点**（§3.9）
-- `--cri-socket`：告诉 kubeadm/kubelet 用哪个容器运行时 socket（多运行时并存时显式指定更稳）
+- `--pod-network-cidr=10.244.0.0/16`：声明集群 Pod 网段（§3.2.3），**必须与后续 CNI IP 池配置一字不差**。
+- `--apiserver-advertise-address=<内网IP>`：指定 `kube-apiserver` 对集群内部宣告的监听 IP——**务必填写节点内网 IP**（填公网或错网卡会导致 Worker 与内部 Pod 无法连通 `6443`）。
+- `--image-repository=<仓库地址>`：控制面镜像仓库源（默认 `registry.k8s.io`，国内网络受限时可替换为可达镜像仓库，§3.9）。
+- `--cri-socket=unix:///run/containerd/containerd.sock`：显式声明容器运行时 Unix Socket，避免主机并存多种 CRI 工具时误判。
 
-**初始化失败的排查思路**（具体命令在实验手册）：
+**进阶提示（`v1beta4` 配置文件模式）**：在生产自动化安装（Ansible / Terraform）以及需要开启 `kube-proxy` `nftables` 模式或定制 `kube-apiserver` 参数时，推荐用 **`kubeadm init --config kubeadm-config.yaml`** 替代冗长命令行标志，便于纳入 Git 评审与版本留痕：
 
-- 卡在 wait-control-plane → 看 kubelet 日志找"第一个错误"（十有八九是**镜像拉不下来**：控制面镜像或 pause 沙箱镜像——§3.9）
-- 预检报错 → 按提示逐项修复（swap/内核/端口），kubeadm 会明确指出缺什么
-- 记住方法论：**报错信息永远指向下一步**（第 16 章展开）
-
-**为什么失败后不要直接 `kubeadm reset`**：很多失败（如 pause 镜像问题）在**修复环境后重试 kubelet 即可恢复**——`kubeadm reset` 会清掉已生成的证书和配置，等于从头再来（实验手册有实测记录）。
-
+```yaml
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: 192.168.0.11                # 控制面内网 IP（严禁填公网 IP）
+  bindPort: 6443
+nodeRegistration:
+  criSocket: unix:///run/containerd/containerd.sock
+  imagePullPolicy: IfNotPresent
 ---
-
-## 3.6 工作节点加入：token 机制与 TLS bootstrap
-
-worker 加入不是"复制个文件"，而是一个**带安全校验的引导流程**：
-
-**token（入场券）**：init 时生成的一次性口令（默认 24 小时有效），worker 凭它向 apiserver 证明"我是被邀请加入的"。
-
-**CA hash（防中间人）**：join 命令里带一个 `--discovery-token-ca-cert-hash`——apiserver 证书的指纹。worker 用它**校验对方真的是我们的 apiserver**（防止假 apiserver 骗取 worker 的证书）。token 与 CA hash 二者缺一不可。
-
-**TLS bootstrap（引导时的证书交换）**：worker 加入后，kubelet 需要一张自己的客户端证书（§2.6.3 双向 TLS）——它用 token 向 apiserver 申请，apiserver 校验后由 CA 签发。**之后 kubelet 就用这张证书与 apiserver 通信**，不再用 token。
-
-**join 后节点为什么是 NotReady**：worker 加入成功 = 节点注册进集群了，但**还没有网络插件**——kubelet 会一直检查"本节点网络是否就绪"（CNI 是否装好）。所以 **NotReady 是正常的中间态**，装完 CNI 自动变 Ready。这个现象也解释了第 2 章"节点 Ready 依赖 kubelet + 网络就绪"。
-
-> 若 token 过期：在控制面节点上重新生成 join 命令即可（`kubeadm token create --print-join-command`）——token 只是引导凭证，丢了/过期不影响已加入的节点。
-
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: v1.38.0
+imageRepository: registry.k8s.io                # 国内受限环境可换为可达镜像仓库
+networking:
+  podSubnet: 10.244.0.0/16                        # 必须与 Calico IPPool CIDR 严格一致
+  serviceSubnet: 10.96.0.0/12
 ---
+apiVersion: kubeproxy.config.k8s.io/v1alpha1
+kind: KubeProxyConfiguration
+mode: nftables                                    # K8s v1.33+ GA，现代 Linux 推荐替代 iptables
+```
 
-## 3.7 网络插件（CNI）的选择：为什么是 Calico
+### 3.5.1 `/etc/kubernetes/` 核心目录与 PKI 证书速查
 
-### 3.7.1 CNI 的角色
+`kubeadm init` 执行完毕后，控制面最重要的“命脉资产”全部落在 `/etc/kubernetes/` 下，这也是第 13 章证书加固与第 14 章备份升级的核心现场：
 
-第 2 章说"每个 Pod 一个 IP"——这个 IP 由 **CNI（容器网络接口）插件**负责分配与打通：Pod 创建时给它分配 IP、配置网卡、建立跨节点的路由。**没有 CNI，Pod 没有 IP、节点间不通、节点不 Ready**——这是集群里"必须装"的组件。
-
-> **CNI 不止管"连通"**：CNI 还包含 **IPAM（IP 地址管理）**——负责 Pod IP 的分配/回收（IP 池管理）。`--pod-network-cidr` 就是给 IPAM 划定"IP 池"范围：Calico 的 IPAM 从这个池里为每个 Pod 分配 IP，Pod 删除时回收复用。**理解 IPAM 才能理解"Pod IP 从哪来、为什么不会耗尽/冲突"**（IP 耗尽排障见第 16 章）。
-
-### 3.7.2 主流 CNI 对比与适用场景
-
-| 插件 | 网络模型 | 特点 | 适用场景 |
-|---|---|---|---|
-| **Flannel** | VXLAN 覆盖网络（overlay） | 最简单、最轻量，Pod 间二层互通 | 学习、小型集群、只要"能通"就行 |
-| **Calico**（本课程） | **BGP 三层路由**（可选 overlay） | 性能好、**原生支持 NetworkPolicy**（第 9 章网络策略必须有它）、可扩展 | 生产主流；需要网络策略/性能的集群 |
-| **Cilium** | eBPF 内核编程 | 性能最强、功能最丰富（网络策略/可观测/服务网格） | 大型生产、对性能和功能要求高的集群（学习曲线陡） |
-| Weave | 覆盖网络 | 简单易用、自带 DNS 加密 | 小规模、追求简单 |
-| （云厂商自带） | 云网络直通 | 与云 VPC 集成好 | 托管集群（EKS 等）默认 |
-
-### 3.7.3 本课程为什么选 Calico
-
-1. **性能与模型**：BGP 三层路由（数据走真实路由而非隧道封装）比 Flannel 的 VXLAN 性能好
-2. **NetworkPolicy**：第 9 章要演练"网络策略隔离"——**Flannel 不支持 NetworkPolicy，Calico 原生支持**（这是教学刚需）
-3. **生产主流**：学了就是生产可用的（大量生产集群用 Calico）
-4. **实测稳定**：本课程在 v1.36 实测通过（多源拉取、三节点互通）
-
-> **决策逻辑**：教学选型 = "性能可用 + 支持全部要教的功能（网络策略）+ 生产通用"。Flannel 适合"只想通网"的极简场景；Cilium 是"更强但更复杂"的进阶选项。
-
-### 3.7.4 一个必须一致的参数：Pod 网段
-
-Calico 配置里有一个 `CALICO_IPV4POOL_CIDR` 参数——**必须与 `CALICO_IPV4POOL_CIDR` 完全一致**。因为：init 时声明的网段是"集群的 Pod 网段约定"，Calico 的 IP 池是"实际分配 IP 的池子"——两者不一致，Calico 分配的 IP 落在约定网段之外，路由就乱了。**这个"一致性"是 CNI 安装中最常见的错误点**。
-
----
-
-## 3.8 集群验证：验证什么、为什么
-
-装完集群，验证不是"随便看看"，而是**对照第 2 章架构逐层确认**：
-
-| 验证层 | 验证什么 | 为什么验证它 |
+| 路径 | 存放内容 | 默认有效期 / 备注 |
 |---|---|---|
-| 节点层 | 3 个节点全部 `Ready` | Ready = kubelet 心跳正常 + 网络就绪（第 2 章） |
-| 组件层 | kube-system 的系统 Pod 全部 Running | 控制面四件套 + kube-proxy + coredns + calico 都在岗（第 2 章架构图） |
-| 调度层 | 测试 Pod 能创建并落到 worker 节点 | 证明调度器工作 + 控制面污点生效（控制面不跑业务，第 6 章） |
-| 镜像层 | 测试镜像能正常拉取启动 | 证明镜像获取链路可用（§3.9 的变通是否生效） |
+| `/etc/kubernetes/pki/ca.{crt,key}` | 集群根 CA（签发所有组件与管理员证书） | **10 年**（绝对核心机密，严禁泄露） |
+| `/etc/kubernetes/pki/apiserver.{crt,key}` | `kube-apiserver` 服务端 TLS 证书（含 SAN 列表） | **1 年**（到期前需 `kubeadm certs renew`） |
+| `/etc/kubernetes/pki/etcd/` | 独立的 `etcd` CA 与服务端/对等同步证书 | `etcd` CA 10 年，节点证书 **1 年** |
+| `/etc/kubernetes/manifests/*.yaml` | 控制面静态 Pod 清单（`apiserver`/`etcd`/`scheduler`/`cm`） | `kubelet` 直接监控此目录，改文件即自动重建 |
+| `/etc/kubernetes/admin.conf` | 集群超级管理员 `kubeconfig`（`cluster-admin` 权限） | 拷贝至 `~/.kube/config` 供 `kubectl` 使用 |
 
-**验证命令（少量即可）**：`kubectl get nodes`、`kubectl get nodes`、跑一个测试 Pod 看调度结果——具体命令在实验手册（实验 01）。
+> **关键认知**：排查控制面组件异常时，修改 `/etc/kubernetes/manifests/kube-apiserver.yaml` 会触发 `kubelet` **原地重建**静态 Pod；但若参数写错导致 `apiserver` 崩溃，`kubectl` 会立刻失联——此时必须回到节点上用 `crictl ps -a` 和 `/var/log/pods/` 定位并修复文件。
 
-> 教学提示：测试 Pod 调度到 worker 而非控制面节点是**正常设计**（master 有 control-plane 污点）——第一次看到别以为是故障。
-
----
-
-## 3.9 国内环境的镜像获取策略（问题本质与思路）
-
-> 网络通畅的环境可跳过本节。**本节讲"为什么"与"有哪些思路"；具体脚本与实测记录在实验手册（实验 01） （附录 A-F）**。
-
-**问题的本质**：Kubernetes 官方组件镜像在 `registry.k8s.io`、业务镜像在 `registry.k8s.io`，国内网络访问不稳定——**安装失败九成是镜像拉取失败**（§3.5 的 wait-control-plane 就是典型）。
-
-**三类变通思路（按作用对象分）**：
-
-**① 控制面镜像：换仓库**（init 时 `--image-repository` 指向国内可达仓库，如阿里云 `--image-repository`）。注意它的**边界**：只换控制面组件的镜像仓库，**管不到 kubelet 的沙箱镜像**——引出最大的坑：
-
-**② kubelet 沙箱镜像（pause）：本地注入**。pause 容器（第 2 章 §2.5.3）由 kubelet 按内置默认名（`registry.k8s.io/pause:3.10.1`）拉取，且与 kubeadm 预热的版本可能差一个 patch——**解法思路**：从国内源拉 pause，tag 成 kubelet 期望的名字（多 tag 几个相近版本），重启 kubelet。**这是国内安装最大的坑**（实验手册（实验 01） 附录 F 有完整实测）。
-
-**③ 业务/CNI 镜像（docker.io）：加速站**。containerd 支持 per-registry 镜像加速配置（hosts.toml 指向加速站）。要点：加速站可用性**随时间变化**（不同站对不同镜像表现不同，有的 403、有的慢）——所以**先实测再配置**，必要时多站兜底（实验手册（实验 01） 前置检查有预测试脚本）。
-
-> **决策逻辑**：先测网络（版本源 + 镜像源各探一次）→ 决定要不要变通 → 变通按"换仓库/本地注入/加速站"分类处理。**先测再装，别装到一半才发现**。
+!!! info "排障关联：初始化失败别急着 `kubeadm reset`！"
+    很多学员一看到 `wait-control-plane` 超时就立刻执行 `kubeadm reset` 推倒重来，白白清掉已生成的 PKI 证书。正确动作是按顺序做三步定位：① 执行 `journalctl -u kubelet -n 80 --no-pager` 找到**第一个** `ERROR`；② 执行 `crictl ps -a` 与 `crictl images` 确认控制面镜像及 `pause` 沙箱镜像是否拉取成功；③ 确认 `/etc/containerd/config.toml`（`version = 3`）中 `SystemdCgroup = true` 已生效。补齐根因后重启 `kubelet`，控制面往往几十秒内即恢复健康！
 
 ---
 
-## 3.10 安装之后：集群维护的起点
+## 3.6 工作节点加入：token、CA hash 与 TLS Bootstrap
 
-集群装完，有两件事是"立刻要做的维护"，**动手实验在实验 12「集群维护与运维」**（etcd 备份恢复 + kubeadm 升级 + 节点维护演练），完整流程在第 14 章（教材）展开：
+`kubeadm join` 并不是简单地把 Worker 登记进数据库，而是一次防中间人劫持的**双向信任引导流程（TLS Bootstrap）**：
 
-- **etcd 备份**：第 2 章强调过——etcd 是集群的全部状态。**装完集群第一件事就是配置备份**（快照 + 周期策略 + 恢复演练），CKA 必考
-- **升级认知**：kubeadm 升级有固定顺序（控制面先行、worker 逐台排空升级）——第 14 章展开
+```mermaid
+sequenceDiagram
+    participant W as Worker 节点（kubelet）
+    participant API as 控制面 kube-apiserver
+    participant CA as 集群根 CA
+
+    Note over W: 管理员执行 kubeadm join ... --token xxx --discovery-token-ca-cert-hash sha256:...
+    W->>API: ① 凭 token 拉取 cluster-info 公共信息
+    W->>W: ② 用 --discovery-token-ca-cert-hash 校验 CA 公钥指纹（防假 apiserver）
+    W->>API: ③ 持 Bootstrap Token 提交 CSR 证书签名请求
+    API->>CA: 校验 Token 合法后由根 CA 签发 kubelet 专属客户端证书
+    CA-->>W: ④ 返回签名后的 kubelet 客户端证书（落盘 /var/lib/kubelet/pki/）
+    Note over W,API: 引导完成：丢弃短期 token，后续永久改用 mTLS 证书通信
+    W->>API: ⑤ 定期上报 Node Lease 心跳（暂标 NotReady，等待 CNI）
+```
+
+> 读图要点：**`token` 与 `CA hash` 缺一不可**——`token`（默认 24 小时有效）向集群证明“我是受邀加入的合法节点”；`CA hash` 向节点证明“对面确实是真正的控制面 `apiserver`”，杜绝中间人伪造控制面骗取 Worker 身份。
+
+- **token 过期怎么办**：不影响任何已加入节点。若需扩容新节点，只需在控制面重新签发：`kubeadm token create --print-join-command`。
+- **为什么 join 完成后节点状态是 `NotReady`**：这完全是**正常的中间态**——Worker 已完成注册和心跳上报，但此时还没有安装 CNI 网络插件，`kubelet` 检测到底层网络尚未就绪（`NetworkPluginNotReady`），所以暂时拒绝调度业务 Pod。装完 CNI 后几十秒内自动转变为 `Ready`。
+
+---
+
+## 3.7 网络插件（CNI）选型：为什么本课程用 Calico v3.32+
+
+### 3.7.1 CNI 与 IPAM 的核心职责
+
+**CNI（Container Network Interface）** 插件落地了第 9 章将深入讨论的 Pod 网络模型：为每个新创建的 Pod 沙箱配置虚拟网卡、建立跨节点路由或叠加隧道，并通过内置的 **IPAM（IP 地址管理）** 子系统从 `--pod-network-cidr` 地址池中动态分配与回收 Pod IP。**没有 CNI，Pod 拿不到 IP、节点持续 `NotReady`。**
+
+### 3.7.2 主流 CNI 插件对比
+
+| CNI 插件 | 数据面模型 | NetworkPolicy | 性能与特色 | 典型适用场景 |
+|---|---|---|---|---|
+| **Flannel** | VXLAN 叠加隧道 | **不支持** | 架构极简、开箱即用、排查门槛最低 | 个人学习、临时测试集群（无隔离诉求） |
+| **Calico（本课程 v3.32+）** | BGP 三层路由 / IPIP / VXLAN / 可选 eBPF | **原生完整支持** | 性能优异、运维文档成熟、BGP 路由直观易排障 | **通用自建生产集群、混合云首选** |
+| **Cilium** | 纯 **eBPF** 内核态编程 | L3/L4 + L7 应用层策略 | 极高性能，可替代 `kube-proxy`、集成 Hubble 可观测与 Gateway API | 超大规模集群、零信任安全与高性能网络一体化 |
+| 云厂商 VPC 插件 | ENI / Alias IP 直通 | 视实现或叠加 Calico | 与云网络零损耗打通，直接分配 VPC 内网 IP | 公有云托管集群（EKS / GKE / ACK） |
+
+> 注：历史上的 **Weave Net** 社区已归档停止维护，新建生产集群不应再选用。
+
+### 3.7.3 本课程选择 Calico v3.32+ 的三条理由
+
+1. **完整教学闭环**：第 9 章需要实战演练标准 `NetworkPolicy` 微隔离——Flannel 不支持策略隔离，Calico 原生支持且语义精准。
+2. **数据面清晰可观测**：BGP / VXLAN 模式下，学员可以直接用 `ip route`、`ip addr`、`tcpdump` 看清跨节点报文走向，打牢网络底层功底。
+3. **版本对齐与生产通用**：Calico v3.32+ 与 Kubernetes v1.38 兼容稳健，依然是国内企业自建集群装机量最大的方案之一。
+
+> **决策逻辑**：**极简测试只要通网选 Flannel；通用生产与稳健排障选 Calico；追求极限 eBPF 性能、L7 策略与可观测融合选 Cilium**。
+
+### 3.7.4 最常见致命失误：Pod 网段必须前后一致
+
+在 Calico 的安装清单（`custom-resources.yaml` 或 `calico.yaml`）中，IPPool 的 CIDR（如 `CALICO_IPV4POOL_CIDR` 或 `ipPools[].cidr`）**必须与 `kubeadm init --pod-network-cidr` 的值完全一致**（本课程统一为 `10.244.0.0/16`）。若一边写 `10.244.0.0/16`、另一边留默认 `192.168.0.0/16`，Calico 分出的 Pod IP 将落在集群约定之外，引发跨节点丢包与路由黑洞。
+
+**Calico v3.32+ Operator 关键配置参考（`custom-resources.yaml`）**：
+
+```yaml
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    ipPools:
+    - name: default-ipv4-ippool
+      blockSize: 26                          # 每个 IP 块分配 64 个地址（按节点动态划拨）
+      cidr: 10.244.0.0/16                    # 必须与 kubeadm init --pod-network-cidr 完全一致！
+      encapsulation: VXLANCrossSubnet        # 同子网走直连路由，跨子网/公有云自动走 VXLAN
+      natOutgoing: Enabled                   # 允许集群内 Pod 访问集群外部网络
+      nodeSelector: all()
+```
+
+- **封装模式选型**：同机房二层直连物理网可用 `None`（纯 BGP，零隧道损耗）；云主机/跨子网 VPC 环境推荐使用 **`VXLANCrossSubnet`** 或 **`IPIPCrossSubnet`**，兼顾底层安全组放行与同网段高性能。
+
+---
+
+## 3.8 装完验收：对照第 2 章架构做四层确认
+
+集群初始化完成绝不是看到 `Your Kubernetes control-plane has initialized successfully` 就万事大吉，必须逐层验收四个关键面：
+
+| 验收层 | 检查对象 / 指标 | 核心验收命令 | 通过标志与底层印证 |
+|---|---|---|---|
+| **1. 节点层** | 所有控制面与 Worker 节点 | `kubectl get nodes -o wide` | 3 节点全 `Ready`，版本均 `v1.38.x`，运行 `containerd://2.2.x` |
+| **2. 组件层** | `kube-system` 核心系统 Pod | `kubectl get pods -n kube-system` | `apiserver` / `etcd` / `scheduler` / `cm` / `kube-proxy` / `coredns` / `calico` 全 `Running` |
+| **3. 调度层** | 临时业务 Pod 调度落点 | `kubectl run test --image=nginx:1.27` | Pod 成功落到 **Worker** 而非控制面（验证调度器与控制面污点正常） |
+| **4. 网络与镜像层** | 镜像拉取、Pod 互通与 DNS | 跨节点 `ping` Pod IP + `nslookup kubernetes` | 镜像拉取无报错、跨机直通且 CoreDNS 解析 `10.96.0.1` 正常 |
+
+> 教学提示：测试 Pod 没有被调度到控制面节点，是因为控制面默认带有 `node-role.kubernetes.io/control-plane:NoSchedule` 污点（第 6 章详解）——这是**保护控制面免受业务挤占的正常设计**，千万别误以为是调度故障。
+
+### 3.8.1 安装高频故障速查表（定位“第一现场”）
+
+| 报错现象 | 高概率根因 | 第一排查命令 | 修复方向 |
+|---|---|---|---|
+| `preflight` 报错 swap 开启 | 未永久关闭交换分区 | `swapon --show` / `free -h` | 执行 `swapoff -a` 并注释 `/etc/fstab` |
+| `preflight` 报 `cgroup` / CRI 错误 | `containerd` 未启动或 socket 不符 | `systemctl status containerd` | 启动服务并确认 `unix:///run/containerd/containerd.sock` |
+| `wait-control-plane` 超时 | 控制面镜像 / `pause` 镜像拉取失败 | `journalctl -u kubelet -n 80` + `crictl ps -a` | 补齐国内源镜像或对齐 `pinned_images.sandbox` |
+| `kubeadm join` 超时或证书校验错 | 防火墙拦 `6443` 或 `token` / `CA hash` 过期 | `curl -k https://<CP-IP>:6443/livez` | 放行安全组并在控制面重生成 join 命令 |
+| 节点长期停在 `NotReady` | CNI 未部署、`calico-node` 报错或 CIDR 冲突 | `kubectl describe node <名>` + `kubectl get pods -n kube-system` | 排查 `calico-node` 日志与 `pod-network-cidr` 一致性 |
+| CoreDNS 持续 `Pending` / `CrashLoop` | CNI 未通或 `br_netfilter` / `ip_forward` 未开 | `kubectl logs -n kube-system -l k8s-app=kube-dns` | 补齐内核参数与网络插件后观察自动恢复 |
+
+---
+
+## 3.9 国内环境镜像获取策略（本质与三类解法）
+
+> 海外或直连网络通畅环境可跳过本节。本节只讲**问题根因与分类思路**，具体预测试脚本、加速站清单与实测踩坑记录见 [实验 01 附录 A–F](../manual/01-cluster-installation.md)。
+
+**问题本质**：Kubernetes 控制面组件镜像默认托管在 `registry.k8s.io`，大量开源业务与 CNI 镜像托管在 `docker.io`（Docker Hub），国内直连极易超时或被限流。**实测统计：国内自建安装失败九成以上卡在镜像拉取环节。**
+
+**按作用对象拆解为三类变通思路**：
+
+1. **控制面核心镜像 → 替换 `--image-repository`**：`kubeadm init` 时将 `--image-repository` 指向国内可达镜像源（如 `--image-repository registry.aliyuncs.com/google_containers`）。**边界提醒**：它只接管 `apiserver`、`etcd`、`scheduler`、`controller-manager`、`kube-proxy`、`coredns`，**不管 `kubelet` 启动沙箱时拉取的 `pause` 镜像，也不管后续 `docker.io` 业务镜像**。
+2. **`kubelet` 沙箱 `pause` 镜像 → 本地拉取并对齐 Tag**：在 `containerd 2.2` 的 `pinned_images.sandbox` 配置中指定国内可达镜像，或提前从国内源拉取后用 `ctr -n k8s.io images tag` 重命名成 `kubelet` 期望的精确版本（如 `registry.k8s.io/pause:3.10.1`）。
+3. **业务与 CNI 镜像（`docker.io`） → `hosts.toml` 多源镜像加速**：为 `containerd` 配置按 Registry 生效的 `/etc/containerd/certs.d/docker.io/hosts.toml` 镜像加速目录。由于公共加速站可用性随时间动态波动，原则永远是**“先探活实测，再批量配置，多站兜底”**。
+
+```toml
+# /etc/containerd/certs.d/docker.io/hosts.toml（containerd 2.x 推荐写法）
+server = "https://registry-1.docker.io"
+
+[host."https://mirror-a.example.com"]         # 替换为前置脚本实测可用的加速站
+  capabilities = ["pull", "resolve"]
+
+[host."https://mirror-b.example.com"]         # 备用加速站自动兜底
+  capabilities = ["pull", "resolve"]
+```
+
+!!! info "提示"
+    记得在 `/etc/containerd/config.toml` 的 `[plugins.'io.containerd.cri.v1.images'.registry]` 中设置 `config_path = "/etc/containerd/certs.d"`，否则 `hosts.toml` 不会被加载（实测脚本与完整参数见 [实验 01 附录 B](../manual/01-cluster-installation.md)）。
+
+!!! failure "真实生产排障微案例：containerd 2.2 升级后控制面卡死在 wait-control-plane"
+    **现象**：某运维团队在新装的 Ubuntu 24.04 + Kubernetes v1.38 集群上沿用旧脚本安装 `containerd 2.2` 并修改 `config.toml`，执行 `kubeadm init` 后持续卡在 `[wait-control-plane] Waiting for the kubelet to boot up the control plane...`，最终超时报错。
+    **根因**：`journalctl -u kubelet` 中出现两条关键错误——① `failed to pull sandbox image "registry.k8s.io/pause:3.10.1": deadline exceeded`；② 旧脚本用 `sed` 匹配的是 containerd 1.x 的 `io.containerd.grpc.v1.cri`，导致 `containerd 2.2`（`version = 3`）中 `SystemdCgroup = true` 根本未生效！
+    **修复**：重新生成 `version = 3` 配置，按新路径 `[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]` 正确设置 `SystemdCgroup = true`，在 `pinned_images` 对齐可达 `pause` 镜像并重启 `containerd` 与 `kubelet`，无需 `kubeadm reset`，控制面 40 秒内全绿通过。
+
+---
+
+## 3.10 安装完成之后：立刻衔接日常维护
+
+集群刚刚装好、还没有跑重要业务时，就是建立运维安全网的最佳时刻（动手实操见 [实验 12“集群维护与运维”](../manual/12-cluster-maintenance.md)，原理见第 14 章）：
+
+- **第一件事：演练一次 `etcd` 快照备份与状态检查**——`etcd` 丢了等于集群失忆，先确认 `etcdctl snapshot save` 与 `snapshot status` 链路打通并纳入定时任务。
+- **第二件事：记录证书到期时间**——`kubeadm certs check-expiration` 确认默认 1 年有效期，提前规划自动续期或日历提醒（第 13 章）。
 
 ---
 
 ## 3.11 实验演练指引
 
-本章对应的动手内容全部在实验手册 **实验 01**：
+本章配套实验手册 [实验 01“集群安装”](../manual/01-cluster-installation.md) 与 [实验 12“集群维护与运维”](../manual/12-cluster-maintenance.md)：
 
-- **手动安装（10 步）**：按本章原理走完整流程（含国内变通与故障清单）
-- **实验 12 集群维护**：etcd 备份恢复（Lab 1）+ kubeadm 升级（Lab 2）+ 节点维护演练（Lab 3）
-- **附录 A-F**：加速站清单与预测试、配置原理、版本组合、worker 一键脚本、单节点安装、实测记录（9 个坑的根因与修复）
-- **Kubectl 基础**：第 2 章 Killercoda 演练的命令，在自有集群完整过一遍
-
-> 教学建议：先在 Killercoda（第 2 章）建立命令直觉 → 读本章理解原理 → 按实验手册（实验 01） 动手安装 → 对照 §3.8 验收。
+- **实验 01（必做 · 10 步标准安装）**：节点初始化与 cgroup v2 校验 → `containerd 2.2` 配置 → 安装三件套并 `hold` → `kubeadm init` → Worker `join` → 部署 Calico v3.32+ → 四层验收。
+- **实验 01 附录 A–F（按需）**：国内加速站实测脚本、containerd `version = 3` 配置原理、版本兼容组合、一键 Worker 脚本与典型踩坑复盘。
+- **实验 12（后续衔接）**：`etcd` 快照备份恢复演练、`kubeadm upgrade` 滚动升级与节点 `cordon`/`drain` 维护。
 
 ---
 
 ## 本章小结
 
-- **方式抉择**：kubeadm（过程可见、可扩展、CKA 考）＞ 托管（生产黑盒）＞ 轻量单机（本地体验）
-- **规划四件事**：形态（3 节点教学最优）、版本（三件套一致 + 锁定）、网络（**三个网段互不重叠**）、环境（swap/内核参数每项都有原理）
-- **运行时选型**：containerd（直接实现 CRI、轻量、CNCF 托管）取代 Docker 的 dockershim 时代；SystemdCgroup 必须与 kubelet 对齐
-- **init 原理**：预检 → PKI 证书 → kubeconfig → 静态 Pod 清单 → kubelet 拉起控制面 → 附加组件 → 输出 join 命令；失败先查镜像拉取，别急着 reset
-- **join 原理**：token（入场券）+ CA hash（防中间人）+ TLS bootstrap（换取长期证书）；NotReady 是等 CNI 的正常中间态
-- **CNI 选型**：Calico（BGP 性能 + NetworkPolicy + 生产主流）vs Flannel（极简）vs Cilium（更强更复杂）；**Pod 网段必须与 init 一致**
-- **验证四层**：节点 Ready / 组件 Running / 跨节点调度 / 镜像拉取
-- **国内变通**：问题本质是镜像可达性；三类思路（换仓库/本地注入 pause/加速站）；先测再配
-- **维护起点**：etcd 备份是装完第一件事
+- **部署方式选型**：`kubeadm` 过程透明、可扩展且 CKA 必考；云托管适合生产省心，minikube/kind/k3s 适合本地体验。
+- **四大前置规划**：3 节点教学最优；`kubeadm`/`kubelet`/`kubectl` 三件套锁齐 v1.38；**节点 / Pod / Service 三个网段绝不能重叠**；关闭 swap、加载 `overlay`/`br_netfilter`、开启 `ip_forward` 并确认 **cgroup v2**。
+- **etcd 与 HA**：生产必须高性能 SSD（fsync `< 10ms`），严格采用 **3/5 奇数节点**；中小规模用 Stacked 堆叠式，超大规模拆分 External 外部独立式。
+- **containerd 2.2 关键点**：移除 `dockershim` 后 `containerd` 为默认 CRI 运行时；务必基于 **`version = 3`** 新配置路径开启 **`SystemdCgroup = true`**，与 `kubelet` 对齐 `systemd` 驱动。
+- **init 与 join 原理**：`init` 通过 PKI 证书与 `/etc/kubernetes/manifests/` 静态 Pod 自举控制面；`join` 凭 `token` + `CA hash` 完成 TLS Bootstrap 换取长期 mTLS 证书；未装 CNI 前 `NotReady` 属正常状态。
+- **CNI 与验收**：Calico v3.32+ 原生支持 `NetworkPolicy` 且 Pod 网段必须与 `init` 一致；装完对照节点 / 组件 / 调度 / 网络四层验收，国内镜像按“换仓库 / 对齐 pause / 多站加速”三类治理。
 
-**衔接**：集群已就绪，第 4 章开始"在集群上跑应用"——Pod 的本质、生命周期与完整配置。
+**衔接下一章**：集群已经稳稳就绪！第 4 章正式迈入“在集群上运行应用”，深度剖析最小调度单元 **Pod 与容器**——包含多容器协作、**原生 Sidecar（`initContainers[].restartPolicy: Always`）**、三探针与优雅终止、以及 **v1.38 GA 的 Pod 级 `resources`**。
 
 ## 思考题
 
-1. 为什么 Kubernetes v1.24 要移除 dockershim？用 containerd 和用 Docker 的本质区别是什么？
-2. 三个网段（节点/Pod/Service）为什么必须互不重叠？如果 Pod 网段选了和节点一样的 192.168.0.0/16 会发生什么？
-3. kubeadm init 的七步里，哪一步对应第 2 章的"静态 Pod"概念？控制面组件为什么用静态 Pod 而非 Deployment 管理？
-4. worker join 为什么需要"token + CA hash"两样东西？缺一个会有什么风险？
-5. 为什么没装 CNI 时节点一直是 NotReady？kubelet 是怎么知道"网络没就绪"的？
-6. 如果让你给一个"只要求 Pod 能互通、不在乎网络策略"的小集群选 CNI，你选什么？为什么？
+1. 为什么 Kubernetes v1.24 要移除 `dockershim`？用 `containerd` 和直接用 Docker 的本质区别是什么？
 
-> **CKA 考点标注**（对应域 1：集群架构、安装与配置 25%，**考试权重最高的实操域**）：
-> - **必考命令**：`kubeadm init`（参数含义）、`kubeadm init`（token 续发）、`kubeadm init`（镜像预热）、`kubeadm init`
-> - **必考机制**：init 各阶段、join 的 token + CA hash、CNI 与 Ready 的关系、etcd 备份（snapshot save/restore，第 14 章展开）
-> - **必考排查**：wait-control-plane（镜像/沙箱）、节点 NotReady（kubelet/CNI）、ImagePullBackOff
-> - 考试环境网络通常可达官方源——**通用流程与原理是核心**，国内变通是环境加成
+    ??? success "查看参考答案"
+        Docker 是“全家桶”架构（`dockerd` + `containerd` + CLI/网络/存储抽象），而 Kubernetes 只需要“按 CRI 标准跑容器”这一层。`containerd` 本身就是 Docker 的底层引擎且原生实现 CRI 接口，去掉 `dockershim` 少了一层抽象与故障点，更轻、更快、更稳定（§3.3.1）。本质区别是 K8s 直接通过 gRPC 驱动 `containerd` 而非绕道 `dockerd`；镜像仍遵守 OCI 标准，开发机照样可以用 Docker 构建镜像。
+
+2. 节点、Pod、Service 三个网段为什么必须互不重叠？如果 Pod 网段也配成和节点相同的 `192.168.0.0/16` 会发生什么？
+
+    ??? success "查看参考答案"
+        三者用途完全不同：节点网段是宿主机真实网卡 IP，Pod 网段是 CNI 分配的容器虚拟 IP，Service 网段是 ClusterIP 虚拟地址（§3.2.3）。若 Pod 网段与节点网段重叠，宿主机内核路由表无法区分目标 IP 属于物理主机还是集群 Pod，数据包会被错误转发或直接丢弃，集群网络立刻陷入混乱。正确做法是选明显错开的网段，如节点 `192.168.0.0/24`、Pod `10.244.0.0/16`、Service `10.96.0.0/12`。
+
+3. `kubeadm init` 的七个步骤中，哪一步对应第 2 章的“静态 Pod”？控制面组件为什么必须用静态 Pod 而非 Deployment 来管理？
+
+    ??? success "查看参考答案"
+        对应第 ④ 步（生成静态 Pod 清单至 `/etc/kubernetes/manifests/`），第 ⑤ 步由 `kubelet` 直接监听该目录拉起 `kube-apiserver`、`etcd` 等组件（§3.5）。必须用静态 Pod 是为了打破“先有鸡还是先有蛋”悖论：Deployment 等控制器对象必须写入 `kube-apiserver` 才能调和，而此时 `apiserver` 本身还未启动；静态 Pod 由 `kubelet` 独立管理、不依赖 `apiserver`，适合作为集群自举引擎。
+
+4. 工作节点执行 `kubeadm join` 时，为什么同时需要 `--token` 和 `--discovery-token-ca-cert-hash`？缺一个有什么风险？
+
+    ??? success "查看参考答案"
+        `token` 是控制面签发的一次性入场券（默认 24 小时有效），用来证明“节点是被邀请加入的”；`CA hash` 是控制面根 CA 证书的指纹，用来验证“对方确实是真正的 `kube-apiserver`”（§3.6）。缺 `token` 认证失败无法入群；缺 `CA hash` 则无法防范中间人攻击，可能被伪造的假 `apiserver` 欺骗并窃取节点证书。`token` 过期不影响已加入节点，用 `kubeadm token create --print-join-command` 重新生成即可。
+
+5. 为什么刚 `join` 完、还没安装 CNI 插件时，所有节点状态都一直停留在 `NotReady`？
+
+    ??? success "查看参考答案"
+        `join` 成功仅说明节点已完成 TLS Bootstrap 并向控制面注册了身份，但此时还没有安装 CNI 网络插件，Pod 无法获得 IP、跨节点网络也不通。`kubelet` 会持续检测本机网络插件就绪状态，发现缺失即上报 `NetworkPluginNotReady`，因此 `NotReady` 是正常中间态；部署完 Calico/Cilium/Flannel 后节点会自动转为 `Ready`（§3.6、§3.7.1）。
+
+6. 如果在 `containerd 2.2` 节点上漏改了 `SystemdCgroup = true`（或改错了旧版 1.x 配置路径），会带来什么隐患？为什么控制面初始化失败后不要动辄执行 `kubeadm reset`？
+
+    ??? success "查看参考答案"
+        在 cgroup v2 系统中 `kubelet` 默认使用 `systemd` 驱动；若 `containerd 2.2` 未在 `version = 3` 的新路径 `[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]` 下开启 `SystemdCgroup = true`，两者会争夺不同的 cgroup 驱动树，导致 Pod 资源限额失灵甚至组件异常重启（§3.3.3）。而初始化失败后先别 `kubeadm reset`，是因为多数故障（如 `pause` 镜像超时或 `config.toml` 写错）只需修复根因并重启 `containerd`/`kubelet` 即可自愈；盲目 `reset` 会删掉已生成的证书与配置，徒增排障与重装成本（§3.5）。
+
+7. 给一个“只求测试环境 Pod 能互通、完全不需要 NetworkPolicy”的小型实验集群选 CNI，你选什么？生产通用集群呢？
+
+    ??? success "查看参考答案"
+        小型极简实验集群选 **Flannel**——基于 VXLAN、架构最轻最简单，满足“只要能通”的诉求（§3.7.2）。通用生产集群优先选 **Calico v3.32+**（BGP/VXLAN 高性能 + 原生 `NetworkPolicy` + 排障直观）；若追求超大规模极限性能、L7 策略与替代 `kube-proxy` 的 eBPF 一体化能力，则选 **Cilium**。
+
+!!! tip "CKA 考点标注（域 1：集群架构、安装与配置 · 权重 25%，最高权重域）"
+    - **必考命令**：`kubeadm init`（核心参数与 `v1beta4` 配置文件）、`kubeadm join`、`kubeadm token create --print-join-command`、`kubeadm config images pull`、`kubeadm reset`
+    - **必考机制**：`init` 七步流程与静态 Pod 目录（`/etc/kubernetes/manifests/`）、TLS Bootstrap、`SystemdCgroup = true` 与 cgroup v2、CNI 与 `Ready` 关系、Pod 网段一致性、`etcd` 奇数节点与 HA 拓扑
+    - **必考排障（联动域 5，30%）**：`wait-control-plane` 卡死（镜像/`pause`/cgroup 驱动）、节点持续 `NotReady`（`kubelet` 与 CNI）、网段冲突导致跨节点不通
+    - **考试环境提示**：CKA 考场网络可直连官方镜像源，掌握标准流程与底层原理即可，国内镜像加速属于本地自建加成。

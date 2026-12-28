@@ -1,13 +1,14 @@
-// slide-03.js — 分隔页 15.1
+// slide-03.js — 分隔页 01
 const { divider } = require("./common");
 module.exports = {
-  slideConfig: { type: "divider", index: 3, title: "可观测性三支柱" },
+  slideConfig: { type: "divider", index: 3, title: "可观测性四大信号全景" },
   createSlide(pres) {
     const s = pres.addSlide();
-    divider(s, "15.1", "可观测性三支柱", [
-      "三个问题对应三个数据源：指标 / 日志 / 事件",
-      "互相印证：事件指方向、日志给细节、指标做佐证",
-      "生产可观测性 = 三者组合（Traces 见 §15.5）"
+    divider(s, "01", "可观测性四大信号全景", [
+      "Metrics（指标）：系统状态与用量是否异常？",
+      "Logs（日志）：应用内部具体说了什么？",
+      "Traces（追踪）：请求在微服务链路慢在哪一环？",
+      "Events（事件）：集群对象刚才发生了什么状态变化？"
     ]);
   }
 };

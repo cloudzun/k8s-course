@@ -1,34 +1,31 @@
-// slide-11.js — 16.2.4 网络层排查流程
-const { C, sectionTitle, numBadge, calloutBar } = require("./common");
+// slide-11.js — 网络层：Service / Gateway 502/503 二分排查（archBox + 矢量箭头重绘）
+const { C, FONT, sectionTitle, archBox, arrowRight, arrowDown, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 11, title: "网络层排查" },
+  slideConfig: { type: "diagram", index: 11, title: "Service / Gateway 502/503 排查" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "网络层：访问不通（Service/DNS 排查流程）");
-    const steps = [
-      { t: "Service 有后端吗？", c: "kubectl get endpoints web-svc", d: "ENDPOINTS 为空 = selector 没匹配上（检查 Service 与 Pod 标签）" },
-      { t: "DNS 解析对吗？", c: "kubectl exec xxx -- nslookup web-svc.default.svc", d: "解析失败 = Service 名/命名空间写错，或 coredns 异常" },
-      { t: "连通性：", c: "kubectl exec xxx -- wget -O- http://web-svc", d: "通 = 网络 OK；不通 = kube-proxy/CNI 问题" },
-    ];
-    steps.forEach((st, i) => {
-      const y = 1.4 + i * 1.05;
-      s.addShape("rect", { x: 0.6, y, w: 8.8, h: 0.95, fill: { color: i % 2 ? C.bgLight : C.bgWhite }, line: { color: C.border, width: 1 } });
-      numBadge(s, 0.75, y + 0.25, i + 1, C.primary);
-      s.addText(st.t, {
-        x: 1.35, y: y + 0.08, w: 3.4, h: 0.35,
-        fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-      });
-      s.addText(st.c, {
-        x: 1.35, y: y + 0.45, w: 4.9, h: 0.35,
-        fontSize: 10.5, fontFace: "Consolas", color: C.textDark, margin: 0
-      });
-      s.addText(st.d, {
-        x: 6.35, y: y + 0.08, w: 2.9, h: 0.8,
-        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid,
-        valign: "middle", margin: 0, lineSpacingMultiple: 1.15
-      });
+    sectionTitle(s, "网络层故障树：Service / Gateway 502/503 二分排查", C.bgWhite, "实验 10 Lab 4");
+
+    // 5 步二分排查流程（两行）
+    archBox(s, 0.55, 1.18, 2.6, 1.18, "① 查 EndpointSlice", "get endpointslice -l ...svc\n列表为空？→ 查 selector\n拼错或 readiness 未过", "amber");
+    arrowRight(s, 3.21, 1.66, 0.36, "非空", C.accent);
+    archBox(s, 3.63, 1.18, 2.65, 1.18, "② 直连 Pod IP:端口", "curl <PodIP>:<targetPort>\n不通？→ 查监听 0.0.0.0\n与 targetPort 映射一致", "blue");
+    arrowRight(s, 6.34, 1.66, 0.36, "返回 200", C.accent);
+    archBox(s, 6.76, 1.18, 2.69, 1.18, "③ ClusterIP & CoreDNS", "nslookup svc.ns.svc\n失败？→ 查 CoreDNS\n或 Egress 漏放 53/UDP", "cyan");
+
+    arrowDown(s, 8.0, 2.4, 0.28, "正常", C.primary);
+
+    archBox(s, 5.15, 2.74, 4.3, 1.1, "④ 七层 Gateway API / HTTPRoute", "describe gateway & httproute\n检查 Accepted=True / ResolvedRefs=True / TLS Secret", "blue");
+    s.addShape("leftArrow", { x: 4.71, y: 3.18, w: 0.38, h: 0.22, fill: { color: C.primary } });
+    archBox(s, 0.55, 2.74, 4.1, 1.1, "⑤ NetworkPolicy & 数据面", "查入站/出站白名单（AND vs OR 语义）\n核对 kube-proxy 与 CNI（calico-node）日志", "red");
+
+    card(s, 0.55, 4.02, 8.9, 0.62, C.primary);
+    s.addText("二分法金句：只要直连 <Pod IP>:<targetPort> 返回 200，应用代码即洗脱嫌疑，问题必在 Service / DNS / Gateway / 策略四环节之一。", {
+      x: 0.8, y: 4.08, w: 8.4, h: 0.5,
+      fontSize: 10.6, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
     });
-    calloutBar(s, "经典根因：Service 的 selector 拼错标签（app=web vs app=Web）→ Endpoints 空 → 服务 502——实验 10 Lab 4 亲手踩过。", 4.9);
+
+    calloutBar(s, "经典高频坑：Service selector 标签大小写拼错（app=Web vs app=web）→ EndpointSlice 为空 → 503。", 4.76);
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

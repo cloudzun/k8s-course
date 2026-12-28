@@ -1,47 +1,40 @@
-// slide-20.js — 3.7.3/3.7.4 为什么 Calico 与网段一致
-const { C, sectionTitle, mkSh } = require("./common");
+// slide-19.js — 3.7.1/3.7.2 CNI 角色与主流插件对比
+const { C, sectionTitle } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 20, title: "为什么选 Calico · Pod 网段必须一致" },
+  slideConfig: { type: "table", index: 20, title: "CNI 角色与主流插件对比" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "为什么是 Calico · 一个必须一致的参数", C.bgLight);
-    s.addText("本课程为什么选 Calico", {
-      x: 0.6, y: 1.18, w: 5.3, h: 0.32,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    const reasons = [
-      "性能与模型：BGP 三层路由（数据走真实路由而非隧道封装）——比 Flannel 的 VXLAN 性能好",
-      "NetworkPolicy：第 9 章要演练“网络策略隔离”——Flannel 不支持，Calico 原生支持（教学刚需）",
-      "生产主流：学了就是生产可用的——大量生产集群用 Calico",
-      "实测稳定：本课程在 v1.36 实测通过（多源拉取、三节点互通）",
-    ];
-    reasons.forEach((r, i) => {
-      const y = 1.58 + i * 0.68;
-      s.addShape("rect", { x: 0.6, y, w: 5.35, h: 0.6, fill: { color: i % 2 ? C.bgWhite : C.bgCard } });
-      s.addShape("rect", { x: 0.6, y, w: 0.06, h: 0.6, fill: { color: C.primary } });
-      s.addText(r, {
-        x: 0.9, y, w: 4.9, h: 0.6,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-      });
-    });
-    s.addShape("rect", { x: 6.15, y: 1.58, w: 3.25, h: 2.6, fill: { color: C.bgWhite }, shadow: mkSh() });
-    s.addShape("rect", { x: 6.15, y: 1.58, w: 0.06, h: 2.6, fill: { color: C.accentWarm } });
-    s.addText("CALICO_IPV4POOL_CIDR 必须与 --pod-network-cidr 完全一致", {
-      x: 6.4, y: 1.7, w: 2.8, h: 0.6,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.accentWarm, margin: 0
-    });
-    s.addText("init 时声明的网段是“集群的 Pod 网段约定”，Calico 的 IP 池是“实际分配 IP 的池子”——两者不一致，Calico 分配的 IP 落在约定网段之外，路由就乱了。", {
-      x: 6.4, y: 2.35, w: 2.8, h: 1.1,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0, lineSpacingMultiple: 1.15
-    });
-    s.addText("⚠ 这是 CNI 安装中最常见的错误点。", {
-      x: 6.4, y: 3.5, w: 2.8, h: 0.4,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.accentWarm, margin: 0
-    });
-    s.addText("决策逻辑：教学选型 = “性能可用 + 支持全部要教的功能（网络策略）+ 生产通用”；Flannel 适合“只想通网”的极简场景；Cilium 是“更强但更复杂”的进阶选项", {
-      x: 0.6, y: 4.45, w: 8.8, h: 0.55,
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "CNI 的角色与主流插件对比");
+    s.addText("CNI（容器网络接口）插件：Pod 创建时分配 IP、配置网卡、建立跨节点路由——没有 CNI：Pod 没有 IP、节点间不通、节点不 Ready（必须装）", {
+      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
       fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    });
+    s.addText("CNI 不止管“连通”：还包含 IPAM（IP 地址管理）——负责 Pod IP 的分配/回收；--pod-network-cidr 就是给 IPAM 划定“IP 池”范围", {
+      x: 0.6, y: 1.5, w: 8.8, h: 0.35,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    });
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 11.5 };
+    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.primary, bold: true, valign: "middle" });
+    const rows = [
+      [{ text: "插件", options: hdr }, { text: "网络模型", options: hdr }, { text: "特点", options: hdr }, { text: "适用场景", options: hdr }],
+      [{ text: "Flannel", options: mkF(0) }, { text: "VXLAN 覆盖网络（overlay）", options: celA }, { text: "最简单、最轻量，Pod 间二层互通", options: celB }, { text: "学习、小型集群、“能通”就行", options: celA }],
+      [{ text: "Calico（本课程）", options: mkF(1) }, { text: "BGP 三层路由（可选 overlay）", options: celB }, { text: "性能好、原生支持 NetworkPolicy（第 9 章必需）、可扩展", options: celA }, { text: "生产主流；需要网络策略/性能", options: celB }],
+      [{ text: "Cilium", options: mkF(0) }, { text: "eBPF 内核编程", options: celA }, { text: "性能最强、功能最丰富（策略/可观测/服务网格）", options: celB }, { text: "大型生产、要求高（学习曲线陡）", options: celA }],
+      [{ text: "Weave", options: mkF(1) }, { text: "覆盖网络", options: celB }, { text: "简单易用、自带 DNS 加密", options: celA }, { text: "小规模、追求简单", options: celB }],
+      [{ text: "云厂商自带", options: mkF(0) }, { text: "云网络直通", options: celA }, { text: "与云 VPC 集成好", options: celB }, { text: "托管集群（EKS 等）默认", options: celA }],
+    ];
+    s.addTable(rows, {
+      fontFace: "Microsoft YaHei",
+      x: 0.6, y: 1.95, w: 8.8, colW: [1.75, 2.35, 2.7, 2.0],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.44,
+    });
+    s.addText("理解 IPAM 才能理解“Pod IP 从哪来、为什么不会耗尽/冲突”（IP 耗尽排障见第 16 章）", {
+      x: 0.6, y: 4.75, w: 8.8, h: 0.35,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
   }
 };

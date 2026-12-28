@@ -1,40 +1,55 @@
-// slide-15.js — 10.4.5/10.4.6 在线扩容与快照
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-15.js — PVC 在线扩容与 VolumeSnapshot（同步 v1.38 教材）
+const { C, FONT, sectionTitle, card, codeBlock, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "cards", index: 15, title: "在线扩容与快照" },
+  slideConfig: { type: "cards", index: 15, title: "在线扩容与 VolumeSnapshot" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "在线扩容 · Volume Snapshot", C.bgLight);
-    // 左：在线扩容
-    card(s, 0.6, 1.15, 4.3, 3.25, C.primary);
-    s.addText("PVC 在线扩容（不重建 Pod）", {
-      x: 0.8, y: 1.25, w: 3.9, h: 0.4,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    sectionTitle(s, "PVC 在线扩容与 VolumeSnapshot", C.bgLight, "生产运维");
+
+    // 左卡：两阶段在线扩容
+    card(s, 0.55, 1.08, 4.35, 3.52, C.primary);
+    s.addText("PVC 两阶段在线扩容（Volume Expansion）", {
+      x: 0.8, y: 1.18, w: 3.9, h: 0.32,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    s.addText("问题：磁盘满了怎么办？生产刚需\n前提：StorageClass 的 allowVolumeExpansion: true（未开启则 PVC 的 storage 不可改）\n生效：底层存储支持时应用无感（local-path 支持）；部分存储需 Pod 重启\n⚠ 只能扩不能缩——缩减有数据风险，K8s 不支持", {
-      x: 0.8, y: 1.7, w: 3.9, h: 1.85,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.22, margin: 0
+    s.addText("前提：StorageClass 开启 allowVolumeExpansion: true\n① 控制面：external-resizer 扩底层云盘/块设备\n    → 状态出现 FileSystemResizePending\n② 节点面：kubelet 调 CSI Node 执行 resize2fs / xfs_growfs\n    → 绝大多数现代云盘零中断、无需重启 Pod\n边界：只能扩容、严禁缩容（防破坏文件系统）\n进阶：VolumeAttributesClass（GA）支持在线调优 IOPS", {
+      x: 0.8, y: 1.54, w: 3.9, h: 2.02,
+      fontSize: 9.7, fontFace: FONT.SANS, color: C.textDark, lineSpacingMultiple: 1.28, margin: 0
     });
-    codeBlock(s, 0.8, 3.65, 3.9, 0.6, `kubectl patch pvc mysqldata \\
-  -p '{"spec":{"resources":{"requests":{"storage":"10Gi"}}}}'`, 9.5);
-    // 右：快照
-    card(s, 5.1, 1.15, 4.3, 3.25, C.accent);
-    s.addText("VolumeSnapshot · 存储快照（数据保护）", {
-      x: 5.3, y: 1.25, w: 3.9, h: 0.4,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    codeBlock(s, 0.78, 3.64, 3.92, 0.82,
+`kubectl patch pvc mysqldata \\
+  -p '{"spec":{"resources":{"requests":{"storage":"10Gi"}}}}'
+kubectl get pvc mysqldata -w`, 8.8);
+
+    // 右卡：VolumeSnapshot 三对象对称模型 + 恢复
+    card(s, 5.1, 1.08, 4.35, 3.52, C.accent);
+    s.addText("VolumeSnapshot（snapshot.storage.k8s.io/v1）", {
+      x: 5.35, y: 1.18, w: 3.9, h: 0.32,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
     });
-    s.addText("CSI 快照：给 PVC 打“时间点快照”——比拷贝文件更一致、更快\n用途：备份前的快速一致快照 / 数据库迁移 / 测试环境克隆\n恢复：从快照创建新 PVC（VolumeSnapshotContent）\n前提：底层 CSI 驱动支持快照——local-path 不支持；云盘/NFS 类支持\n示例：source.persistentVolumeClaimName: mysqldata", {
-      x: 5.3, y: 1.7, w: 3.9, h: 2.55,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.22, margin: 0
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.accent }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 9.2 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.MONO, fontSize: 8.4, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 8.8, color: C.textDark, valign: "middle" };
+    s.addTable([
+      [{ text: "快照对象", options: hdr }, { text: "类比", options: hdr }, { text: "职责", options: hdr }],
+      [{ text: "VolumeSnapshotClass", options: celA }, { text: "SC", options: celB }, { text: "声明 driver 与 Retain/Delete", options: celB }],
+      [{ text: "VolumeSnapshot", options: celA }, { text: "PVC", options: celB }, { text: "用户发起的快照请求（NS 级）", options: celB }],
+      [{ text: "VolumeSnapshotContent", options: celA }, { text: "PV", options: celB }, { text: "底层物理快照元数据（集群级）", options: celB }],
+    ], {
+      fontFace: FONT.SANS, x: 5.32, y: 1.56, w: 3.92, colW: [1.58, 0.56, 1.78],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.38
     });
-    card(s, 0.6, 4.55, 8.8, 0.7, C.accentWarm);
-    s.addText("与第 14 章 etcd 快照的区别：etcd 快照保“集群状态”、VolumeSnapshot 保“应用数据”——两者互补（Velero 灾备就是组合使用）", {
-      x: 0.9, y: 4.62, w: 8.2, h: 0.55,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark,
-      lineSpacingMultiple: 1.15, margin: 0
+    s.addText("恢复/克隆：新建 PVC 指定 dataSource 指向快照（≥ 原容量）", {
+      x: 5.32, y: 3.16, w: 3.92, h: 0.24,
+      fontSize: 9.2, fontFace: FONT.SANS, bold: true, color: C.textBody, margin: 0
     });
+    codeBlock(s, 5.32, 3.44, 3.92, 1.02,
+`dataSource:
+  name: mysqldata-snap-20261228
+  kind: VolumeSnapshot
+  apiGroup: snapshot.storage.k8s.io
+# 注：local-path 默认不支持快照`, 9);
+
+    calloutBar(s, "灾备互补：etcd 快照保“集群资源状态（YAML）”，VolumeSnapshot 保“应用业务数据”；Velero 灾备将两者结合使用。", 4.78);
   }
 };

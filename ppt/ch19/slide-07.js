@@ -1,53 +1,48 @@
-// slide-07.js — 19.2 域 2 工作负载与调度 + 域 3 服务与网络
-const { C, sectionTitle } = require("./common");
+// slide-07.js — Helm v4 / Kustomize 与 CRD / Operator 考点速查
+const { C, FONT, sectionTitle, card, codeBlock, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 7, title: "域 2 与域 3 考点" },
+  slideConfig: { type: "code", index: 7, title: "Helm Kustomize 与 CRD 考点" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "域 2 工作负载与调度（15%） · 域 3 服务与网络（20%）");
-    const mkTitle = (t, x) => {
-      s.addText(t, {
-        x, y: 1.1, w: 4.3, h: 0.3,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-      });
-    };
-    mkTitle("域 2 工作负载与调度（15%）", 0.6);
-    mkTitle("域 3 服务与网络（20%）", 5.1);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 11 };
-    const celA = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 10.5, color: C.primary, bold: true, valign: "middle" });
-    const mkL = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: "Consolas", fontSize: 10, color: C.accent, valign: "middle" });
-    const rowsL = [
-      [{ text: "考点 / 机制", options: hdr }, { text: "教材/实验", options: hdr }],
-      [{ text: "Pod 配置：探针三件套、resources、restartPolicy、imagePullPolicy", options: mkF(0) }, { text: "第4章/实验02", options: mkL(0) }],
-      [{ text: "控制器：Deployment 滚动更新/回滚（rollout status/undo）、STS/DS/Job/CronJob", options: mkF(1) }, { text: "第5章/实验03", options: mkL(1) }],
-      [{ text: "调度：nodeSelector、亲和（required/preferred）、污点容忍（三种 effect）、PDB", options: mkF(0) }, { text: "第6章/实验04", options: mkL(0) }],
-      [{ text: "HPA：kubectl autoscale --cpu=60% --min --max", options: mkF(1) }, { text: "第7章/实验05", options: mkL(1) }],
-    ];
-    const rowsR = [
-      [{ text: "考点 / 机制", options: hdr }, { text: "教材/实验", options: hdr }],
-      [{ text: "Service：expose、类型（ClusterIP/NodePort/headless）、Endpoints", options: mkF(0) }, { text: "第9章/实验07", options: mkL(0) }],
-      [{ text: "Ingress：host/path 规则、TLS（tls Secret）、ingressClassName", options: mkF(1) }, { text: "第9章/实验07", options: mkL(1) }],
-      [{ text: "NetworkPolicy：podSelector/ipBlock、ingress/egress、放行 DNS", options: mkF(0) }, { text: "第9章/实验07", options: mkL(0) }],
-      [{ text: "DNS：svc.ns.svc 解析、nslookup", options: mkF(1) }, { text: "第9章", options: mkL(1) }],
-    ];
-    s.addTable(rowsL, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.5, w: 4.3, colW: [3.05, 1.25],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.62,
+    sectionTitle(s, "Helm v4 / Kustomize 与 CRD 排查高频考点", C.bgWhite, "新版增量");
+
+    // 左列：Helm v4 & Kustomize
+    card(s, 0.55, 1.12, 4.35, 3.48, C.primary);
+    s.addText("Helm v4 & Kustomize（考场常用命令）", { x: 0.8, y: 1.22, w: 3.9, h: 0.3, fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0 });
+    codeBlock(s, 0.78, 1.58, 3.9, 2.38,
+      "# Helm（先 template 预览再装，查 helm.sh/docs）\n" +
+      "helm repo add bitnami https://charts.bitnami.com/bitnami\n" +
+      "helm template app ./chart -f values-prod.yaml\n" +
+      "helm install app repo/chart -n ns --create-namespace\n" +
+      "helm upgrade app repo/chart --set replicaCount=3\n" +
+      "helm rollback app 1 -n ns\n\n" +
+      "# Kustomize（kubectl 内置 -k）\n" +
+      "kubectl kustomize overlays/prod > rendered.yaml\n" +
+      "kubectl apply -k overlays/prod",
+      8.7);
+    s.addText("避坑：考场先跑 helm version 区分 v3/v4（v4 已将 --atomic/--force 改为 --rollback-on-failure/--force-replace）。", {
+      x: 0.78, y: 4.02, w: 3.9, h: 0.5, fontSize: 9.5, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.22, margin: 0
     });
-    s.addTable(rowsR, {
-      fontFace: "Microsoft YaHei",
-      x: 5.1, y: 1.5, w: 4.3, colW: [3.05, 1.25],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.62,
+
+    // 右列：CRD & Operator 排查
+    card(s, 5.1, 1.12, 4.35, 3.48, C.accent);
+    s.addText("CRD 与 Operator（查看、导出与排查）", { x: 5.35, y: 1.22, w: 3.9, h: 0.3, fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0 });
+    codeBlock(s, 5.33, 1.58, 3.9, 2.38,
+      "# 1. 查集群已安装 CRD 与导出到题目指定文件\n" +
+      "kubectl get crd | grep -i cert\n" +
+      "kubectl get crd <name> -o yaml > ~/crd.yaml\n\n" +
+      "# 2. 查 CRD Schema 文档（无需翻源码）\n" +
+      "kubectl explain certificate.spec --recursive\n\n" +
+      "# 3. 排查 CR 未生效 / 状态异常\n" +
+      "kubectl get <cr-kind> -A\n" +
+      "kubectl describe <cr-kind> <name> -n <ns>\n" +
+      "kubectl logs -n <op-ns> deploy/<operator>",
+      8.7);
+    s.addText("考点常见题型：列出某组件 CRD、用 explain 提取 spec 字段解释写入文件、安装/升级 Helm Chart 并指定 ns。", {
+      x: 5.33, y: 4.02, w: 3.9, h: 0.5, fontSize: 9.5, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.22, margin: 0
     });
-    s.addText("域 2 + 域 3 合计 35%：对应实验 02（Pod）/ 03（控制器）/ 04（调度）/ 05（HPA）/ 07（Service、Ingress、NetworkPolicy）。", {
-      x: 0.6, y: 4.75, w: 8.8, h: 0.35,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+
+    calloutBar(s, "白名单提示：考场可访问 https://helm.sh/docs 快速核对 Helm 子命令与 values 示例。", 4.76);
+    slideFooter(s, "第 19 章 新版 CKA 考试指南");
   }
 };

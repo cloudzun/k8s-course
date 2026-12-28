@@ -1,37 +1,56 @@
-// slide-05.js — 18.1.2 架构设计：数据与应用分离
-const { C, sectionTitle, card, bigCallout } = require("./common");
+// slide-05.js — WordPress 完整生产架构页（archBox + 矢量箭头重绘）
+const { C, FONT, SHAPE, sectionTitle, archBox, arrowRight, arrowDown, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 5, title: "架构设计：数据与应用分离" },
+  slideConfig: { type: "diagram", index: 5, title: "WordPress 完整生产架构" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "架构设计：数据与应用分离（核心原则）");
-    // 第一行：入口与分发
-    s.addShape("rect", { x: 0.6, y: 1.2, w: 1.0, h: 0.7, fill: { color: C.bgWhite }, line: { color: C.secondary, width: 1 } });
-    s.addText("用户", { x: 0.6, y: 1.2, w: 1.0, h: 0.7, fontSize: 13, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0 });
-    s.addText("→", { x: 1.66, y: 1.32, w: 0.25, h: 0.4, fontSize: 14, fontFace: "Microsoft YaHei", color: C.secondary, align: "center", margin: 0 });
-    s.addShape("rect", { x: 1.95, y: 1.2, w: 2.35, h: 0.7, fill: { color: "E8F4FD" }, line: { color: "4A90D9", width: 1 } });
-    s.addText("Ingress\nwp.example.com 域名路由 + TLS", { x: 2.0, y: 1.25, w: 2.25, h: 0.6, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0 });
-    s.addText("→", { x: 4.36, y: 1.32, w: 0.25, h: 0.4, fontSize: 14, fontFace: "Microsoft YaHei", color: C.secondary, align: "center", margin: 0 });
-    s.addShape("rect", { x: 4.65, y: 1.2, w: 2.0, h: 0.7, fill: { color: "E8F4FD" }, line: { color: "4A90D9", width: 1 } });
-    s.addText("WordPress Service\nClusterIP 负载均衡", { x: 4.7, y: 1.25, w: 1.9, h: 0.6, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0 });
-    s.addText("↓ 前端线", { x: 2.0, y: 1.98, w: 1.4, h: 0.3, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.primary, align: "center", margin: 0 });
-    s.addText("↓ 数据线", { x: 6.6, y: 1.98, w: 1.4, h: 0.3, fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.accent, align: "center", margin: 0 });
-    // 第二行：两条数据线（前端 vs 数据库）
-    card(s, 0.6, 2.35, 4.3, 1.3, C.primary);
-    s.addText("WordPress Deployment（前端 · 无状态）", { x: 0.9, y: 2.5, w: 3.8, h: 0.32, fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0 });
-    s.addText("多副本 + HPA + 探针——删了重建不影响业务，可随时折腾（扩缩/滚动更新）", { x: 0.9, y: 2.85, w: 3.8, h: 0.34, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("数据挂 PVC：wordpress-pvc（上传文件/主题）", { x: 0.9, y: 3.22, w: 3.8, h: 0.3, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0 });
-    card(s, 5.1, 2.35, 4.3, 1.3, C.accent);
-    s.addText("MySQL StatefulSet（数据库 · 有状态）", { x: 5.4, y: 2.5, w: 3.8, h: 0.32, fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0 });
-    s.addText("稳定标识 mysql-0 · 有序启动 · 独立 PVC（数据持久、身份稳定）", { x: 5.4, y: 2.85, w: 3.8, h: 0.34, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("密码 = Secret mysql-pass（不落 yaml）；经 MySQL Service 服务名连接", { x: 5.4, y: 3.22, w: 3.8, h: 0.3, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0 });
-    // 读图要点
-    s.addShape("rect", { x: 0.6, y: 3.85, w: 8.8, h: 0.55, fill: { color: C.bgBlue } });
-    s.addShape("rect", { x: 0.6, y: 3.85, w: 0.05, h: 0.55, fill: { color: C.primary } });
-    s.addText("读图要点：一条入口、两条数据线——所有流量经 Ingress → Service 分发；前端无状态挂 PVC，数据库有状态独立 PVC + Secret。", {
-      x: 0.85, y: 3.85, w: 8.3, h: 0.55, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    sectionTitle(s, "WordPress 完整生产架构（Gateway API 全链路）", C.bgWhite, "架构重绘");
+
+    // 命名空间边界框
+    s.addShape(SHAPE.ROUND_RECT, {
+      x: 0.45, y: 1.05, w: 9.1, h: 3.55, rectRadius: 0.1,
+      fill: { color: "F8FAFC" }, line: { color: "326CE5", width: 1.1, dashType: "dash" },
     });
-    bigCallout(s, "决策记忆：“能无状态就无状态，必须有状态就给它最稳妥的家”——分离是容器化架构的第一原则。", 4.6, 0.85);
+    s.addText("Namespace: wordpress（默认拒绝 + NetworkPolicy 东西向隔离边界）", {
+      x: 0.65, y: 1.11, w: 6.2, h: 0.24,
+      fontSize: 9.5, fontFace: FONT.SANS, bold: true, color: "1E3A8A", margin: 0,
+    });
+
+    // 上层：南北向流量入口链路
+    archBox(s, 0.62, 1.48, 1.5, 1.05, "用户流量", "wp.example.com\nHTTPS :443", "amber");
+    arrowRight(s, 2.18, 1.89, 0.34, "TLS", C.accentWarm);
+    archBox(s, 2.58, 1.48, 2.38, 1.05, "Gateway API 入口", "Gateway + HTTPRoute\n(Envoy Gateway v1.10)\n替代已退役 ingress-nginx", "blue");
+    arrowRight(s, 5.02, 1.89, 0.34, "路由", C.primary);
+    archBox(s, 5.42, 1.48, 1.82, 1.05, "Service", "wordpress\nClusterIP :80\nEndpointSlice", "cyan");
+    arrowRight(s, 7.3, 1.89, 0.32, "DNAT", C.cyan);
+    archBox(s, 7.68, 1.48, 1.68, 1.05, "保护与弹性", "HPA (2–5 副本)\nPDB minAvail=1\n探针 + preStop", "slate");
+
+    // 垂直连接：Service → WordPress Deployment
+    arrowDown(s, 6.22, 2.57, 0.35, "转发", C.primary);
+
+    // 下层：应用层 ↔ NetworkPolicy ↔ 数据层
+    archBox(s, 0.62, 2.98, 2.45, 1.42, "WordPress Deployment", "无状态多副本 Web 前端\n挂载 wp-content PVC\n（生产多节点需 RWX）", "green");
+    s.addText("⇄  TCP 3306\n（白名单放行）", {
+      x: 3.12, y: 3.45, w: 1.18, h: 0.48,
+      fontSize: 8.8, fontFace: FONT.SANS, bold: true, color: C.danger, align: "center", valign: "middle", margin: 0,
+    });
+    // NetworkPolicy 闸门框
+    s.addShape(SHAPE.ROUND_RECT, {
+      x: 4.35, y: 2.98, w: 1.38, h: 1.42, rectRadius: 0.08,
+      fill: { color: "FEF2F2" }, line: { color: "DC2626", width: 1.2 },
+    });
+    s.addText("NetworkPolicy\n零信任闸门\n\n仅放行\napp=wordpress\n→ mysql:3306\n+ DNS 53", {
+      x: 4.41, y: 3.04, w: 1.26, h: 1.3,
+      fontSize: 8.5, fontFace: FONT.SANS, bold: true, color: "991B1B", align: "center", valign: "middle", margin: 0, lineSpacingMultiple: 1.15,
+    });
+    arrowRight(s, 5.79, 3.58, 0.36, "允许", C.accent);
+    archBox(s, 6.21, 2.98, 3.15, 1.42, "MySQL StatefulSet（有状态）", "稳定标识 mysql-0 + Headless Service\nvolumeClaimTemplates → 独立 PVC\n凭据：Secret mysql-pass（零明文）", "amber");
+
+    // 隐形连线说明 WordPress 与 Service
+    s.addShape(SHAPE.LINE, { x: 1.85, y: 2.75, w: 4.37, h: 0, line: { color: C.primary, width: 1.2, dashType: "dot" } });
+    s.addShape(SHAPE.LINE, { x: 1.85, y: 2.75, w: 0, h: 0.22, line: { color: C.primary, width: 1.2 } });
+
+    calloutBar(s, "读图原则：“一条现代入口（Gateway API）、两层分离（前端无状态 / 数据库有状态）、一道安全闸门（NetworkPolicy）”。", 4.76);
+    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
   }
 };

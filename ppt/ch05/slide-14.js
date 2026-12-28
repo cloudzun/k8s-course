@@ -1,49 +1,39 @@
-// slide-14.js — 5.3.3-5.3.4 稳定存储与有序部署/更新
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-13.js — StatefulSet 稳定拓扑架构（archBox + 矢量箭头重绘）
+const { C, FONT, sectionTitle, archBox, arrowDown, pillTag, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "mixed", index: 14, title: "稳定存储与有序性" },
+  slideConfig: { type: "mixed", index: 14, title: "StatefulSet 稳定拓扑与标识" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "稳定存储与有序部署/更新");
-    codeBlock(s, 0.6, 1.25, 4.55, 2.1,
-`volumeClaimTemplates（卷声明模板）
-自动为每个副本创建独立 PVC：
-  web-0 → PVC web-data-web-0
-  web-1 → PVC web-data-web-1
-  web-2 → PVC web-data-web-2
+    s.background = { color: C.bgLight };
+    sectionTitle(s, "StatefulSet 稳定拓扑：名、网、盘三位一体", C.bgLight, "有状态解法");
 
-Pod 删了重建 → 还绑同一个 PVC
-（数据不丢）`, 10.5);
-    card(s, 5.35, 1.25, 4.05, 2.1, C.primary);
-    s.addText("与 Deployment 的本质区别", {
-      x: 5.6, y: 1.38, w: 3.6, h: 0.34,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    // 顶层：StatefulSet 与 Headless Service 并排
+    archBox(s, 0.55, 1.16, 4.35, 0.78, "StatefulSet: mysql（replicas: 3）", "有序创建 0 → 1 → 2  ｜  有序缩容/更新 2 → 1 → 0", "blue");
+    archBox(s, 5.1, 1.16, 4.35, 0.78, "Headless Service: mysql-svc", "clusterIP: None → 为每个 Pod 生成唯一 DNS 记录", "cyan");
+
+    // 向下箭头连到三个 Pod
+    [1.82, 4.89, 7.96].forEach((x, i) => {
+      arrowDown(s, x, 2.0, 0.28, i === 0 ? "① 先启动" : (i === 1 ? "② 次启动" : "③ 后启动"), i === 0 ? C.accent : C.primary);
     });
-    s.addText("· Deployment：所有副本共享同一个卷（或各自临时卷）\n· StatefulSet：每个副本有自己专属的卷\n——这就是“身份与数据绑定”", {
-      x: 5.6, y: 1.8, w: 3.6, h: 1.4,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0, lineSpacingMultiple: 1.15
-    });
-    const ord = [
-      { t: "部署有序", d: "web-0 先创建且 Running 后，才创建 web-1、再 web-2（rollout status 依次就绪）", c: C.primary },
-      { t: "缩容有序", d: "从大到小删除：先 web-2、再 web-1、最后 web-0", c: C.accent },
-      { t: "更新有序", d: "逆序逐个更新（web-2 → web-1 → web-0），保证主节点 web-0 最后更新", c: C.accentWarm },
+
+    // 中层：三个稳定 Pod + 唯一 DNS
+    const pods = [
+      { name: "mysql-0（主库 Primary）", dns: "mysql-0.mysql-svc.default.svc", pvc: "PVC: data-mysql-0", theme: "green" },
+      { name: "mysql-1（从库 Replica）", dns: "mysql-1.mysql-svc.default.svc", pvc: "PVC: data-mysql-1", theme: "blue" },
+      { name: "mysql-2（从库 Replica）", dns: "mysql-2.mysql-svc.default.svc", pvc: "PVC: data-mysql-2", theme: "blue" },
     ];
-    ord.forEach((cd, i) => {
-      const x = 0.6 + i * 2.98;
-      card(s, x, 3.55, 2.83, 1.12, cd.c);
-      s.addText(cd.t, {
-        x: x + 0.2, y: 3.63, w: 2.45, h: 0.32,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: cd.c, margin: 0
-      });
-      s.addText(cd.d, {
-        x: x + 0.2, y: 4.0, w: 2.45, h: 0.62,
-        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-      });
+    pods.forEach((p, i) => {
+      const x = 0.55 + i * 3.07;
+      archBox(s, x, 2.32, 2.76, 0.88, p.name, p.dns, p.theme);
+      arrowDown(s, x + 1.27, 3.24, 0.25, "独占绑定", C.accentWarm);
+      archBox(s, x, 3.53, 2.76, 0.68, p.pvc, "重建后仍挂载同一块盘（不丢不串）", "amber");
     });
-    s.addText("podManagementPolicy：默认 OrderedReady（严格有序）；副本间无“谁先谁后”依赖（如无主从关系的缓存集群）→ 设 Parallel——所有副本并行创建/删除，扩缩容从几分钟降到秒级", {
-      x: 0.6, y: 4.82, w: 8.8, h: 0.5,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0, lineSpacingMultiple: 1.1
-    });
+
+    // 底部要点标签
+    pillTag(s, 0.55, 4.32, 2.8, "① 身份稳定：<sts>-<序号>", C.bgBlue, C.primary);
+    pillTag(s, 3.55, 4.32, 2.9, "② 存储固定：volumeClaimTemplates", C.bgWarn, C.accentWarm);
+    pillTag(s, 6.65, 4.32, 2.8, "③ 启停有序：OrderedReady / Parallel", C.bgAccent, C.accent);
+
+    calloutBar(s, "防误删保护：默认删除/缩容 StatefulSet 不删 PVC（可通过 persistentVolumeClaimRetentionPolicy 按需配置，v1.32 GA）。", 4.78);
   }
 };

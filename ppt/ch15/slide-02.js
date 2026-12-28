@@ -1,28 +1,28 @@
-// slide-02.js — 学习目标
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-02.js — 学习目标（v3.0）
+const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "学习目标", C.bgLight);
+    sectionTitle(s, "学习目标", C.bgLight, "K8s v1.38");
     const goals = [
-      "说出可观测性三支柱（指标/日志/事件）各自回答什么问题",
-      "区分实时指标（metrics-server / kubectl top）与完整监控（Prometheus 体系）的定位",
-      "画出 Prometheus 体系的最小架构（采集/存储/告警/展示）——不深挖 PromQL",
-      "解释 Kubernetes 的日志架构（stdout 标准）与两种收集模式（sidecar / daemonset）",
-      "知道事件的来源与用途（kubectl get events）",
-      "理解审计日志的概念（apiserver 请求全记录）",
-      "用三支柱配合定位一个故障（哪个支柱回答哪一步）",
+      "理解可观测性四大信号（指标 / 日志 / 追踪 / 事件）的分工与协同关系",
+      "区分实时指标（metrics-server / kubectl top）与 Prometheus + kube-state-metrics",
+      "掌握 PromQL 高频查询、ServiceMonitor 声明与高基数标签风险",
+      "应用 RED（业务）与 USE（资源）黄金指标，设计 Alertmanager 告警收敛规则",
+      "理解 stdout/stderr 日志唯一标准、DaemonSet vs Sidecar 与 Loki vs ES 选型",
+      "区分 Kubernetes 事件（短期流水账）与审计日志（API Server 安全合规记录）",
+      "掌握 OpenTelemetry Collector + Prometheus + Loki + Tempo + Grafana 现代落地栈",
     ];
     goals.forEach((g, i) => {
-      const y = 1.25 + i * 0.62;
-      numBadge(s, 0.7, y + 0.03, i + 1);
+      const y = 1.2 + i * 0.56;
+      numBadge(s, 0.7, y + 0.04, i + 1);
       s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.55,
-        fontSize: 13, fontFace: "Microsoft YaHei",
+        x: 1.32, y, w: 8.05, h: 0.48,
+        fontSize: 12.8, fontFace: FONT.SANS,
         color: C.textDark, valign: "middle", margin: 0
       });
     });
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

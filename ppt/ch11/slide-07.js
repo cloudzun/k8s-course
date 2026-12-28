@@ -1,49 +1,44 @@
-// slide-07.js — 11.2.2 OIDC 企业集成
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-07.js — OIDC 企业集成与 StructuredAuthenticationConfiguration (GA)
+const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 7, title: "OIDC 企业集成" },
+  slideConfig: { type: "diagram", index: 7, title: "OIDC 结构化认证配置" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "OIDC：企业人员认证的事实标准");
-    // 四步流程框
-    const steps = [
-      "用户登录企业 SSO\n（Keycloak/AD/Okta）\n拿 ID Token（JWT）",
-      "kubectl 用 token\n访问 apiserver",
-      "OIDC 认证器验证签名\n提取 username / groups\n（来自 token 声明）",
-      "之后的 RBAC 照常工作\n（username/groups\n参与授权）",
-    ];
-    steps.forEach((t, i) => {
-      const x = 0.6 + i * 2.27;
-      s.addShape("rect", {
-        x, y: 1.2, w: 2.0, h: 1.5,
-        fill: { color: i === 3 ? "E8F8E8" : "E8F4FD" },
-        line: { color: i === 3 ? "5BA85B" : "4A90D9", width: 1 }
-      });
-      s.addText(String(i + 1), {
-        x: x + 0.6, y: 1.25, w: 0.8, h: 0.3,
-        fontSize: 11, fontFace: "Microsoft YaHei", bold: true, color: C.primary, align: "center", margin: 0
-      });
-      s.addText(t, {
-        x: x + 0.08, y: 1.55, w: 1.84, h: 1.05,
-        fontSize: 10, fontFace: "Microsoft YaHei", color: C.textDark,
-        align: "center", valign: "top", margin: 0, lineSpacingMultiple: 1.05
-      });
+    sectionTitle(s, "OIDC 企业认证与结构化配置", C.bgWhite, "v1.34+ GA");
+
+    // 顶部四步 OIDC 矢量流程
+    archBox(s, 0.55, 1.1, 1.98, 1.0, "① 登录企业 SSO", "Keycloak / Okta / AD\n签发短期 ID Token (JWT)", "slate");
+    arrowRight(s, 2.58, 1.49, 0.3, "", C.primary);
+    archBox(s, 2.93, 1.1, 1.98, 1.0, "② kubectl 携带 Token", "kubelogin 插件自动刷新\n发送 Bearer JWT", "blue");
+    arrowRight(s, 4.96, 1.49, 0.3, "", C.primary);
+    archBox(s, 5.31, 1.1, 1.98, 1.0, "③ API Server 验签", "CEL 校验/过滤声明\n提取 username / groups", "cyan");
+    arrowRight(s, 7.34, 1.49, 0.3, "", C.accent);
+    archBox(s, 7.69, 1.1, 1.76, 1.0, "④ RBAC 照常授权", "基于 oidc:user 与\ncorp:group 匹配绑定", "green");
+
+    // 中部：StructuredAuthenticationConfiguration YAML vs 说明
+    s.addText("现代标准：--authentication-config 加载 YAML（支持多 OIDC 源 · CEL 映射 · 热加载无需重启）", {
+      x: 0.55, y: 2.26, w: 8.9, h: 0.28,
+      fontSize: 10.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    for (let i = 0; i < 3; i++) {
-      s.addText("→", { x: 2.63 + i * 2.27, y: 1.72, w: 0.28, h: 0.4, fontSize: 16, fontFace: "Microsoft YaHei", color: C.secondary, align: "center", margin: 0 });
-    }
-    // 配置
-    codeBlock(s, 0.6, 2.95, 8.8, 0.8,
-`apiserver 配置（kubeadm 环境改 manifest）：
---oidc-issuer-url / --oidc-client-id / --oidc-username-claim / --oidc-groups-claim`, 10.5);
-    // 好处
-    card(s, 0.6, 3.95, 8.8, 1.05, C.accent);
-    s.addText("好处：统一账号体系（员工离职一个按钮禁用）· 支持 MFA · 组（groups）随 SSO 自动映射到 RBAC；实操：kubectl oidc-login 插件完成登录换 token 流程（进阶）", {
-      x: 0.9, y: 4.05, w: 8.2, h: 0.85, fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.15
-    });
-    s.addText("核心认知：证书认证适合“少量管理员”，OIDC 适合“大量企业用户”——考试不考 OIDC 配置，但真实企业环境绕不开。", {
-      x: 0.6, y: 5.12, w: 8.8, h: 0.4, fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
-    });
+    codeBlock(s, 0.55, 2.58, 5.55, 2.08,
+`apiVersion: apiserver.config.k8s.io/v1
+kind: AuthenticationConfiguration
+jwt:
+- issuer:
+    url: https://sso.company.internal/realms/k8s
+    audiences: ["kubernetes-prod"]
+  claimMappings:
+    username:
+      expression: "'oidc:' + claims.email"
+    groups:
+      expression: "claims.groups.map(g, 'corp:' + g)"
+  claimValidationRules:
+  - expression: "claims.email_verified == true"`, 8.8);
+
+    // 右侧优势卡片
+    archBox(s, 6.28, 2.58, 3.17, 0.98, "传统 Flag 参数 vs 结构化配置", "传统：--oidc-issuer-url 等只能配 1 个源\n现代：支持多 IdP + CEL 动态校验与前缀隔离", "blue");
+    archBox(s, 6.28, 3.68, 3.17, 0.98, "企业级安全收益", "员工离职在 SSO 禁用即失权\n天然支持 MFA · 零接触静态 K8s 证书", "green");
+
+    calloutBar(s, "核心定位：X.509 证书适合少量集群管理员；OIDC + StructuredAuthenticationConfiguration 是企业大规模人员的事实标准。", 4.82);
   }
 };

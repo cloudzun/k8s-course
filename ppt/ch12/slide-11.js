@@ -1,33 +1,32 @@
-// slide-11.js — 12.2.4 违规的后果（报错解读）
-const { C, sectionTitle, codeBlock, card, calloutBar } = require("./common");
+// slide-11.js — 违规的后果：读懂 Forbidden 报错（baseline:v1.38）
+const { C, FONT, sectionTitle, codeBlock, card, calloutBar } = require("./common");
 module.exports = {
   slideConfig: { type: "code", index: 11, title: "违规的后果：Forbidden 报错" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "违规的后果：读懂 Forbidden 报错");
-    codeBlock(s, 0.6, 1.3, 8.8, 1.5, [
-      "kubectl -n psa-demo run bad --image=busybox --privileged",
-      'Error from server (Forbidden): pods "bad" is forbidden: violates PodSecurity "baseline:latest":',
+    sectionTitle(s, "违规的后果：读懂 Forbidden 报错", C.bgWhite, "排障要点");
+    codeBlock(s, 0.55, 1.2, 8.9, 1.38, [
+      "kubectl -n app-prod run bad --image=busybox --privileged",
+      'Error from server (Forbidden): pods "bad" is forbidden: violates PodSecurity "baseline:v1.38":',
       'privileged (container "bad" must not set securityContext.privileged=true)',
-    ].join("\n"), 11);
+    ].join("\n"), 10.5);
     s.addText("报错三要素：", {
-      x: 0.6, y: 2.95, w: 3.0, h: 0.35,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
+      x: 0.55, y: 2.74, w: 3.0, h: 0.3,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
     const items = [
-      { c: C.primary, t: "① 违反了哪个级别 → baseline（命名空间 enforce 标签定的标准）" },
-      { c: C.accent, t: "② 违反哪条规则 → privileged（禁止设置 securityContext.privileged=true）" },
-      { c: C.accentWarm, t: "③ 怎么修 → must not set…：去掉违规字段，或换合规配置" },
+      { c: C.primary, t: "① 违反的级别与版本 → baseline:v1.38（来自命名空间 enforce 与 enforce-version 标签）" },
+      { c: C.accent, t: "② 违反的具体规则 → privileged（禁止设置 securityContext.privileged=true）" },
+      { c: C.accentWarm, t: "③ 直接修复提示 → must not set…：移除违规字段，或切换合规非 root 镜像" },
     ];
     items.forEach((it, i) => {
-      const y = 3.4 + i * 0.55;
-      card(s, 0.6, y, 8.8, 0.45, it.c);
+      const y = 3.12 + i * 0.54;
+      card(s, 0.55, y, 8.9, 0.45, it.c);
       s.addText(it.t, {
-        x: 0.9, y, w: 8.2, h: 0.45,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+        x: 0.82, y, w: 8.4, h: 0.45,
+        fontSize: 11, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
       });
     });
-    calloutBar(s, "CKA 排障（域 5）：报错 violates PodSecurity = PSA 拦截——核对命名空间标签与 Pod 配置；实验 09 Lab 8 亲手验证。", 5.05);
+    calloutBar(s, "CKA 排障：报错 violates PodSecurity = PSA 准入拦截——核对命名空间标签与 Pod SecurityContext 配置。", 4.82);
   }
 };

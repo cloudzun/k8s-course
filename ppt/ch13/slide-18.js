@@ -1,36 +1,29 @@
-// slide-18.js — 思考题
-const { C, sectionTitle } = require("./common");
+// slide-18.js — CIS Kubernetes Benchmark 生产加固核查清单
+const { C, FONT, sectionTitle, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 18, title: "思考题" },
+  slideConfig: { type: "table", index: 18, title: "CIS Kubernetes Benchmark 核查清单" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "思考题");
-    const qs = [
-      "为什么说“证书过期 = 集群瘫痪”？apiserver 与 kubelet 证书过期的影响面分别是什么？",
-      "静态加密只对新写入的数据生效，旧 Secret 怎么办？（提示：identity 兜底 + 更新时加密）",
-      "拿到 etcd 备份文件能解密吗？没配静态加密呢？配了但密钥也泄露了呢？",
-      "kubelet 的 anonymous 改成允许会有什么风险？Webhook 模式的意义是什么？",
-      "数据安全的纵深防御有几层？各防什么？（网络隔离 / RBAC / 静态加密 / 审计）",
-      "证书续期后为什么 kubeconfig 可能需要重新生成？",
-    ];
-    qs.forEach((q, i) => {
-      const y = 1.3 + i * 0.62;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.04, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.04, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.5,
-        fontSize: 12.5, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
-      });
+    sectionTitle(s, "CIS Benchmark 核心核查清单", C.bgLight, "kube-bench");
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.5 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 9.8, color: C.primary, bold: true, valign: "middle", align: "center" });
+
+    s.addTable([
+      [{ text: "检查域", options: hdr }, { text: "关键必过加固项（生产基线）", options: hdr }, { text: "防御目标", options: hdr }],
+      [{ text: "控制面文件权限", options: mkF(0) }, { text: "manifests/*.yaml、*.conf、pki/*.key 权限 600（仅 root）", options: celA }, { text: "防宿主机普通用户窃取凭据", options: celB }],
+      [{ text: "kube-apiserver", options: mkF(1) }, { text: "--anonymous-auth=false · Node,RBAC · 静态加密 · 审计轮转", options: celB }, { text: "杜绝匿名入口、保障加密留痕", options: celA }],
+      [{ text: "etcd", options: mkF(0) }, { text: "--client-cert-auth=true · --peer-client-cert-auth=true · 权限 700", options: celA }, { text: "强制双向 TLS、保护状态文件", options: celB }],
+      [{ text: "CM / Scheduler", options: mkF(1) }, { text: "--bind-address=127.0.0.1 · --profiling=false", options: celB }, { text: "关闭外网监听与调试接口", options: celA }],
+      [{ text: "Worker kubelet", options: mkF(0) }, { text: "anonymous: false · mode: Webhook · readOnlyPort: 0", options: celA }, { text: "防 10250/10255 成为突破口", options: celB }],
+      [{ text: "工作负载策略", options: mkF(1) }, { text: "关默认 SA 自动挂 Token · PSA v1.38 · 默认拒绝 NetworkPolicy", options: celB }, { text: "收敛业务容器爆炸半径", options: celA }],
+    ], {
+      fontFace: FONT.SANS, x: 0.55, y: 1.15, w: 8.9, colW: [1.55, 4.75, 2.6],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.49
     });
-    s.addText("CKA 考点（域 1/3）：kubeadm certs check-expiration / renew · EncryptionConfiguration（aescbc / identity）· kubelet 认证授权（Webhook）· Secret 安全边界；排障（域 5）：x509: certificate has expired。", {
-      x: 0.6, y: 5.05, w: 8.8, h: 0.45,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, valign: "middle", margin: 0
-    });
+
+    calloutBar(s, "自动化核查：使用开源工具 kube-bench 一键扫描控制面与 Worker 节点（PASS / WARN / FAIL）并输出修复建议。", 4.82);
   }
 };

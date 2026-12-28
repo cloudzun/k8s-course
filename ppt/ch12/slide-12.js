@@ -1,21 +1,21 @@
-// slide-12.js — 12.3.1/12.3.2 默认风险与关键字段
-const { C, sectionTitle, codeBlock } = require("./common");
+// slide-12.js — SecurityContext 默认风险与关键字段
+const { C, FONT, sectionTitle, codeBlock } = require("./common");
 module.exports = {
   slideConfig: { type: "code", index: 12, title: "默认风险与关键字段" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "SecurityContext：容器加固（12.3.1 / 12.3.2）", C.bgLight);
-    s.addText("默认风险：容器内 whoami 是 root（实验 09 Lab 7 实测）——容器内 root 与宿主机共享内核权限，容器被攻破 = 拿到宿主机 root 级别能力（有逃逸风险）。", {
-      x: 0.6, y: 1.1, w: 8.8, h: 0.6,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    sectionTitle(s, "SecurityContext：容器与 Pod 加固", C.bgLight);
+    s.addText("默认风险：容器内 whoami 常为 root（实验 09 Lab 7 实测）——共享宿主机内核，被攻破后存在逃逸风险。", {
+      x: 0.55, y: 1.08, w: 8.9, h: 0.45,
+      fontSize: 11.8, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
     });
-    codeBlock(s, 0.6, 1.85, 8.8, 2.6, [
+    codeBlock(s, 0.55, 1.65, 8.9, 2.85, [
       "spec:",
       "  securityContext:                      # Pod 级：对 Pod 内所有容器生效",
       "    runAsNonRoot: true                  # 禁止以 root（UID 0）运行，否则拒绝启动",
       "    runAsUser: 1000                     # 指定运行用户（UID）",
       "    fsGroup: 1000                       # 卷文件的属组",
+      "    seccompProfile: { type: RuntimeDefault }",
       "  containers:",
       "  - name: app",
       "    securityContext:                    # 容器级：只对本容器生效",
@@ -24,10 +24,10 @@ module.exports = {
       "        drop: [\"ALL\"]                   # 丢弃全部 Linux 能力",
       "        add: [\"NET_BIND_SERVICE\"]       # 按需加回（绑定低端口）",
       "      allowPrivilegeEscalation: false   # 禁止提权（setuid 等）",
-    ].join("\n"), 10.5);
-    s.addText("（实验 09 Lab 7：非 root 运行 + 只读根文件系统 + drop 能力的实测对比；关键字段逐一说明见下页）", {
-      x: 0.6, y: 4.6, w: 8.8, h: 0.35,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
+    ].join("\n"), 10);
+    s.addText("提示：只写 runAsNonRoot: true 但基础镜像默认 USER root（如官方 nginx:1.27）会触发 CreateContainerConfigError，应改用 nginx-unprivileged。", {
+      x: 0.55, y: 4.65, w: 8.9, h: 0.45,
+      fontSize: 10.5, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });
   }
 };

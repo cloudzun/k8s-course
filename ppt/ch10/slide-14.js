@@ -1,44 +1,62 @@
-// slide-14.js — 10.4.3/10.4.4 绑定模式与回收策略
-const { C, sectionTitle, card, warnBar } = require("./common");
+// slide-14.js — 动态供应：WaitForFirstConsumer 时序图与回收策略
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowRight, arrowDown, card, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "cards", index: 14, title: "绑定模式与回收策略" },
+  slideConfig: { type: "diagram", index: 14, title: "WaitForFirstConsumer 动态供应时序图" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "绑定模式 · 回收策略");
-    card(s, 0.6, 1.15, 4.3, 1.8, C.primary);
-    s.addText("Immediate · 立即绑定", {
-      x: 0.8, y: 1.25, w: 3.9, h: 0.4,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    sectionTitle(s, "WaitForFirstConsumer 延迟绑定时序图", C.bgWhite, "核心时序图");
+
+    // 顶部两种绑定模式精简对比卡片
+    card(s, 0.55, 1.04, 4.3, 0.86, C.accentWarm);
+    s.addText("Immediate（立即绑定 · 慎用）", {
+      x: 0.78, y: 1.1, w: 3.9, h: 0.26,
+      fontSize: 11, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
     });
-    s.addText("PVC 创建就绑定（PV 立即建好）\n——可能建在与 Pod 无关的节点上\n适合网络存储（NFS / 云盘）", {
-      x: 0.8, y: 1.7, w: 3.9, h: 1.15,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0
+    s.addText("创建 PVC 瞬间立即建 PV，调度器尚未选节点；多可用区易触发 volume node affinity conflict。", {
+      x: 0.78, y: 1.37, w: 3.9, h: 0.46,
+      fontSize: 9.3, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.2, margin: 0
     });
-    card(s, 5.1, 1.15, 4.3, 1.8, C.accent);
-    s.addText("WaitForFirstConsumer · 等消费再绑定", {
-      x: 5.3, y: 1.25, w: 3.9, h: 0.4,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+
+    card(s, 5.15, 1.04, 4.3, 0.86, C.accent);
+    s.addText("WaitForFirstConsumer（延迟绑定 · 推荐）", {
+      x: 5.38, y: 1.1, w: 3.9, h: 0.26,
+      fontSize: 11, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
     });
-    s.addText("等第一个 Pod 调度后再绑定——PV 建在 Pod 所在节点\nlocal-path 这类“节点本地存储”必须用这个：提前绑定可能建在别的节点，Pod 调度过来时数据在别处", {
-      x: 5.3, y: 1.7, w: 3.9, h: 1.15,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0
+    s.addText("PVC 暂保持 Pending，等首个 Pod 调度选定最优节点/AZ 后再建 PV；本地盘与多 AZ 云盘标配。", {
+      x: 5.38, y: 1.37, w: 3.9, h: 0.46,
+      fontSize: 9.3, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.2, margin: 0
     });
-    card(s, 0.6, 3.15, 8.8, 1.05, C.secondary);
-    s.addText("回收策略：动态供应的 PV 跟随 StorageClass（reclaimPolicy: Delete 常见）——PVC 删除 = 数据删除（local-path 会删掉本地目录）", {
-      x: 0.9, y: 3.25, w: 8.2, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
+
+    // 主时序框：WaitForFirstConsumer 五步闭环
+    s.addShape(SHAPE.ROUND_RECT, {
+      x: 0.55, y: 2.04, w: 8.9, h: 2.58,
+      rectRadius: 0.06, fill: { color: C.bgLight },
+      line: { color: C.border, width: 1 }
     });
-    s.addText("要保留数据：临时改 PV 的回收策略为 Retain，或用备份", {
-      x: 0.9, y: 3.68, w: 8.2, h: 0.4,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
+    s.addText("WaitForFirstConsumer 动态供应五步时序（把“选存储位置”的控制权交给调度器）", {
+      x: 0.72, y: 2.1, w: 6.8, h: 0.24,
+      fontSize: 9.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    warnBar(s, "⚠ PVC 删除 = 数据删除：Delete 策略下 local-path 会删掉本地目录——删 PVC 前确认数据已备份", 4.4);
-    s.addText("（实验 08 Lab 4：安装 local-path 后观察“PV 自动生成、目录自动创建”）", {
-      x: 0.6, y: 5.05, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
+
+    // 第一排：步骤 1 → 2 → 3
+    archBox(s, 0.75, 2.42, 2.5, 0.88, "① 创建 PVC", "用户提交 PVC 请求\n暂留 Pending（不建 PV）", "slate");
+    arrowRight(s, 3.31, 2.76, 0.34, "创建 Pod", C.primary);
+    archBox(s, 3.71, 2.42, 2.6, 0.88, "② kube-scheduler 选节点", "综合 CPU/内存/亲和/拓扑\n选定最优节点 node2", "blue");
+    arrowRight(s, 6.37, 2.76, 0.34, "写注解", C.accentWarm);
+    archBox(s, 6.77, 2.42, 2.48, 0.88, "③ 写入 selected-node", "API Server 更新 PVC 注解\nselected-node: node2", "amber");
+
+    // 折返下箭头
+    arrowDown(s, 7.9, 3.33, 0.26, "触发供应", C.accent);
+
+    // 第二排：步骤 5 ← 4
+    archBox(s, 4.95, 3.63, 4.3, 0.85, "④ Provisioner（local-path / CSI）动态建 PV", "精准在 node2 / 目标 AZ 创建底层卷与带 nodeAffinity 的 PV\nAPI Server 将 PVC 绑定为 Bound", "cyan");
+    s.addShape(SHAPE.LEFT_ARROW, { x: 4.35, y: 3.94, w: 0.5, h: 0.22, fill: { color: C.accent } });
+    s.addText("Bound", {
+      x: 4.2, y: 3.7, w: 0.8, h: 0.2,
+      fontSize: 8.8, fontFace: FONT.SANS, bold: true, color: C.accent, align: "center", margin: 0
     });
+    archBox(s, 0.75, 3.63, 3.5, 0.85, "⑤ 调度器绑定 Pod → kubelet 挂载", "Scheduler 将 Pod 正式绑定到 node2\nkubelet 调用驱动格式化并挂载启动", "green");
+
+    warnBar(s, "回收警示：动态供应 PV 默认跟随 SC reclaimPolicy: Delete——删除 PVC 即销毁底层盘/目录，生产库务必改 Retain 或配备份。", 4.78);
   }
 };

@@ -1,37 +1,56 @@
-// slide-18.js — 16.6 实验演练指引
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-18.js — SRE 运营规范：SLO / Error Budget 与无指责复盘
+const { C, FONT, sectionTitle, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "labs", index: 18, title: "实验演练指引" },
+  slideConfig: { type: "mixed", index: 18, title: "SRE SLO / Error Budget 与复盘" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "实验演练指引：实验 10“故障排查”（5 个 Lab）", C.bgLight);
-    const labs = [
-      { t: "Lab 1 排查三板斧", d: "describe / logs / events 的标准动作（§16.1.2 的实操）" },
-      { t: "Lab 2 CrashLoopBackOff 排查", d: "bad-image（ImagePullBackOff）+ bad-cmd（CrashLoop）→ 退出码定位（§16.2.2）" },
-      { t: "Lab 3 节点 NotReady 排查", d: "kubelet 服务与日志定位（§16.2.1）" },
-      { t: "Lab 4 Service/DNS 排查", d: "selector 错 → Endpoints 空 → 修复闭环（§16.2.4）" },
-      { t: "Lab 5 可靠性演练", d: "滚动更新 0/1 调优 + preStop 优雅下线 + PDB 计算（§16.4）" },
+    sectionTitle(s, "SRE 规范：SLO / Error Budget 与无指责复盘", C.bgLight, "可靠性制度化");
+
+    // 顶部：月度错误预算对照表
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.5 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, align: "center", valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, align: "center", valign: "middle" };
+    const rows = [
+      [{ text: "SLO 可用性目标", options: hdr }, { text: "每年允许不可用", options: hdr }, { text: "每月 (30 天) Error Budget", options: hdr }, { text: "典型业务等级", options: hdr }],
+      [{ text: "99%（2 个 9）", options: celA }, { text: "87.6 小时", options: celA }, { text: "7.2 小时", options: celA }, { text: "内部测试 / 非关键报表", options: celA }],
+      [{ text: "99.9%（3 个 9）", options: celB }, { text: "8.76 小时", options: celB }, { text: "43.2 分钟", options: celB }, { text: "企业内部核心工具 / 中台", options: celB }],
+      [{ text: "99.95%", options: celA }, { text: "4.38 小时", options: celA }, { text: "21.6 分钟", options: celA }, { text: "电商主站 / 核心微服务", options: celA }],
+      [{ text: "99.99%（4 个 9）", options: celB }, { text: "52.6 分钟", options: celB }, { text: "4.3 分钟", options: celB }, { text: "金融支付 / 基础设施底座", options: celB }],
     ];
-    labs.forEach((L, i) => {
-      const y = 1.35 + i * 0.72;
-      s.addShape("rect", { x: 0.6, y, w: 8.8, h: 0.62, fill: { color: C.bgWhite }, line: { color: C.border, width: 1 } });
-      numBadge(s, 0.75, y + 0.09, i + 1, C.primary);
-      s.addText(L.t, {
-        x: 1.35, y: y + 0.04, w: 3.3, h: 0.3,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-      });
-      s.addText(L.d, {
-        x: 1.35, y: y + 0.32, w: 7.8, h: 0.28,
-        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-      });
+    s.addTable(rows, {
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.1, w: 8.9, colW: [2.05, 1.9, 2.3, 2.65],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.36,
     });
-    s.addShape("rect", { x: 0.6, y: 5.0, w: 8.8, h: 0.5, fill: { color: C.bgAccent } });
-    s.addShape("rect", { x: 0.6, y: 5.0, w: 0.06, h: 0.5, fill: { color: C.accent } });
-    s.addText("教学建议：Lab 1-4 是排障（出事怎么查），Lab 5 是可靠性（怎么不出事）——排障 + 可靠性 = 域 5 的完整能力", {
-      x: 0.9, y: 5.0, w: 8.3, h: 0.5,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark,
-      valign: "middle", margin: 0
+
+    // 左卡：Burn Rate 多窗口告警
+    card(s, 0.55, 3.06, 4.35, 1.54, C.danger);
+    s.addText("Burn Rate 多窗口告警（精准降噪）", {
+      x: 0.8, y: 3.16, w: 3.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
     });
+    s.addText(
+      "• 1h 烧掉月预算 2% (14.4×) 且近 5m 持续 → P0 电话\n" +
+      "• 6h 烧掉月预算 5% (6×) 且近 30m 持续 → P0 告警\n" +
+      "• 3d 烧掉月预算 10% (1×) → P1 白天工单处理\n\n" +
+      "预算耗尽 → 冻结非紧急发版，全员聚焦稳定性。",
+      { x: 0.8, y: 3.48, w: 3.9, h: 1.02, fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.24, margin: 0 }
+    );
+
+    // 右卡：Blameless Post-mortem
+    card(s, 5.1, 3.06, 4.35, 1.54, C.accent);
+    s.addText("无指责故障复盘（Blameless Post-mortem）", {
+      x: 5.35, y: 3.16, w: 3.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
+    });
+    s.addText(
+      "六要素模板：① 事件概要 ② 精确时间线 ③ 5 Whys 根因 ④ 影响与预算消耗 ⑤ 改进项（Owner + Deadline）⑥ 经验教训。\n\n" +
+      "原则：对事不对人；72 小时内完成初稿并闭环追踪。",
+      { x: 5.35, y: 3.48, w: 3.9, h: 1.02, fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.24, margin: 0 }
+    );
+
+    calloutBar(s, "SLI（事实指标）→ SLO（内部目标）→ SLA（对外合同）：用 Error Budget 量化平衡发布速度与稳定性。", 4.76);
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

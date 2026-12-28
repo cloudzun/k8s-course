@@ -1,36 +1,30 @@
-// slide-20.js — 思考题
-const { C, sectionTitle } = require("./common");
+// slide-20.js — 本章小结
+const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 20, title: "思考题" },
+  slideConfig: { type: "summary", index: 20, title: "本章小结" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "思考题");
-    const qs = [
-      "为什么维护节点要“先 cordon 再 drain”而不是直接 drain？",
-      "升级 worker 时为什么要逐台而不是全部一起升？（提示：集群容量与业务）",
-      "为什么 kubeadm 不能跨次要版本升级？跳版本会怎样？",
-      "etcd 备份恢复后，“丢失”的是什么？升级失败回滚时为什么能接受这个丢失？",
-      "4 节点 etcd 比 3 节点更可靠吗？为什么？（提示：Raft 多数派）",
-      "“没有验证过的备份 = 没有备份”——怎么才算“验证过”？",
+    sectionTitle(s, "本章小结", C.bgWhite, "v1.38 核心回顾");
+    const items = [
+      "运维思维 = 受控流程：先备份再变更、先演练再上线，围绕节点 / 控制面 / 数据 / 版本四大对象",
+      "节点维护四步曲：cordon → drain（尊重 PDB、慎用 --force）→ 维护 → uncordon",
+      "集群升级：kubeadm v1.37 → v1.38 严禁跳版本；主控制面 apply，其余节点 upgrade node；勿漏 Addons（Envoy Gateway 替代 ingress-nginx）",
+      "etcd 灾备：备份四要素 + snapshot save/status/restore 五步（v3.5+ 离线推荐 etcdutl），恢复时间倒流会丢快照后变更",
+      "HA 与应用灾备：Stacked vs External etcd 双拓扑；Raft 奇数节点 3/5/7；Velero 补齐 PV 与应用级灾备盲区",
+      "弹性与治理：CA vs Karpenter 按需选型；用运维日历固化证书检查、配额巡检与半年灾备演练",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.25 + i * 0.62;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.03, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.03, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.55,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    items.forEach((g, i) => {
+      const y = 1.22 + i * 0.62;
+      numBadge(s, 0.65, y + 0.05, i + 1);
+      s.addText(g, {
+        x: 1.28, y, w: 8.1, h: 0.56,
+        fontSize: 12.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("CKA 考点标注（域 1/5）：必考命令 etcdctl snapshot save/status/restore；必考流程——etcd 备份恢复五步、升级顺序、节点维护流程；必考概念——Raft 奇数节点、--control-plane-endpoint、版本兼容窗口。", {
-      x: 0.6, y: 5.0, w: 8.8, h: 0.5,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
+    s.addText("下一章衔接：第 15 章《可观测性：监控、日志与事件》——用四大信号与 OpenTelemetry + LGTM 栈量化集群健康。", {
+      x: 0.6, y: 4.98, w: 8.8, h: 0.3,
+      fontSize: 11, fontFace: FONT.SANS, italic: true, color: C.textMid, margin: 0
     });
+    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

@@ -1,38 +1,31 @@
-// slide-26.js — 思考题
-const { C, sectionTitle } = require("./common");
+// slide-24.js — 4.6 走查：一个 Pod 的完整生命周期
+const { C, sectionTitle, numBadge } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 26, title: "思考题" },
+  slideConfig: { type: "process", index: 26, title: "Pod 完整生命周期走查" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "思考题");
-    const qs = [
-      "为什么“内存超限”比“CPU 超限”危险？分别会发生什么？（提示：可压缩 vs 不可压缩）",
-      "一个应用启动需要 90 秒，直接配 liveness 会发生什么？startup 探针怎么解决？",
-      "preStop 钩子里 sleep 5 的常见用途是什么？应用收尾需要 60 秒，要改什么配置？",
-      "Init 容器与 sidecar 容器都“在主容器旁做事”，它们的本质区别是什么？",
-      "为什么“只设 requests 不设 limits”（内存）在生产上是危险的？",
-      "镜像带 :latest 时默认拉取策略是 Always——这带来什么风险？怎么规避？",
+    s.background = { color: C.bgLight };
+    sectionTitle(s, "走查：一个 Pod 的完整生命周期", C.bgLight);
+    const steps = [
+      "提交：kubectl apply deployment.yaml（1 副本，带 readiness + liveness 探针）",
+      "调度：scheduler 按 requests 过滤打分，选中 node2",
+      "创建：kubelet 建 pause 沙箱 → 拉镜像 → 建容器（Waiting: Pulling）",
+      "启动：容器 Running；postStart 钩子并发执行（注册 / 初始化）",
+      "探针：startup 成功 → readiness 成功 → 加入 Service 接流量（liveness 失败即重启）",
+      "更新 / 删除：摘流量 → preStop 排空 → SIGTERM → 优雅退出（超时 SIGKILL）",
+      "回收：删除 Pod 对象（中途内存超限可能已 OOM 被杀，退出码 137）",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.25 + i * 0.62;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.03, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.03, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.55,
-        fontSize: 12.5, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+    steps.forEach((t, i) => {
+      const y = 1.25 + i * 0.55;
+      numBadge(s, 0.7, y + 0.02, i + 1);
+      s.addText(t, {
+        x: 1.35, y, w: 8.1, h: 0.5,
+        fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addShape("rect", { x: 0.6, y: 5.0, w: 8.8, h: 0.55, fill: { color: C.bgBlue } });
-    s.addShape("rect", { x: 0.6, y: 5.0, w: 0.05, h: 0.55, fill: { color: C.primary } });
-    s.addText("CKA 考点（域 2 工作负载与调度 15%）：探针三件套与参数、requests / limits、restartPolicy、imagePullPolicy；优雅终止流程、OOM 退出码 137、Init 容器顺序执行。", {
-      x: 0.85, y: 5.0, w: 8.3, h: 0.55,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    s.addText("对照第 2 章控制循环：Pod 的生死由 ReplicaSet 控制器监视——它死了，控制器立刻补一个新的（自愈）", {
+      x: 0.6, y: 5.25, w: 8.8, h: 0.3,
+      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
   }
 };

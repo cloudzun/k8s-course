@@ -1,29 +1,42 @@
-// slide-17.js — 本章小结
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-15.js — 8.4 Downward API：注入"自己是谁"
+const { C, sectionTitle, card } = require("./common");
 module.exports = {
-  slideConfig: { type: "summary", index: 17, title: "本章小结" },
+  slideConfig: { type: "table", index: 17, title: "Downward API：注入自己是谁" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "本章小结", C.bgLight);
-    const items = [
-      "为什么外部化：镜像不可变、多环境复用、敏感信息不落地——同一份镜像跑所有环境",
-      "ConfigMap = 非敏感键值对仓库；两种消费：卷挂载（键变文件、热更新）vs env 注入（一次性、需重启）",
-      "读文件用卷、读 env 用 env；subPath 单文件挂载会彻底丧失热更新（经典坑）",
-      "Secret 与 CM 同构 + base64；base64 ≠ 加密——安全靠 RBAC + etcd 静态加密 + 最小权限",
-      "Secret 四种类型：Opaque / tls / dockerconfigjson / service-account-token；后两者是系统级消费特例",
-      "Downward API 注入“自己是谁”——与外部配置界限分明（CM=要什么，Secret=凭什么）",
-      "生产实践：配置全进对象、按敏感性分流、Secret 最小权限、多环境复用",
-      "衔接：第 9 章网络——tls 型 Secret 是 Ingress HTTPS 的原料；第 11 章 RBAC 为 Secret 访问控制提供机制",
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "Downward API：注入“自己是谁”");
+    s.addText("第 4 章 §4.5.4 已讲过 Downward API（实验 06 补充实操）——本章对比，建立“三种注入”的完整图景", {
+      x: 0.6, y: 1.05, w: 8.8, h: 0.3,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
+    });
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
+    const mkA = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" });
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
+    const rows = [
+      [{ text: "注入来源", options: hdr }, { text: "对象", options: hdr }, { text: "典型内容", options: hdr }, { text: "使用", options: hdr }],
+      [{ text: "ConfigMap", options: mkF(0) }, { text: "外部配置", options: mkA(1) }, { text: "数据库地址、开关、配置文件", options: mkA(0) }, { text: "应用“要什么”", options: mkA(1) }],
+      [{ text: "Secret", options: mkF(1) }, { text: "外部敏感配置", options: mkA(0) }, { text: "密码、Token、证书", options: mkA(1) }, { text: "应用“凭什么”", options: mkA(0) }],
+      [{ text: "Downward API", options: mkF(0) }, { text: "Pod 自身元数据", options: mkA(1) }, { text: "Pod 名、命名空间、节点名、labels", options: mkA(0) }, { text: "应用“我是谁”", options: mkA(1) }],
     ];
-    items.forEach((g, i) => {
-      const y = 1.2 + i * 0.52;
-      numBadge(s, 0.7, y + 0.03, i + 1);
-      s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.46,
-        fontSize: 11.5, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
-      });
+    s.addTable(rows, {
+      fontFace: "Microsoft YaHei",
+      x: 0.6, y: 1.5, w: 8.8, colW: [1.8, 1.9, 3.1, 2.0],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.5,
+    });
+    card(s, 0.6, 3.65, 8.8, 1.0, C.primary);
+    s.addText("应用容器（env / 卷 两种注入通道）：ConfigMap → 外部配置（8.2） · Secret → 敏感配置（8.3） · Downward API → 自身元数据（§4.5.4）", {
+      x: 0.85, y: 3.75, w: 8.3, h: 0.35,
+      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    });
+    s.addText("判断标准：数据是“环境给的”（CM / Secret）还是“我自己身上的”（Downward）？", {
+      x: 0.85, y: 4.18, w: 8.3, h: 0.35,
+      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
+    });
+    s.addText("注入字段：fieldRef env（Pod 名 / 命名空间 / 节点名）+ downwardAPI 卷（labels / annotations 写进文件）", {
+      x: 0.6, y: 4.9, w: 8.8, h: 0.35,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
   }
 };

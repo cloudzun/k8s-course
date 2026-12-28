@@ -1,36 +1,41 @@
-// slide-15.js — 3.5 kubeadm init 七步
-const { C, sectionTitle } = require("./common");
+// slide-14.js — kubeadm 安装流程总览（archBox + 矢量箭头重绘）
+const { C, FONT, sectionTitle, archBox, arrowRight, card, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "process", index: 15, title: "kubeadm init 七步" },
+  slideConfig: { type: "diagram", index: 15, title: "kubeadm 安装流程总览" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "控制面初始化：kubeadm init 在做什么", C.bgLight);
-    s.addText("一条 kubeadm init，背后是七个步骤——每一步对应第 2 章的一个知识点", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "kubeadm 安装流程总览：一条清晰流水线", C.bgWhite, "v1.38");
+
+    archBox(s, 0.55, 1.3, 2.02, 1.55, "阶段一：节点准备\n（全部节点）", "关 swap · cgroup2fs\n内核模块 + sysctl\ncontainerd 2.2\n三件套 1.38.x", "slate");
+    arrowRight(s, 2.61, 1.96, 0.28, "就绪", C.primary);
+
+    archBox(s, 2.93, 1.3, 2.02, 1.55, "阶段二：控制面\n（Control Plane）", "kubeadm init\n生成 PKI 与静态 Pod\n拉起 apiserver/etcd\n配置 admin.conf", "blue");
+    arrowRight(s, 4.99, 1.96, 0.28, "join", C.cyan);
+
+    archBox(s, 5.31, 1.3, 2.02, 1.55, "阶段三：加入与联网\n（Worker + CNI）", "kubeadm join\n(token + CA hash)\n安装 Calico v3.32+\n分配 Pod 网段", "green");
+    arrowRight(s, 7.37, 1.96, 0.28, "验收", C.accent);
+
+    archBox(s, 7.69, 1.3, 1.76, 1.55, "阶段四：四层验收\n（集群就绪）", "节点全部 Ready\n系统 Pod Running\n跨节点调度互通\netcd 首次快照备份", "amber");
+
+    card(s, 0.55, 3.15, 8.9, 1.4, C.primary);
+    s.addText("为什么必须严格按这个顺序？", {
+      x: 0.82, y: 3.25, w: 4.5, h: 0.3,
+      fontSize: 13, fontFace: FONT.SANS, bold: true, color: C.primary, margin: 0,
     });
-    const steps = [
-      "① 预检：swap / 内核模块 / CRI socket / 端口——按提示逐项修复（kubeadm 明确报缺什么）",
-      "② 生成 PKI 证书：CA + 组件证书——组件互信基础（§2.6.3 在此落地，默认 1 年有效期）",
-      "③ 生成 kubeconfig：admin.conf——kubectl 访问集群的凭证",
-      "④ 生成静态 Pod 清单：/etc/kubernetes/manifests/——kubelet 直接拉起整个控制面（§2.5.1）",
-      "⑤ kubelet 拉起控制面：等待 apiserver 健康（wait-control-plane）",
-      "⑥ 部署附加组件：kube-proxy / coredns + 控制面污点",
-      "⑦ 输出 join 命令：token + CA hash——worker 的“入场券”",
+    const whys = [
+      "① 先备好 containerd 2.2 与内核参数，控制面静态 Pod 才有运行时可拉起",
+      "② 先初始化控制面，才有 apiserver 地址与 CA hash 供 Worker 注册",
+      "③ Worker 加入并装完 CNI（Calico v3.32+）后，节点才会从 NotReady 变为 Ready",
+      "④ 验收通过后第一件事：建立 etcd 快照备份（CKA 域 1 高频必考）",
     ];
-    steps.forEach((st, i) => {
-      const y = 1.55 + i * 0.52;
-      s.addShape("rect", { x: 0.6, y, w: 8.8, h: 0.46, fill: { color: i % 2 ? C.bgWhite : C.bgCard } });
-      s.addShape("rect", { x: 0.6, y, w: 0.06, h: 0.46, fill: { color: C.primary } });
-      s.addText(st, {
-        x: 0.9, y, w: 8.2, h: 0.46,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    whys.forEach((t, i) => {
+      s.addText(t, {
+        x: 0.82, y: 3.58 + i * 0.23, w: 8.35, h: 0.22,
+        fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, valign: "middle", margin: 0,
       });
     });
-    s.addText("读图要点：证书（②）与静态 Pod 清单（④）是承上启下的两步——证书保证组件互信；静态 Pod 清单让 kubelet 直接拉起整个控制面；最后输出的 join 命令是 worker 的“入场券”", {
-      x: 0.6, y: 5.2, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+
+    calloutBar(s, "一句话记忆：先准备底座 → 再建控制面 → 后入 Worker 装网络 → 最后四层验收 + etcd 备份。", 4.78);
   }
 };

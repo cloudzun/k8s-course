@@ -1,35 +1,34 @@
-// slide-20.js — 9.6 综合走查：完整访问路径
-const { C, sectionTitle, card } = require("./common");
+// slide-20.js — 9.6 综合走查：基于 Gateway API 的完整五跳访问链路
+const { C, FONT, sectionTitle, archBox, arrowRight, arrowDown, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "process", index: 20, title: "综合走查：完整访问路径" },
+  slideConfig: { type: "diagram", index: 20, title: "综合走查：完整访问路径" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "综合走查：外部用户访问应用的完整路径");
-    const steps = [
-      "① DNS 解析：wp.example.com → 节点 IP（集群外 DNS）",
-      "② Ingress 路由：Host 头匹配规则 + TLS 终止（ingress-nginx，NodePort 31230）",
-      "③ Service 负载均衡：wordpress Service（ClusterIP）四层转发",
-      "④ kube-proxy DNAT：改写目标 → wordpress Pod",
-      "⑤ 应用处理 + MySQL：Pod 通过 Service 名解析访问 MySQL（DB 层有 NetworkPolicy 保护）",
-    ];
-    steps.forEach((st, i) => {
-      const y = 1.3 + i * 0.56;
-      s.addShape("rect", { x: 0.6, y, w: 8.8, h: 0.48, fill: { color: i % 2 ? C.bgWhite : C.bgCard } });
-      s.addShape("rect", { x: 0.6, y, w: 0.06, h: 0.48, fill: { color: i === 4 ? C.accent : C.primary } });
-      s.addText(st, {
-        x: 0.85, y, w: 8.3, h: 0.48,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-      });
+    sectionTitle(s, "综合走查：外部请求到达 Pod 的全链路", C.bgWhite, "排障全景图");
+
+    // 第一行：外部 → DNS → Envoy Gateway
+    archBox(s, 0.55, 1.25, 2.25, 1.25, "① 用户浏览器", "https://shop.example.com\n发起外部 HTTPS 请求", "amber");
+    arrowRight(s, 2.86, 1.76, 0.38, "", C.primary);
+    archBox(s, 3.3, 1.25, 2.3, 1.25, "② 外部 DNS 解析", "域名 → 公网 LB / 节点 IP\n定位集群入口地址", "slate");
+    arrowRight(s, 5.66, 1.76, 0.38, "", C.primary);
+    archBox(s, 6.1, 1.25, 3.35, 1.25, "③ Envoy Gateway（Gateway API）", "TLS 终止（443）+ HTTPRoute 匹配\n支持 90%/10% 金丝雀权重分流", "blue");
+
+    // 向下折返
+    arrowDown(s, 7.66, 2.55, 0.38, "路由至 Service", C.primary);
+
+    // 第二行：Service → 内核 DNAT → Pod → MySQL
+    archBox(s, 6.55, 3.0, 2.9, 1.32, "④ Service + EndpointSlice", "固定 ClusterIP 四层入口\n实时追踪 Ready 后端 Pod", "cyan");
+    s.addText("← 内核 DNAT\n(kube-proxy)", {
+      x: 5.45, y: 3.42, w: 1.08, h: 0.45,
+      fontSize: 9, fontFace: FONT.SANS, bold: true, color: C.primary, align: "center", margin: 0
     });
-    card(s, 0.6, 4.2, 8.8, 0.75, C.accent);
-    s.addText("每层职责：DNS（名字→IP）→ Ingress（域名/路径路由 + TLS）→ Service（负载均衡）→ kube-proxy（转发规则）→ Pod（干活）——排障从外层往内层逐层验证", {
-      x: 0.9, y: 4.3, w: 8.2, h: 0.55,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    archBox(s, 3.15, 3.0, 2.28, 1.32, "⑤ 业务 Pod 容器", "处理业务逻辑\n受 NetworkPolicy 保护", "green");
+    s.addText("← CoreDNS\nmysql.prod.svc", {
+      x: 2.02, y: 3.42, w: 1.1, h: 0.45,
+      fontSize: 9, fontFace: FONT.SANS, bold: true, color: C.accent, align: "center", margin: 0
     });
-    s.addText("对应实验：实验 07“网络和服务”（Lab 1-6 + 补充）、实验 11 WordPress 案例；Service/DNS 排障顺序见实验 07 Lab 4。", {
-      x: 0.6, y: 5.08, w: 8.8, h: 0.35,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    archBox(s, 0.55, 3.0, 1.45, 1.32, "⑥ MySQL", "StatefulSet\nHeadless + PVC", "amber");
+
+    calloutBar(s, "分层二分排障法：curl Pod IP → curl ClusterIP / 查 EndpointSlice → nslookup CoreDNS → describe Gateway/HTTPRoute。", 4.8);
   }
 };

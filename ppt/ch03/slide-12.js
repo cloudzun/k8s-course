@@ -1,37 +1,40 @@
-// slide-12.js — 3.3.3/3.3.4 其他运行时与 SystemdCgroup
-const { C, sectionTitle, card, calloutBar } = require("./common");
+// slide-11.js — 3.3.1/3.3.2 Docker 与 containerd 的历史纠葛
+const { C, sectionTitle, card } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 12, title: "其他运行时与 SystemdCgroup" },
+  slideConfig: { type: "timeline", index: 12, title: "Docker 与 containerd 的历史纠葛" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "其他运行时 · SystemdCgroup", C.bgLight);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11, color: C.primary, bold: true, valign: "middle" });
-    const rows = [
-      [{ text: "运行时", options: hdr }, { text: "特点", options: hdr }, { text: "适用场景", options: hdr }],
-      [{ text: "containerd（本课程）", options: mkF(0) }, { text: "轻量、标准、CNCF 托管", options: celA }, { text: "默认选择，绝大多数场景", options: celB }],
-      [{ text: "CRI-O", options: mkF(1) }, { text: "专为 Kubernetes 而生、极简（只为 K8s 服务）", options: celB }, { text: "偏爱极简、RedHat 生态（OpenShift 用）", options: celA }],
-      [{ text: "Kata Containers", options: mkF(0) }, { text: "每个容器跑在轻量虚拟机里（硬件级隔离）", options: celA }, { text: "安全敏感：多租户、不可信负载（牺牲性能换隔离）", options: celB }],
-      [{ text: "gVisor", options: mkF(1) }, { text: "用户态内核拦截系统调用", options: celB }, { text: "同样面向安全隔离场景", options: celA }],
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "运行时角色与“为什么不是 Docker”");
+    s.addText("运行时角色：kubelet 通过 CRI（容器运行时接口，gRPC 协议）指挥“跑容器的引擎”——引擎必须实现 CRI，kubelet 才能驱动它", {
+      x: 0.6, y: 1.12, w: 8.8, h: 0.4,
+      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    });
+    const boxes = [
+      { t: "早期：Docker 是事实标准", b: "Kubernetes 通过 dockershim 适配层直接对接 Docker——当时必须兼容它", c1: "E8F4FD", c2: "4A90D9" },
+      { t: "问题：Docker 是“全家桶”", b: "dockerd + containerd + 上层 CLI/网络/存储——K8s 只需要“跑容器”这一层，多余层是冗余，还引入“守护进程里的守护进程”的稳定性问题", c1: "FFF3E0", c2: "E08A3C" },
+      { t: "转折（v1.24）：移除 dockershim", b: "containerd 本身直接实现 CRI（Docker 反而包了层壳）；少一层抽象 = 少一个故障点；CNCF 托管，与 K8s 同基金会、中立可信", c1: "E8F8E8", c2: "5BA85B" },
     ];
-    s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.25, w: 8.8, colW: [2.3, 3.3, 3.2],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.42,
+    boxes.forEach((bx, i) => {
+      const x = 0.6 + i * 3.05;
+      s.addShape("rect", { x, y: 1.62, w: 2.8, h: 2.15, fill: { color: bx.c1 }, line: { color: bx.c2, width: 1 } });
+      s.addText(bx.t, {
+        x: x + 0.12, y: 1.74, w: 2.56, h: 0.4,
+        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: bx.c2, valign: "middle", margin: 0
+      });
+      s.addText(bx.b, {
+        x: x + 0.12, y: 2.2, w: 2.56, h: 1.5,
+        fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0, lineSpacingMultiple: 1.15
+      });
     });
-    s.addText("关键配置项的原理：SystemdCgroup = true", {
-      x: 0.6, y: 3.5, w: 8.0, h: 0.35,
-      fontSize: 15, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    card(s, 0.6, 4.0, 8.8, 1.0, C.accent);
+    s.addText("现状：containerd 成为 Kubernetes 的默认/主流运行时（本课程实测 2.2.x）", {
+      x: 0.9, y: 4.1, w: 8.2, h: 0.4,
+      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
     });
-    card(s, 0.6, 3.95, 8.8, 0.85, C.primary);
-    s.addText("cgroup 有两种“驱动”：systemd 或 cgroupfs。Ubuntu 用 systemd 管理整个系统的 cgroup 树，kubelet 也用 systemd 驱动——containerd 必须与 kubelet 用同一种驱动，否则两边对 cgroup 的管理冲突，Pod 的资源限制（requests/limits，第 7 章）失效", {
-      x: 0.9, y: 4.0, w: 8.2, h: 0.75,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    s.addText("你照样用 Docker 构建镜像（镜像符合 OCI 标准，第 1 章）——只是“跑容器”这步交给 containerd", {
+      x: 0.9, y: 4.5, w: 8.2, h: 0.4,
+      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
     });
-    calloutBar(s, "SystemdCgroup=true：containerd 的 cgroup 驱动要与 kubelet 对齐（都是 systemd）——这是安装时最容易漏、漏了最隐蔽的配置（集群能跑但资源限制不生效）。", 4.95);
   }
 };

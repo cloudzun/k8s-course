@@ -1,27 +1,28 @@
-// slide-02.js — 学习目标
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-02.js — 学习目标（v3.0）
+const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "学习目标", C.bgLight);
+    sectionTitle(s, "学习目标", C.bgLight, "CKA 域 5 · 30%");
     const goals = [
-      "说出分层排障框架（节点/Pod/容器/网络/存储）与每层的判断依据",
-      "掌握证据链思维：现象 → 事件 → 日志 → 根因的取证顺序",
-      "熟记排障纪律：先恢复再排查、一次只改一个、报错即答案",
-      "对典型故障（NotReady/ImagePullBackOff/CrashLoop/探针失败/PVC 挂载失败）说出排查路径",
-      "解释可靠性工程三件套（滚动更新调优/优雅终止/PDB）如何让故障少发生",
-      "解释主动演练（混沌思想）的意义与基本方法",
+      "熟练运用五层分层排障决策树（Node → Pod → Container → Network → Storage）",
+      "快速定位五大经典故障（Pending / ImagePullBackOff / CrashLoop / Service 不通 / NotReady）",
+      "掌握 CrashLoopBackOff 退出码全解（0 / 1 / 2 / 126 / 127 / 137 / 139 / 143）",
+      "使用 kubectl debug 三种官方路径（临时容器 / 副本 / 节点调试）与 crictl 排障",
+      "掌握零中断滚动更新（0/1）、优雅终止全时序（消除摘流量 502 竞态）",
+      "准确计算 PodDisruptionBudget (PDB) 允许驱逐数与理解“仅管自愿中断”边界",
+      "落地 SRE SLO / Error Budget 月度预算、Burn Rate 告警与无指责复盘文化",
     ];
     goals.forEach((g, i) => {
-      const y = 1.25 + i * 0.62;
-      numBadge(s, 0.7, y + 0.03, i + 1);
+      const y = 1.2 + i * 0.56;
+      numBadge(s, 0.7, y + 0.04, i + 1);
       s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.55,
-        fontSize: 13.5, fontFace: "Microsoft YaHei",
+        x: 1.32, y, w: 8.05, h: 0.48,
+        fontSize: 12.6, fontFace: FONT.SANS,
         color: C.textDark, valign: "middle", margin: 0
       });
     });
+    slideFooter(s, "第 16 章 · 故障排查与可靠性（CKA 最高权重 30% 域）");
   }
 };

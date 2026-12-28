@@ -1,28 +1,28 @@
-// slide-02.js — 学习目标
-const { C, sectionTitle, numBadge } = require("./common");
+// slide-02.js — 学习目标（v3.0）
+const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "学习目标", C.bgLight);
+    sectionTitle(s, "学习目标", C.bgLight, "K8s v1.38");
     const goals = [
-      "说出运维的四大对象（节点/控制面/数据/版本）与各自的例行动作",
-      "执行完整的节点维护流程（cordon → drain → 维护 → uncordon），解释 PDB 的保护作用",
-      "描述集群升级的完整流程（准备 → 控制面 → worker 逐台 → 验证），解释顺序背后的原因",
-      "说出升级的版本兼容窗口（为什么不能跳版本）与回滚预案",
-      "设计 etcd 备份策略（周期/保留/异地/恢复演练），解释“恢复会丢什么”",
-      "解释控制面高可用架构（多控制面 + 负载均衡）与 etcd Raft 奇数节点的原理",
-      "掌握命名空间配额治理与对象清理的运维视角",
+      "说出运维的四大对象（节点 / 控制面 / 数据 / 版本）与受控流程思维",
+      "执行节点维护窗口四步曲（cordon → drain → 维护 → uncordon），理解 PDB 保护",
+      "掌握 kubeadm v1.37 → v1.38 升级路径、版本偏斜策略与 Addons 核对要点",
+      "执行 etcd 快照备份、校验（etcdctl / etcdutl）与五步离线恢复演练",
+      "对比堆叠 etcd 与外部 etcd 控制面 HA 拓扑，理解 Raft 奇数节点多数派",
+      "区分 etcd 快照与 Velero 应用级灾备，掌握 Cluster Autoscaler vs Karpenter 选型",
+      "落地 SRE 运维日历、命名空间配额巡检与僵尸对象清理治理",
     ];
     goals.forEach((g, i) => {
-      const y = 1.25 + i * 0.52;
-      numBadge(s, 0.7, y + 0.03, i + 1);
+      const y = 1.2 + i * 0.56;
+      numBadge(s, 0.7, y + 0.04, i + 1);
       s.addText(g, {
-        x: 1.35, y, w: 8.0, h: 0.45,
-        fontSize: 13.5, fontFace: "Microsoft YaHei",
+        x: 1.32, y, w: 8.05, h: 0.48,
+        fontSize: 13, fontFace: FONT.SANS,
         color: C.textDark, valign: "middle", margin: 0
       });
     });
+    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

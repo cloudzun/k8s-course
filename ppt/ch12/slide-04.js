@@ -1,50 +1,68 @@
-// slide-04.js — 12.1.1 时机与角色
-const { C, sectionTitle, card, calloutBar } = require("./common");
+// slide-04.js — 完整准入流水线（archBox + 矢量箭头重绘）
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowRight, arrowDown, card, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 4, title: "准入的时机与角色" },
+  slideConfig: { type: "diagram", index: 4, title: "完整准入流水线" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "时机与角色：第三道门");
-    // 四步流程框
-    const boxes = [
-      { x: 0.6, y: 1.5, w: 1.9, h: 1.15, fill: "E8F4FD", line: "4A90D9", t: "认证\n（你是谁）" },
-      { x: 2.95, y: 1.5, w: 1.9, h: 1.15, fill: "E8F4FD", line: "4A90D9", t: "授权\n（你能干啥）" },
-      { x: 5.3, y: 1.5, w: 2.1, h: 1.15, fill: "FFF3E0", line: "E08A3C", t: "准入控制\n（请求合法吗？）" },
-      { x: 7.85, y: 1.5, w: 1.55, h: 1.15, fill: "E8F8E8", line: "5BA85B", t: "写入 etcd" },
-    ];
-    boxes.forEach(b => {
-      s.addShape("rect", { x: b.x, y: b.y, w: b.w, h: b.h, fill: { color: b.fill }, line: { color: b.line, width: 1 } });
-      s.addText(b.t, {
-        x: b.x + 0.05, y: b.y, w: b.w - 0.1, h: b.h,
-        fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark,
-        align: "center", valign: "middle", margin: 0
-      });
+    sectionTitle(s, "完整准入流水线：API Server 第三道门", C.bgWhite, "核心架构图");
+
+    // 上层：请求 → 认证/授权 → Mutating → Schema → Validating → etcd
+    archBox(s, 0.55, 1.18, 1.5, 1.1, "认证 + 授权", "401 / 403\n已通过", "slate");
+    arrowRight(s, 2.09, 1.62, 0.25, "", C.primary);
+
+    archBox(s, 2.38, 1.18, 1.88, 1.1, "Mutating 变更准入", "补默认值 / 注入 Sidecar\nMutatingWebhook", "amber");
+    arrowRight(s, 4.3, 1.62, 0.25, "", C.accentWarm);
+
+    archBox(s, 4.59, 1.18, 1.38, 1.1, "Schema 校验", "字段类型与\nAPI 结构合法性", "blue");
+    arrowRight(s, 6.01, 1.62, 0.25, "", C.primary);
+
+    archBox(s, 6.3, 1.18, 1.9, 1.1, "Validating 校验准入", "PSA / CEL 原生策略\nValidatingWebhook", "cyan");
+    arrowRight(s, 8.24, 1.62, 0.25, "", C.accent);
+
+    archBox(s, 8.53, 1.18, 0.92, 1.1, "写入\netcd", "持久化", "green");
+
+    // 准入范围虚线高亮标签
+    s.addShape(SHAPE.ROUND_RECT, {
+      x: 2.38, y: 2.42, w: 5.82, h: 0.34, rectRadius: 0.08,
+      fill: { color: C.bgBlue }, line: { color: C.primary, width: 0.9 }
     });
-    // 箭头
-    [[2.55, 2.9], [4.9, 5.25], [7.45, 7.8]].forEach(([ax]) => {
-      s.addText("→", {
-        x: ax, y: 1.92, w: 0.35, h: 0.3,
-        fontSize: 16, fontFace: "Microsoft YaHei", color: C.secondary,
-        align: "center", margin: 0
-      });
+    s.addText("第三道门（准入阶段）：先 Mutating（可修改对象）→ Schema 校验 → 再 Validating（只读校验，可一票否决）", {
+      x: 2.46, y: 2.42, w: 5.66, h: 0.34,
+      fontSize: 9.2, fontFace: FONT.SANS, bold: true, color: C.primaryDark, align: "center", valign: "middle", margin: 0
     });
-    // 分支说明
-    s.addText("通过 → 写入 etcd", {
-      x: 5.3, y: 2.8, w: 2.2, h: 0.3,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: "5BA85B", align: "center", margin: 0
+
+    // 下方拒绝分支
+    arrowDown(s, 7.14, 2.79, 0.24, "", C.danger);
+    s.addShape(SHAPE.ROUND_RECT, {
+      x: 6.18, y: 3.06, w: 2.15, h: 0.32, rectRadius: 0.1,
+      fill: { color: C.bgDanger }, line: { color: C.danger, width: 0.9 }
     });
-    s.addText("拒绝 / 修改 → Forbidden / 补默认值", {
-      x: 5.3, y: 3.1, w: 2.6, h: 0.3,
-      fontSize: 10, fontFace: "Microsoft YaHei", color: "E08A3C", align: "center", margin: 0
+    s.addText("任一拒绝 → 403 Forbidden", {
+      x: 6.18, y: 3.06, w: 2.15, h: 0.32,
+      fontSize: 9, fontFace: FONT.SANS, bold: true, color: C.danger, align: "center", valign: "middle", margin: 0
     });
-    // 角色卡片
-    card(s, 0.6, 3.6, 8.8, 1.05, C.primary);
-    s.addText("角色：对象创建 / 更新 / 删除时，一组准入控制器按顺序检查（和修改）请求——这是“规则能拦在资源落地之前”的机制：LimitRange / ResourceQuota / PSA 都靠它，第 7 章的两层防线在这里执行。", {
-      x: 0.9, y: 3.65, w: 8.2, h: 0.95,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, bold: true,
-      valign: "middle", margin: 0
+
+    // 两张说明卡片
+    card(s, 0.55, 3.5, 4.35, 1.12, C.accentWarm);
+    s.addText("为什么 Mutating 必须在 Validating 之前？", {
+      x: 0.8, y: 3.59, w: 3.9, h: 0.28,
+      fontSize: 11.2, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
     });
-    calloutBar(s, "准入是“资源落地前的最后一道闸”——认证授权决定“能不能来”，准入决定“来的是不是合格”；既能拒绝（Validating）也能修改（Mutating）。", 4.9);
+    s.addText("Validating 必须看到“最终将被落盘的完整对象”——例如 LimitRange 补完默认 limits 后，ResourceQuota 与策略校验才能准确计数。", {
+      x: 0.8, y: 3.9, w: 3.9, h: 0.62,
+      fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
+    });
+
+    card(s, 5.1, 3.5, 4.35, 1.12, C.cyan);
+    s.addText("v1.38 准入主力组合", {
+      x: 5.35, y: 3.59, w: 3.9, h: 0.28,
+      fontSize: 11.2, fontFace: FONT.SANS, bold: true, color: C.cyan, margin: 0
+    });
+    s.addText("① PSA（内置 Pod 安全底线，锁 v1.38）\n② ValidatingAdmissionPolicy（CEL 进程内校验，GA）\n③ Kyverno / OPA Webhook（按需做 Mutate / 验签）", {
+      x: 5.35, y: 3.9, w: 3.9, h: 0.66,
+      fontSize: 9.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
+    });
+
+    calloutBar(s, "准入是资源落盘前的最后一道闸：认证授权管“能不能来”，准入控制管“来的是不是合规”。", 4.82);
   }
 };

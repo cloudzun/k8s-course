@@ -1,34 +1,34 @@
-// slide-04.js — 17.1.1 裸 YAML 管理的三个痛点
-const { C, sectionTitle, card, numBadge, calloutBar } = require("./common");
+// slide-04.js — 裸 YAML 管理的三大痛点
+const { C, FONT, sectionTitle, card, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "content", index: 4, title: "裸 YAML 管理的三个痛点" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "裸 YAML 管理的三个痛点");
+    sectionTitle(s, "裸 YAML 管理的三大痛点", C.bgWhite);
     const pains = [
-      { t: "重复", d: "每个环境（dev / staging / prod）都要一份几乎一样的 YAML，只差镜像 tag、副本数、域名——复制粘贴，改一处漏三处" },
-      { t: "无法参数化", d: "同样的 Deployment 模板，环境不同值不同——YAML 里没有“变量”概念" },
-      { t: "无版本管理", d: "YAML 文件散落，没有“应用包”的概念——回滚、分发、依赖管理无从谈起" },
+      { t: "大量重复", d: "dev / staging / prod 各复制一份几乎相同的 YAML，只差镜像 tag、副本数与域名——改一处漏三处，配置漂移失控。" },
+      { t: "无法参数化", d: "相同 Deployment 模板在不同环境数值不同——原生 YAML 没有“变量”“条件判断”或“循环”抽象。" },
+      { t: "无版本与回滚", d: "几十个 YAML 文件散落目录，缺乏“应用包”概念——无法整体升级、依赖锁定或按 release 一键回滚。" },
     ];
     pains.forEach((p, i) => {
-      const x = 0.6 + i * 3.05;
-      card(s, x, 1.4, 2.75, 2.25, C.primary);
-      numBadge(s, x + 0.18, 1.58, i + 1);
+      const x = 0.6 + i * 3.02;
+      card(s, x, 1.32, 2.76, 2.28, i === 2 ? C.danger : (i === 1 ? C.accentWarm : C.primary));
+      numBadge(s, x + 0.18, 1.5, i + 1, i === 2 ? C.danger : (i === 1 ? C.accentWarm : C.primary));
       s.addText(p.t, {
-        x: x + 0.2, y: 2.12, w: 2.35, h: 0.42,
-        fontSize: 14.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+        x: x + 0.2, y: 2.04, w: 2.38, h: 0.38,
+        fontSize: 14.5, fontFace: FONT.SANS, bold: true, color: C.textDark, margin: 0
       });
       s.addText(p.d, {
-        x: x + 0.2, y: 2.62, w: 2.35, h: 0.95,
-        fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+        x: x + 0.2, y: 2.48, w: 2.38, h: 0.98,
+        fontSize: 11, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.3, margin: 0
       });
     });
-    card(s, 0.6, 3.95, 8.8, 0.6, C.accentWarm);
-    s.addText("教学清晰 ≠ 生产可用：第 18 章 WordPress 用十几个裸 YAML 手动管理——生产立刻会遇到这些痛点", {
-      x: 0.9, y: 4.05, w: 8.2, h: 0.4,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
+    card(s, 0.6, 3.88, 8.8, 0.62, C.accentWarm);
+    s.addText("教学清晰 ≠ 生产可用：第 18 章 WordPress 含十余份资源清单，生产多环境必须引入交付工具链。", {
+      x: 0.9, y: 3.96, w: 8.2, h: 0.46,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0
     });
-    calloutBar(s, "工具链解决思路：把“变与不变”分离——结构写一次、差异参数化 / 补丁化、包版本化管理。", 4.9);
+    calloutBar(s, "解题思路：结构写一次（模板/Base）→ 差异外部化（values/Overlay）→ 状态版本化（OCI/GitOps）。", 4.74);
+    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
   }
 };

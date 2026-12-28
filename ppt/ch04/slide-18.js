@@ -1,33 +1,47 @@
-// slide-18.js — 4.4.3 探针实现方式
-const { C, sectionTitle } = require("./common");
+// slide-17.js — 三探针协作流程与参数（archBox + 矢量箭头重绘）
+const { C, FONT, sectionTitle, archBox, arrowRight, card, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 18, title: "探针实现方式" },
+  slideConfig: { type: "diagram", index: 18, title: "探针配合流程与参数" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "探针的实现方式：怎么探测", C.bgLight);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Consolas", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
-    const rows = [
-      [{ text: "方式", options: hdr }, { text: "原理", options: hdr }, { text: "适用", options: hdr }],
-      [{ text: "httpGet", options: mkF(0) }, { text: "发 HTTP GET，状态码 200-399 视为成功", options: celA }, { text: "HTTP 服务（最常用）", options: celB }],
-      [{ text: "tcpSocket", options: mkF(1) }, { text: "尝试建立 TCP 连接，能连上即成功", options: celA }, { text: "非 HTTP 协议（数据库、Redis）", options: celB }],
-      [{ text: "exec", options: mkF(0) }, { text: "容器内执行命令，exit 0 视为成功", options: celA }, { text: "无法用端口判断（检查内部状态文件）", options: celB }],
-      [{ text: "grpc", options: mkF(1) }, { text: "gRPC 健康检查协议（v1.24+）", options: celA }, { text: "gRPC 微服务，无需额外探针实现", options: celB }],
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "三探针协作流程与参数速查", C.bgWhite, "健康检查");
+
+    archBox(s, 0.55, 1.24, 1.72, 1.18, "容器启动", "PID 1 拉起\n开始加载依赖\n与预热缓存", "slate");
+    arrowRight(s, 2.31, 1.72, 0.3, "", C.primary);
+
+    archBox(s, 2.65, 1.24, 2.0, 1.18, "startupProbe", "慢启动保护门禁\n未通过前屏蔽另外\n两个探针（防误杀）", "amber");
+    arrowRight(s, 4.69, 1.72, 0.3, "通过", C.accent);
+
+    archBox(s, 5.03, 1.24, 2.05, 1.18, "readinessProbe", "就绪门禁：能接流量？\n失败 → 从 EndpointSlice\n摘除 IP（不重启！）", "green");
+    arrowRight(s, 7.12, 1.72, 0.3, "并行", C.cyan);
+
+    archBox(s, 7.46, 1.24, 1.99, 1.18, "livenessProbe", "存活检查：还活着？\n失败 → kubelet 重启\n回到启动起点自愈", "red");
+
+    // 关键语义条
+    s.addText("▸ 关键区别：readiness 失败只摘流量（防下游瞬时抖动雪崩）  |  liveness 失败才触发重启自愈（回到 startup 重新走流程）", {
+      x: 0.55, y: 2.58, w: 8.9, h: 0.34,
+      fontSize: 10.6, fontFace: FONT.SANS, bold: true, color: C.primary, align: "center", valign: "middle", margin: 0,
+    });
+
+    card(s, 0.55, 3.06, 8.9, 1.54, C.primary);
+    s.addText("五大核心参数速查（生产避坑）", {
+      x: 0.82, y: 3.16, w: 5.0, h: 0.3,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primary, margin: 0,
+    });
+    const params = [
+      "initialDelaySeconds   启动后等待多久首次探测（有 startupProbe 时可设小或省略）",
+      "periodSeconds         探测间隔时间（默认 10s）  ·  timeoutSeconds   单次超时（默认 1s）",
+      "failureThreshold      连续失败几次判定失败（默认 3；startupProbe 常设 30 保护慢启动）",
+      "successThreshold      连续成功几次判定恢复（liveness / startup 必须为 1）",
     ];
-    s.addTable(rows, {
-      x: 0.6, y: 1.4, w: 8.8, colW: [1.6, 4.3, 2.9],
-      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.55, fontFace: "Microsoft YaHei"
+    params.forEach((p, i) => {
+      s.addText(p, {
+        x: 0.82, y: 3.52 + i * 0.26, w: 8.4, h: 0.24,
+        fontSize: 10.2, fontFace: FONT.MONO, color: C.textDark, valign: "middle", margin: 0,
+      });
     });
-    s.addText("选择逻辑：HTTP 服务用 httpGet（最贴近真实可用性）；TCP 服务用 tcpSocket；都没有的用 exec；gRPC 服务用 grpc 探针（要求服务端实现 gRPC 健康检查协议）", {
-      x: 0.6, y: 4.4, w: 8.8, h: 0.4,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    s.addText("注意：探测路径要选“真实反映可用性”的端点（如 /healthz），而不是只返回 200 的静态页", {
-      x: 0.6, y: 4.9, w: 8.8, h: 0.35,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+
+    calloutBar(s, "生产铁律：切勿把外部 DB 连通性放进 livenessProbe——否则 DB 抖动会触发全量业务 Pod 连锁重启雪崩！", 4.78);
   }
 };

@@ -1,60 +1,43 @@
-// slide-16.js — 16.4.3 PDB 保护 + 16.4.4 主动演练
-const { C, sectionTitle, card, warnBar } = require("./common");
+// slide-16.js — 驱逐可靠性：PDB 数学计算与边界
+const { C, FONT, sectionTitle, codeBlock, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "cards", index: 16, title: "PDB + 16.4.4 主动演练" },
+  slideConfig: { type: "table", index: 16, title: "PDB 数学计算与边界" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "驱逐可靠性 + 16.4.4 主动演练", C.bgLight);
-    card(s, 0.6, 1.3, 4.3, 3.0, C.primary);
-    s.addText("驱逐可靠性：PDB 保护", {
-      x: 0.86, y: 1.42, w: 3.9, h: 0.4,
-      fontSize: 14.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    sectionTitle(s, "驱逐可靠性：PDB 数学计算与自愿中断边界", C.bgLight, "高频易错点");
+    s.addText("公式：ALLOWED DISRUPTIONS = 当前健康副本数 (currentHealthy) − 期望最少可用 (desiredHealthy)   |   百分比均向上取整", {
+      x: 0.55, y: 1.04, w: 8.9, h: 0.32,
+      fontSize: 10.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    s.addText("ALLOWED DISRUPTIONS = 可用副本 − minAvailable（第 6 章 §6.5.2）", {
-      x: 0.86, y: 1.88, w: 3.9, h: 0.5,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.5 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, align: "center", valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, align: "center", valign: "middle" };
+    const celErr = { fill: { color: C.bgDanger }, fontFace: FONT.SANS, fontSize: 9.8, color: C.danger, bold: true, align: "center", valign: "middle" };
+    const rows = [
+      [{ text: "目标 replicas", options: hdr }, { text: "PDB 配置", options: hdr }, { text: "desiredHealthy 计算", options: hdr }, { text: "允许驱逐", options: hdr }, { text: "风险评估", options: hdr }],
+      [{ text: "1", options: celErr }, { text: "minAvailable: 1", options: celErr }, { text: "1", options: celErr }, { text: "0", options: celErr }, { text: "危险！永久锁死 drain", options: celErr }],
+      [{ text: "3", options: celB }, { text: "minAvailable: 2", options: celB }, { text: "2", options: celB }, { text: "1", options: celB }, { text: "合理：允许逐台迁移", options: celB }],
+      [{ text: "4", options: celA }, { text: "minAvailable: 70%", options: celA }, { text: "ceil(4×0.7) = 3", options: celA }, { text: "1", options: celA }, { text: "合理：至少保 3 健康", options: celA }],
+      [{ text: "4", options: celB }, { text: "maxUnavailable: 1", options: celB }, { text: "4 − 1 = 3", options: celB }, { text: "1", options: celB }, { text: "推荐：语义最直观", options: celB }],
+      [{ text: "5", options: celA }, { text: "maxUnavailable: 25%", options: celA }, { text: "5 − ceil(5×0.25) = 3", options: celA }, { text: "2", options: celA }, { text: "允许同时驱逐 2 个", options: celA }],
+    ];
+    s.addTable(rows, {
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.44, w: 8.9, colW: [1.3, 2.05, 2.15, 1.05, 2.35],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.36,
     });
-    s.addText("价值：节点维护/升级（第 14 章）时业务无损的保障", {
-      x: 0.86, y: 2.4, w: 3.9, h: 0.4,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    s.addText("核心服务必配：数据库 / 网关 / 所有多副本应用", {
-      x: 0.86, y: 2.82, w: 3.9, h: 0.4,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    s.addText("边界：只保护自愿中断（drain），节点宕机管不了（那是控制器自愈的事）", {
-      x: 0.86, y: 3.24, w: 3.9, h: 0.6,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
-    });
-    card(s, 5.1, 1.3, 4.3, 3.0, C.accent);
-    s.addText("主动演练：混沌思想", {
-      x: 5.36, y: 1.42, w: 3.9, h: 0.4,
-      fontSize: 14.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
-    });
-    s.addText("“故障会来，不如主动让它来一次”——混沌工程思想（Netflix Chaos Monkey 起源）", {
-      x: 5.36, y: 1.88, w: 3.9, h: 0.6,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
-    });
-    s.addText("受控演练：杀一个 Pod → 验证自愈（ReplicaSet 重建）；停一台 worker（drain + 关机）→ 验证业务迁移 + PDB；断一个副本的网络 → 验证 Service 只把流量给就绪 Pod", {
-      x: 5.36, y: 2.5, w: 3.9, h: 1.0,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
-    });
-    s.addText("目的：验证“系统宣称的能力”真的存在——平时演练过，真出事才不慌", {
-      x: 5.36, y: 3.55, w: 3.9, h: 0.55,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
-    });
-    warnBar(s, "本课程实验 10 Lab 5 与实验 02 Lab 9 的删除对比，就是最小的主动演练。", 4.5);
-    s.addShape("rect", { x: 0.6, y: 5.1, w: 8.8, h: 0.42, fill: { color: C.bgBlue } });
-    s.addText("可靠性 = 发布不中断 + 下线不丢请求 + 驱逐有保护——三件套对应“怎么不出事”", {
-      x: 0.85, y: 5.1, w: 8.3, h: 0.42,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, bold: true,
-      valign: "middle", margin: 0
-    });
+
+    codeBlock(s, 0.55, 3.74, 8.9, 0.9,
+      "apiVersion: policy/v1\n" +
+      "kind: PodDisruptionBudget\n" +
+      "metadata: { name: order-api-pdb, namespace: prod }\n" +
+      "spec: { maxUnavailable: 1, selector: { matchLabels: { app: order-api } } }   # 维护前必查 kubectl get pdb -A",
+      9.2
+    );
+
+    warnBar(s, "关键边界：PDB 只保护“自愿中断”（drain / 升级 / 缩容），物理断电 / OOMKilled 等非自愿中断靠多副本 + 跨 AZ。", 4.78);
+    slideFooter(s, "第 16 章 · 故障排查与可靠性");
   }
 };

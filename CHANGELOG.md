@@ -1,3 +1,46 @@
+## v3.0.1 GCP 3 节点 Kubernetes v1.38.0 端到端实测与缺陷修复（2026-12-28）
+
+> **实测环境**：GCP 3 台 `e2-standard-2` Spot 虚机（`Ubuntu 24.04.5 LTS`），标准上游链路完整实测 **Kubernetes `v1.37.4 → v1.38.0` · `containerd v2.4.3` · `Calico v3.32.4` · `Envoy Gateway v1.10.0` · `Headlamp` · `Helm v4.3.3` · `local-path-provisioner v0.0.35`**（国内镜像加速站适配项标注 `⏳ 国内镜像加速待阿里云/华为云实测`，后续单独在阿里云/华为云实测）。
+
+### 实测发现并修复的真实缺陷（7 项）
+
+| # | 涉及手册 | 实测发现的问题 | 根因 | 修复措施 |
+|---|---|---|---|---|
+| 1 | `manual/09` Lab 6 & `manual/00` | `helm repo add kubernetes-dashboard https://kubernetes.github.io/dashboard/` 返回 **404 Not Found** | `kubernetes/dashboard` 已于 **2026-01-21 归档**，GitHub Pages Helm 仓库被禁用 | 全面切换至 Kubernetes SIG UI 官方继任项目 **Headlamp**（`https://kubernetes-sigs.github.io/headlamp/`），并用 Helm v4.3.3 + `view` SA Token 实测通过（`HTTP 200` + `<title>Headlamp</title>`） |
+| 2 | `manual/07` Lab 5 | 请求 Gateway `/v2` 路径时默认 `nginx:1.27` 返回 **404** | 默认 nginx 仅提供 `/` 根目录，原 `HTTPRoute` 未剥离 `/v2` 前缀 | 在 `/v2` 规则中补充标准 Gateway API `URLRewrite` 过滤器（`ReplacePrefixMatch: /`），实测 HTTP 与 HTTPS 443 均稳定返回 `Welcome to nginx!` |
+| 3 | `manual/07` Lab 5 & `manual/11` Lab 4 | 实验 07 清理 `gateway-demo.yaml` 连带删除集群级 `GatewayClass eg`，导致实验 11 `wp-gateway` 状态卡 `Unknown` | `GatewayClass` 属集群级共享资源，不应随单个实验清理 | 实验 07 清理改为仅删 `Gateway`/`HTTPRoute` 保留 `GatewayClass eg`；同时实验 11 `wordpress-gateway.yaml` 幂等包含 `GatewayClass eg` |
+| 4 | `manual/07` Lab 5 & `manual/11` Lab 4 | 裸机/自建集群 `kubectl get gateway` 顶层 `PROGRAMMED` 列显示 `False`（`AddressNotAssigned`），与原观察点“应为 True”不符 | 无云 LoadBalancer 控制器时代理 Service 的 `EXTERNAL-IP` 为 `<pending>`，但 Listener 与 `HTTPRoute` 均为 `True` 且 `ClusterIP`/`NodePort` 正常转发 | 修正观察点说明，区分顶层 `AddressNotAssigned` 与 Listener/HTTPRoute 就绪判定 |
+| 5 | `manual/09` Lab 13 | 刚 `kubectl apply` `ValidatingAdmissionPolicyBinding` 后立即创建 `too-big` 未被拦截；且 `kubectl scale` 未被拦截 | ① apiserver 内存策略缓存需 ~1–2s 同步；② `kubectl scale` 走 `deployments/scale` 子资源而非 `deployments` 主资源 | 补充 `sleep 2` 等待策略生效，回填真实中文 `Forbidden` 报错，并增加 `deployments/scale` 子资源安全提示 |
+| 6 | `manual/12` Lab 2 | `node1` 执行 `systemctl restart kubelet` 后立即 `kubectl uncordon node1` 报 `connection refused :6443` | 单控制面静态 Pod `kube-apiserver` 随 kubelet 重载重启约 5–8s | 补充 `sleep 8` 与避坑提示，完整回填 `v1.37.4 → v1.38.0` 升级输出（`CoreDNS v1.14.6→v1.15.0`、`etcd 3.7.0-0→3.7.3-0`） |
+| 7 | `manual/01` & `manual/00` | ① Calico v3.32.4 官方清单实际拉取 `quay.io/calico/*:v3.32.4`（非 `docker.io/calico`）；② GCP VPC 丢弃 Calico IPIP 导致跨节点 `metrics-server` 失败 | ① 上游清单仓库迁移至 `quay.io`；② 公有云默认 VPC 拦截 IP 协议 4（IPIP） | 修正预拉脚本为 `quay.io/calico/*`，补充云 VPC 切换 Calico VXLAN 命令；精确更新 v1.38.0 控制面镜像与 `containerd v2.4.3` 日志路径 |
+
+---
+
+## v3.0 全面内容与版式升级（2026-12 · Kubernetes v1.38 / Gateway API / Helm v4 / 现代云原生版式）
+
+> **升级范围**：教材 19 章 + 实验手册 14 章（98 Lab）+ 授课课件 19 章及母版（439 页）+ MkDocs Material 站点 + 一源多出标准 Markdown 合集 + CI 五重门禁。
+
+### 核心变化
+1. **技术基线全面追新**：
+   - Kubernetes `v1.36.3` → **`v1.38.x`**（补齐 `kuberc` GA、WebSockets 流式 GA、Pod 级 `resources` GA、In-Place Pod Vertical Scaling GA、原生 Sidecar GA、DRA 稳定增强、`ValidatingAdmissionPolicy` CEL 原生准入、KMS v2 信封加密、`kube-proxy` `nftables`）。
+   - 七层流量入口：因社区 `kubernetes/ingress-nginx` 于 **2026 年 3 月归档退役（EOL）**，第 9 章教材、实验 07 Lab 5、第 18 章与实验 11 全面升级为 **Gateway API（Envoy Gateway v1.10）** 主线，保留传统 Ingress 原理与 `ingress2gateway` 平滑迁移对照。
+   - 配套生态同步升级：**Calico v3.32+**、**Helm v4.3.x**（注明 Helm v3 2027-02 EOL 与迁移指南）、**2026/2027 新版 CKA 考纲**（3–5 题 Gateway API、Helm/Kustomize、CRD/Operator 排查）。
+2. **教材深度拉齐与全局勘误**：
+   - 19 章总篇幅由 6,915 行提升至 **10,428 行**（单章 460–899 行，彻底消除 14 个偏薄章节），全书修复历史正则替换遗留的重复/损坏反引号与错别字（如 `podeelector`、`PORT(e)`、`Ready/Ready`、`web-0` 重复等），新增大量 Mermaid 架构/时序/排障决策图、真实生产故障微案例与 **128 道思考题原地折叠参考答案**（并同步更新 `textbook/思考题参考答案.md`）。
+3. **实验手册全面升级（14 实验 / 98 Lab：67 必做 / 23 推荐 / 8 可选·进阶）**：
+   - 新增 Gateway API（实验 07 Lab 5）、原生 Sidecar（实验 02 Lab 13）、Pod 原地垂直扩缩（实验 05 Lab 7）、ValidatingAdmissionPolicy CEL（实验 09 Lab 13）等前沿实战；修复跨章编号错指与字段损坏；新增未实测步骤均显式标注 `⏳ 待 GCP v1.38 集群实测回填`，保持实测纪律。
+4. **现代云原生站点与一源多出流水线**：
+   - 升级 `mkdocs.yml`（顶部导航分区、面包屑、上下章导航、6 部分侧栏分组、K8s 蓝浅/深双模）与 `scripts/build_docs.py`（Hero + 统计条 + 对称 3×2 六阶段学习路径卡片 + 章节顶部导航卡 + 语义 Admonition + Mermaid 适配）。
+   - 新增 `scripts/export_standard_md.py`，自动将 MkDocs 扩展语法无损降级为 100% 兼容飞书与 GitHub 的标准 Markdown 合集。
+5. **授课课件架构重构与全量视觉升级（439 页）**：
+   - 消除 20 份重复 `common.js`，抽离为统一共享设计系统 `ppt/shared/`（`tokens.js` + `components.js` + `common.js`，含自动底部安全边距钳位与矢量箭头/架构框组件）。
+   - 升级 `scripts/render_slides.js`（跨平台字体栈、圆角与 SVG 矢量箭头、16:9 响应式播放容器与顶部快捷工具栏）并新增 `scripts/merge_ppt.js` 一键合成完整版 PPTX。
+   - 19 章封面全部焕新、重绘核心架构/流程图并同步 v1.38/Gateway API/Helm v4 内容，全量重编译 21 个 PPTX 文件（含 439 页完整版）。
+6. **质量门禁升级**：
+   - `ci/ci_validate.py` 升级为五重门禁（fence 偶数 / 敏感信息 / 21 个 PPTX 0 越界 / LaTeX 与损坏字段扫描 / 实验 Lab 编号连续性）。
+
+---
+
 # 手册逐章修改记录（01-09 · v1.23 → v1.36 讲师视角改造）
 
 > 用途：记录各章相对原始飞书文档的全部改动，供 review 对照。

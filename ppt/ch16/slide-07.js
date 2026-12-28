@@ -1,15 +1,14 @@
-// slide-07.js — 分隔页 16.2
+// slide-07.js — 分隔页 02
 const { divider } = require("./common");
 module.exports = {
-  slideConfig: { type: "divider", index: 7, title: "各层排障详解" },
+  slideConfig: { type: "divider", index: 7, title: "五大经典故障树与排障利器" },
   createSlide(pres) {
     const s = pres.addSlide();
-    divider(s, "16.2", "各层排障详解", [
-      "节点层：NotReady —— kubelet 心跳与节点资源",
-      "Pod 层：Pending / ImagePullBackOff / CrashLoopBackOff",
-      "容器层：logs / exec / kubectl debug",
-      "网络层：Endpoints / DNS / 连通性",
-      "存储层：PVC Pending / FailedMount",
+    divider(s, "02", "五大经典故障树与排障利器", [
+      "五大高频故障全景速查：Pending / ImagePull / CrashLoop / Service / NotReady",
+      "CrashLoopBackOff 退出码全解与二分决策路径",
+      "kubectl debug 三种官方路径（临时容器 / 副本 / 节点调试）与 crictl",
+      "Service / Gateway 502/503 二分排查与存储层挂载故障"
     ]);
   }
 };

@@ -1,31 +1,34 @@
-// slide-06.js — 15.2.1 实时指标：metrics-server
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-06.js — metrics-server vs Prometheus 边界对比
+const { C, FONT, sectionTitle, codeBlock, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "process", index: 6, title: "实时指标 metrics-server" },
+  slideConfig: { type: "table", index: 6, title: "metrics-server vs Prometheus" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "实时指标：metrics-server（第 7 章回顾）", C.bgLight);
-    s.addText("指标链路：kubelet → metrics-server → metrics API——运维视角的用途：", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "metrics-server vs Prometheus 定位边界", C.bgLight, "实验 05 Lab 1");
+    codeBlock(s, 0.55, 1.08, 8.9, 0.72,
+      "kubectl top node            # 查看节点实时 CPU / 内存用量（依赖 metrics-server）\n" +
+      "kubectl top pod -A --sort-by=memory   # 迅速发现内存消耗最高的 Pod", 10.2
+    );
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 10.5, color: C.primaryDark, bold: true, align: "center", valign: "middle" });
+    const rows = [
+      [{ text: "对比维度", options: hdr }, { text: "metrics-server", options: hdr }, { text: "Prometheus 监控体系", options: hdr }],
+      [{ text: "核心定位", options: mkF(0) }, { text: "轻量实时快照，供 kubectl top / HPA 消费", options: celA }, { text: "生产级历史时序库、PromQL、告警与大盘", options: celA }],
+      [{ text: "数据保留", options: mkF(1) }, { text: "仅内存保留当前窗口（无历史趋势）", options: celB }, { text: "本地 TSDB + 远程存储（天/月/年）", options: celB }],
+      [{ text: "指标覆盖", options: mkF(0) }, { text: "仅节点 / Pod 的 CPU 与内存", options: celA }, { text: "资源 + K8s 对象状态 + 业务自定义 RED", options: celA }],
+      [{ text: "告警能力", options: mkF(1) }, { text: "无告警功能", options: celB }, { text: "原生规则评估 + Alertmanager 分组/抑制", options: celB }],
+    ];
+    s.addTable(rows, {
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.98, w: 8.9, colW: [1.65, 3.55, 3.7],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.48,
     });
-    codeBlock(s, 0.6, 1.55, 8.8, 0.9,
-      "kubectl top node          # 每个节点的 CPU/内存用量\nkubectl top pod -A        # 每个 Pod 的用量", 13);
-    // 特点 / 边界两张卡片
-    card(s, 0.6, 2.75, 4.3, 1.35, C.primary);
-    s.addText("特点", { x: 0.85, y: 2.88, w: 3.8, h: 0.35, fontSize: 13.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0 });
-    s.addText("实时快照、零配置、够 HPA 用", { x: 0.85, y: 3.28, w: 3.8, h: 0.6, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    card(s, 5.1, 2.75, 4.3, 1.35, C.accentWarm);
-    s.addText("边界", { x: 5.35, y: 2.88, w: 3.8, h: 0.35, fontSize: 13.5, fontFace: "Microsoft YaHei", bold: true, color: C.accentWarm, margin: 0 });
-    s.addText("不存历史（看不了趋势）、不告警、粒度粗（节点 / Pod 级）", { x: 5.35, y: 3.28, w: 3.8, h: 0.6, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0 });
-    s.addText("“实时”的含义：metrics-server 只保留当前快照——历史趋势要靠 Prometheus 体系（§15.2.2）", {
-      x: 0.6, y: 4.35, w: 8.8, h: 0.35,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
-    });
-    s.addText("（实验 05 Lab 1：安装 metrics-server → kubectl top node/pod 有数）", {
-      x: 0.6, y: 4.85, w: 8.8, h: 0.3,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+
+    calloutBar(s, "补充角色：kube-state-metrics 把 Deployment 期望副本、Pod 状态等“对象元数据”暴露为 Prometheus 指标。", 4.74);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

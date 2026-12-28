@@ -1,48 +1,49 @@
-// slide-07.js — 14.2 Drain 异常处理与业务保护（表格 + 卡片 + 警示条）
-const { C, sectionTitle, card, warnBar } = require("./common");
+// slide-07.js — Drain 异常处理与业务保护（含单副本 PDB 反例）
+const { C, FONT, sectionTitle, card, warnBar, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "mixed", index: 7, title: "Drain 异常处理与业务保护" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "Drain 异常处理与业务保护");
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Consolas", fontSize: 11, color: C.primary, bold: true, valign: "middle" });
+    sectionTitle(s, "Drain 异常处理与 PDB 业务保护", C.bgWhite, "排障微案例");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.MONO, fontSize: 9.3, color: C.primaryDark, bold: true, valign: "middle" });
     const rows = [
-      [{ text: "卡住现象", options: hdr }, { text: "原因", options: hdr }, { text: "处理", options: hdr }],
-      [{ text: "cannot delete Pods with local storage", options: mkF(0) }, { text: "Pod 挂了本地卷（emptyDir/hostPath）", options: celA }, { text: "drain 加 --delete-emptydir-data（确认数据可丢后）；或先处理这些 Pod", options: celA }],
-      [{ text: "drain 一直 Pending（PDB 拦）", options: mkF(1) }, { text: "应用可用副本已低于 PDB 下限", options: celB }, { text: "评估：等业务恢复 / 临时调 PDB / --disable-eviction 强驱（慎用）", options: celB }],
-      [{ text: "驱逐后 Pod 起不来", options: mkF(0) }, { text: "调度不满足（资源/亲和/污点）", options: celA }, { text: "修调度条件；或 --force 跳过驱逐校验（慎用）", options: celA }],
+      [{ text: "卡住现象 / 安全开关", options: hdr }, { text: "根因 / 精确语义", options: hdr }, { text: "安全处置", options: hdr }],
+      [{ text: "cannot delete DaemonSet", options: mkF(0) }, { text: "DaemonSet 每节点必驻留", options: celA }, { text: "加 --ignore-daemonsets（标准动作）", options: celA }],
+      [{ text: "cannot delete local storage", options: mkF(1) }, { text: "Pod 挂载了 emptyDir 本地卷", options: celB }, { text: "确认数据可丢后加 --delete-emptydir-data", options: celB }],
+      [{ text: "drain 一直等待（PDB 拦）", options: mkF(0) }, { text: "ALLOWED DISRUPTIONS = 0", options: celA }, { text: "先查副本与 PDB；慎用 --disable-eviction", options: celA }],
+      [{ text: "--force", options: mkF(1) }, { text: "跳过无控制器裸 Pod 的删除校验", options: celB }, { text: "裸 Pod 删除后不会自动重建，先确认可丢", options: celB }],
     ];
     s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.15, w: 8.8, colW: [2.6, 2.8, 3.4],
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.12, w: 8.9, colW: [2.55, 2.9, 3.45],
       border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.62,
+      rowH: 0.44,
     });
-    // 14.2.2 PDB 与 14.2.3 污点隔离
-    card(s, 0.6, 3.35, 4.3, 1.5, C.primary);
-    s.addText("PDB 与业务保护（运维视角）", {
-      x: 0.8, y: 3.45, w: 3.9, h: 0.35,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+
+    card(s, 0.55, 3.48, 4.35, 1.18, C.danger);
+    s.addText("真实反例：单副本锁死 drain", {
+      x: 0.8, y: 3.58, w: 3.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
     });
-    s.addText("▸ 核心服务必须配 PDB（min-available / max-unavailable）\n▸ drain 被拦（ALLOWED DISRUPTIONS = 0）→ 先评估再决定\n▸ 维护窗口前检查 kubectl get pdb -A", {
-      x: 0.8, y: 3.85, w: 3.95, h: 0.95,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
+    s.addText("replicas: 1 却误配 minAvailable: 1 → 永远只剩 0 可驱逐；升级节点卡死超时！修复：单副本禁用 PDB 或先扩容再维护。", {
+      x: 0.8, y: 3.88, w: 3.9, h: 0.68,
+      fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
     });
-    card(s, 5.1, 3.35, 4.3, 1.5, C.accent);
-    s.addText("污点隔离（节点级运维手段）", {
-      x: 5.3, y: 3.45, w: 3.9, h: 0.35,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+
+    card(s, 5.1, 3.48, 4.35, 1.18, C.accent);
+    s.addText("污点隔离（节点级快速止损）", {
+      x: 5.35, y: 3.58, w: 3.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
     });
-    s.addText("▸ 故障隔离：NoExecute 先驱逐（快速止损），再排查\n▸ 专用节点：GPU/高内存打污点，只放匹配负载\n▸ 灰度节点：新版本节点先隔离，验证完再放开", {
-      x: 5.3, y: 3.85, w: 3.95, h: 0.95,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
+    s.addText("• 故障节点：NoExecute 快速驱逐止损后排查\n• 专用节点：GPU / 高内存打污点防混部\n• 维护前必查：kubectl get pdb -A", {
+      x: 5.35, y: 3.88, w: 3.9, h: 0.68,
+      fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
     });
-    warnBar(s, "铁律：--force / --disable-eviction 是“明确后果”的开关——先想清楚再传；PDB 卡住时优先“解决问题”而不是“绕开保护”。", 5.0);
+
+    warnBar(s, "铁律：PDB 卡住时先“查清原因”而不是习惯性加 --disable-eviction 绕开保护。", 4.8);
+    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

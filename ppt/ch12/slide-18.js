@@ -1,33 +1,29 @@
-// slide-18.js — 思考题
-const { C, sectionTitle, calloutBar } = require("./common");
+// slide-18.js — 本章小结
+const { C, FONT, sectionTitle, numBadge } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 18, title: "思考题" },
+  slideConfig: { type: "summary", index: 18, title: "本章小结" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "思考题");
-    const qs = [
-      "准入控制在请求处理流程的哪个位置？“补默认值”和“拒绝请求”分别是哪类控制器？",
-      "第 7 章的“exceeded quota”报错，是哪道门拦下的？（提示：不是认证也不是授权）",
-      "baseline 和 restricted 的核心区别是什么？生产默认推荐哪个？",
-      "一个应用必须以 root 跑（老镜像改不了），PSA enforce=restricted 会发生什么？怎么处理（提示：audit / warn 或专门命名空间）？",
-      "SecurityContext 的 runAsNonRoot: true 与 runAsUser: 1000 各自防什么？只写其中一个够吗？",
-      "私有仓库的 Pod 拉镜像报 ImagePullBackOff（ErrImagePull），可能是什么原因？（提示：imagePullSecrets）",
+    sectionTitle(s, "本章小结", C.bgLight);
+    const items = [
+      "准入流水线：认证授权 → Mutating 变更 → Schema 校验 → Validating 校验 → etcd（先改后校）",
+      "PSA（v1.38）：privileged / baseline / restricted 三级 + enforce / audit / warn 三动作，生产显式锁定 v1.38",
+      "ValidatingAdmissionPolicy（CEL GA）：进程内毫秒级校验，Policy + Binding 双对象分离，替代简单 Webhook",
+      "策略引擎分层：PSA 定 Pod 底线 → CEL 做纯资源校验 → Kyverno / OPA 按需负责 Mutate 与签名校验",
+      "SecurityContext：runAsNonRoot / runAsUser / readOnlyRootFilesystem / drop ALL + seccompProfile",
+      "供应链安全闭环：imagePullSecrets + Distroless + Trivy 扫描 + Cosign 签名 + @sha256 + Falco 运行时告警",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.2 + i * 0.62;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.03, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.03, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.55,
-        fontSize: 12, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+    items.forEach((g, i) => {
+      const y = 1.2 + i * 0.58;
+      numBadge(s, 0.7, y + 0.04, i + 1);
+      s.addText(g, {
+        x: 1.32, y, w: 8.1, h: 0.5,
+        fontSize: 11.4, fontFace: FONT.SANS,
+        color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.15
       });
     });
-    calloutBar(s, "CKA 考点（域 1/2/3）：kubectl label ns xxx pod-security.kubernetes.io/enforce=baseline、PSA 三级别三动作、SecurityContext 关键字段、imagePullSecrets；排障（域 5）：violates PodSecurity / ImagePullBackOff。", 5.05);
+    s.addText("衔接：第 13 章上升到集群级安全加固——三大 CA 信任链、KMS v2 信封加密、审计四阶段与 CIS Benchmark。", {
+      x: 0.6, y: 4.95, w: 8.8, h: 0.36, fontSize: 10.6, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
+    });
   }
 };

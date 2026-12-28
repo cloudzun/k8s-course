@@ -1,54 +1,41 @@
-// slide-06.js — 14.2.1 维护窗口三步曲
-const { C, sectionTitle, card } = require("./common");
+// slide-06.js — 维护窗口四步曲（archBox + 矢量箭头重绘）
+const { C, FONT, sectionTitle, archBox, arrowRight, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "flow", index: 6, title: "维护窗口三步曲" },
+  slideConfig: { type: "flow", index: 6, title: "维护窗口四步曲" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "维护窗口三步曲（流程化）", C.bgLight);
-    s.addText("第 6 章 §6.5 讲过机制，运维视角是完整流程：先挡新 → 再腾空 → 后恢复（实验 12 · Lab 3 节点维护演练）", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.35,
-      fontSize: 13, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "维护窗口四步曲（流程化）", C.bgLight, "实验 12 Lab 3");
+    s.addText("先挡新 → 再腾空 → 做维护 → 后恢复，每一步都有明确的验证条件：", {
+      x: 0.6, y: 1.05, w: 8.8, h: 0.3,
+      fontSize: 12.5, fontFace: FONT.SANS, color: C.textBody, margin: 0
     });
-    const steps = [
-      { t: "① cordon node2", d: "隔离：新 Pod 不调度", strip: C.primary },
-      { t: "② drain node2", d: "排空：业务优雅迁移，PDB 约束", strip: C.accentWarm },
-      { t: "③ 执行维护", d: "换硬件 / 重启", strip: C.secondary },
-      { t: "④ uncordon node2", d: "恢复调度", strip: C.accent },
-    ];
-    steps.forEach((st, i) => {
-      const x = 0.7 + i * 2.25;
-      s.addShape("rect", { x, y: 1.7, w: 1.85, h: 1.55, fill: { color: "E8F4FD" }, line: { color: "4A90D9", width: 1 } });
-      s.addShape("rect", { x, y: 1.7, w: 0.06, h: 1.55, fill: { color: st.strip } });
-      s.addText(st.t, {
-        x: x + 0.1, y: 1.8, w: 1.65, h: 0.4,
-        fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-      });
-      s.addText(st.d, {
-        x: x + 0.1, y: 2.25, w: 1.65, h: 0.9,
-        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-      });
-      if (i < 3) {
-        s.addText("→", {
-          x: x + 1.85, y: 2.25, w: 0.4, h: 0.4,
-          fontSize: 14, fontFace: "Microsoft YaHei", color: C.accentWarm,
-          align: "center", valign: "middle", margin: 0
-        });
+
+    // 四步矢量流程
+    archBox(s, 0.55, 1.5, 1.9, 1.45, "① cordon 隔离", "标记不可调度\n存量 Pod 不受影响\n新 Pod 不再进来", "blue");
+    arrowRight(s, 2.51, 2.12, 0.32, "", C.primary);
+    archBox(s, 2.89, 1.5, 1.95, 1.45, "② drain 排空", "尊重 PDB 逐个驱逐\n忽略 DaemonSet\n业务优雅迁移", "amber");
+    arrowRight(s, 4.9, 2.12, 0.32, "", C.accentWarm);
+    archBox(s, 5.28, 1.5, 1.85, 1.45, "③ 执行维护", "内核升级 / 换硬件\n运行时重启\n核对服务恢复", "slate");
+    arrowRight(s, 7.19, 2.12, 0.32, "", C.accent);
+    archBox(s, 7.57, 1.5, 1.88, 1.45, "④ uncordon 恢复", "解除不可调度标记\n确认节点 Ready\n接受新调度", "green");
+
+    // 核心命令卡片
+    card(s, 0.55, 3.22, 8.9, 1.32, C.primary);
+    s.addText("标准操作命令与验证点", {
+      x: 0.82, y: 3.34, w: 8.4, h: 0.3,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
+    });
+    s.addText(
+      "kubectl cordon node2                                        # 验证：STATUS = Ready,SchedulingDisabled\n" +
+      "kubectl drain node2 --ignore-daemonsets --delete-emptydir-data  # 验证：业务 Pod 已迁移至其他节点且 Running\n" +
+      "kubectl uncordon node2                                      # 验证：STATUS = Ready（无 SchedulingDisabled）",
+      {
+        x: 0.82, y: 3.7, w: 8.4, h: 0.72,
+        fontSize: 9.8, fontFace: FONT.MONO, color: C.textDark, lineSpacingMultiple: 1.32, margin: 0
       }
-    });
-    card(s, 0.6, 3.55, 8.8, 1.3, C.primary);
-    s.addText("为什么分三步", {
-      x: 0.9, y: 3.65, w: 8.2, h: 0.35,
-      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    s.addText("cordon 与 drain 分开是为了平滑——先挡新流量（存量业务不受影响），再逐台腾空（配合 PDB 保证可用性），维护完恢复；“排空 = 业务无感迁移”依赖第 4 章的优雅终止与第 6 章的 PDB（两条链路的汇合点）。", {
-      x: 0.9, y: 4.05, w: 8.2, h: 0.75,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark,
-      lineSpacingMultiple: 1.25, margin: 0, valign: "top"
-    });
-    s.addText("验证点：drain 后确认业务全在别处；uncordon 后确认节点 Ready——每一步都有验证", {
-      x: 0.6, y: 5.0, w: 8.8, h: 0.3,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    );
+
+    calloutBar(s, "业务无感迁移的底层前提：Pod 配有 readinessProbe + 优雅终止（preStop）+ 多副本 + 合理的 PDB。", 4.72);
+    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

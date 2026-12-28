@@ -35,7 +35,7 @@ module.exports = {
       border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.42,
     });
     s.addText("决策逻辑：简单等值 → nodeSelector；需要表达式或软偏好 → nodeAffinity；nodeName 只在调试时用", {
-      x: 0.6, y: 5.3, w: 8.8, h: 0.25, fontSize: 10.5, fontFace: "Microsoft YaHei",
+      x: 0.6, y: 5.14, w: 8.8, h: 0.28, fontSize: 10.5, fontFace: "Microsoft YaHei",
       bold: true, color: C.accent, margin: 0
     });
   }

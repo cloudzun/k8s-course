@@ -1,27 +1,31 @@
-// slide-10.js — 17.2.4 常用命令 + 17.2.5 版本与回滚机制
-const { C, sectionTitle, card, codeBlock, calloutBar } = require("./common");
+// slide-10.js — Helm v4.3 高频命令与 OCI 实战
+const { C, FONT, sectionTitle, card, codeBlock, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 10, title: "常用命令与版本回滚" },
+  slideConfig: { type: "code", index: 10, title: "Helm v4 高频命令与回滚" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "常用命令（安装 / 升级 / 回滚）", C.bgLight);
+    sectionTitle(s, "Helm v4.3 高频命令、OCI 推送与回滚", C.bgLight, "CLI 实战");
     const code = [
-      "helm repo add bitnami https://charts.bitnami.com/bitnami   # 添加仓库",
-      "helm search repo nginx                                      # 搜索",
-      "helm install my-release ./myapp                             # 安装（首次）",
-      "helm install my-release ./myapp -f values-prod.yaml         # 带环境配置",
-      "helm upgrade my-release ./myapp --set image.tag=1.28        # 升级（改 values）",
-      "helm rollback my-release 1                                  # 回滚到 revision 1",
-      "helm list                                                   # 查看 Release",
-      "helm uninstall my-release                                   # 卸载",
+      "# 1. OCI 登录与安装（v4 仅接受纯域名，禁带 https://）",
+      "helm registry login ghcr.io -u <user> --password-stdin",
+      "helm upgrade --install wp oci://ghcr.io/org/wordpress --version 1.2.0 -n prod \\",
+      "  -f values-prod.yaml --rollback-on-failure --wait",
+      "",
+      "# 2. 摘要锁定（防 Tag 被覆盖，生产推荐）",
+      "helm pull oci://ghcr.io/org/wordpress@sha256:9f86d081...",
+      "",
+      "# 3. 历史查看与一键回滚 / 卸载",
+      "helm history wp -n prod          # 查看 revision 1, 2, 3...",
+      "helm rollback wp 1 -n prod       # 原子回滚整个应用包到 revision 1",
+      "helm uninstall wp -n prod        # 卸载（默认保留历史需加 --keep-history）",
     ];
-    codeBlock(s, 0.6, 1.25, 8.8, 2.5, code.join("\n"), 11.5);
-    card(s, 0.6, 4.0, 8.8, 0.62, C.primary);
-    s.addText("版本与回滚：install → revision 1 → upgrade → revision 2 → rollback 回到 2——与第 5 章 Deployment 的 revision 机制同源", {
-      x: 0.9, y: 4.1, w: 8.2, h: 0.42,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
+    codeBlock(s, 0.6, 1.15, 8.8, 2.75, code.join("\n"), 10.3);
+    card(s, 0.6, 4.05, 8.8, 0.56, C.primary);
+    s.addText("revision 机制：install → rev 1 → upgrade → rev 2 → rollback 1 → 新增 rev 3（内容同 rev 1），全程可审计可追溯。", {
+      x: 0.88, y: 4.11, w: 8.28, h: 0.44,
+      fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0
     });
-    calloutBar(s, "每次变更留历史、出问题一键回滚——包管理器的价值：应用级回滚，不止资源级（实验 09 Lab 6 装过 dashboard；实验 13 演练全流程）", 4.85);
+    calloutBar(s, "提示：helm upgrade --install 是 CI/CD 幂等标配；实验 13 同步覆盖 Helm v4.3 打包、升级与回滚。", 4.76);
+    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
   }
 };

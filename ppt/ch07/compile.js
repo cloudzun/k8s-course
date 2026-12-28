@@ -5,7 +5,7 @@ pres.layout = "LAYOUT_16x9";
 pres.title = "第7章 扩缩容与资源治理";
 pres.author = "Kubernetes 容器云原生实战课程";
 
-const TOTAL = 20;
+const TOTAL = 22;
 for (let i = 1; i <= TOTAL; i++) {
   const mod = require(`./slide-${String(i).padStart(2, `0`)}.js`);
   mod.createSlide(pres);

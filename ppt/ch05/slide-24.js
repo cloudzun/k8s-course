@@ -1,39 +1,29 @@
-// slide-24.js — 思考题
-const { C, sectionTitle } = require("./common");
+// slide-23.js — 本章小结（同步 Gateway API HTTPRoute 与安全底部）
+const { C, FONT, sectionTitle, numBadge, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 24, title: "思考题" },
+  slideConfig: { type: "summary", index: 24, title: "本章小结" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgWhite };
-    sectionTitle(s, "思考题");
-    const qs = [
-      "为什么 Deployment 要隔一层 ReplicaSet？没有它，回滚怎么实现？",
-      "滚动更新时 maxUnavailable: 0 意味着什么代价？（提示：更新期间副本数会怎样）",
-      "新 Pod 没配 readinessProbe，滚动更新会有什么风险？",
-      "StatefulSet 的 Pod 删了重建，为什么名字还是 web-1？数据还在吗？（提示：稳定标识 + volumeClaimTemplates）",
-      "为什么 Job 的 Pod 不能配 restartPolicy: Always？",
-      "用决策树判断：“每节点都要采集系统指标”的组件和“每天凌晨清理临时文件”的任务，分别用什么控制器？",
+    sectionTitle(s, "本章小结");
+    const items = [
+      "控制器本质：裸 Pod 不自愈、不扩缩、不更新——控制器用调和循环持续“维持期望状态”",
+      "共同骨架：selector（不可变）+ template（期望模样）+ replicas（目标副本）+ 控制循环",
+      "Deployment：三层解耦（RS 为秒级回滚而生）；RollingUpdate 控节奏，readinessProbe 是零中断前提",
+      "发布演进：ingress-nginx 已退役（2026-03 EOL），金丝雀/蓝绿全面衔接 Gateway API HTTPRoute 原生权重",
+      "StatefulSet：稳定标识（mysql-0）+ Headless DNS + 独立 PVC（volumeClaimTemplates）+ 有序启停",
+      "DaemonSet：按节点分布（每节点一个），新节点自动补——CNI / 监控 / 日志的标配",
+      "Job / CronJob：成功 = Completed（exit 0）；restartPolicy 必须 OnFailure / Never",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.2 + i * 0.62;
-      s.addShape("ellipse", { x: 0.7, y: y + 0.03, w: 0.38, h: 0.38, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.7, y: y + 0.03, w: 0.38, h: 0.38,
-        fontSize: 12, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
-      });
-      s.addText(q, {
-        x: 1.25, y, w: 8.2, h: 0.55,
-        fontSize: 12, fontFace: "Microsoft YaHei",
-        color: C.textDark, valign: "middle", margin: 0
+    items.forEach((g, i) => {
+      const y = 1.12 + i * 0.5;
+      numBadge(s, 0.7, y + 0.03, i + 1);
+      s.addText(g, {
+        x: 1.35, y, w: 8.05, h: 0.46,
+        fontSize: 11.2, fontFace: FONT.SANS,
+        color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.08
       });
     });
-    // CKA 考点条（自定义浅蓝条，容纳两行）
-    s.addShape("rect", { x: 0.6, y: 4.95, w: 8.8, h: 0.62, fill: { color: C.bgBlue } });
-    s.addShape("rect", { x: 0.6, y: 4.95, w: 0.05, h: 0.62, fill: { color: C.primary } });
-    s.addText("CKA 考点（域 2：工作负载与调度 15%）：必考操作 kubectl scale / rollout undo / set image；必考机制 滚动更新（maxUnavailable/maxSurge）、回滚原理（RS 历史）、StatefulSet 稳定标识、Job 的 Completed 语义与 backoffLimit、CronJob 并发策略；必考选型 控制器决策树——排障关联（域 5）：更新后 CrashLoop → rollout undo 快速恢复", {
-      x: 0.85, y: 5.0, w: 8.3, h: 0.52,
-      fontSize: 10, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.1
-    });
+    calloutBar(s, "衔接：第 6 章讲“Pod 落在哪个节点”——nodeSelector / 亲和性 / 污点容忍 / drain / PDB。", 4.78);
   }
 };

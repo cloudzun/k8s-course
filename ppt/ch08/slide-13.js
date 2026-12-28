@@ -1,33 +1,43 @@
-// slide-13.js — 8.3.5 Secret 的安全边界
-const { C, sectionTitle, card, calloutBar } = require("./common");
+// slide-12.js — 8.3.3 Secret 的四种类型与系统级特例
+const { C, sectionTitle, card, codeBlock } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 13, title: "Secret 的安全边界" },
+  slideConfig: { type: "table", index: 13, title: "Secret 的四种类型" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "Secret 的安全边界", C.bgLight);
-    s.addText("消费方式与 ConfigMap 完全相同（卷 / env + 两个系统级特例）——区别只在数据敏感性：Secret 更“金贵”，只给需要的 Pod 挂", {
-      x: 0.6, y: 1.05, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
-    const items = [
-      { t: "RBAC 收紧", d: "get secret 就是拿到全部值——Secret 的读权限要单独授权（第 11 章授权机制）" },
-      { t: "etcd 静态加密", d: "默认 etcd 里 Secret 是明文存储——配 EncryptionConfiguration 落盘加密，防备份泄露（实验 09 Lab 9）" },
-      { t: "最小权限", d: "一个 Secret 只给需要的命名空间 / 应用；不用的不创建、不授权；定期轮换" },
-      { t: "外部密钥管理（进阶）", d: "生产可接 External Secrets（Vault / AWS Secrets Manager），集群里不落明文——知道存在即可" },
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "Secret 的四种类型");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
+    const mkA = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" });
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Consolas", fontSize: 11, color: C.primary, bold: true, valign: "middle" });
+    const rows = [
+      [{ text: "类型", options: hdr }, { text: "用途", options: hdr }, { text: "键要求", options: hdr }],
+      [{ text: "Opaque（默认）", options: mkF(0) }, { text: "通用敏感值：密码 / Token / API Key", options: mkA(1) }, { text: "任意键", options: mkA(0) }],
+      [{ text: "kubernetes.io/tls", options: mkF(1) }, { text: "TLS 证书（Gateway API / Ingress）", options: mkA(0) }, { text: "固定 tls.crt + tls.key", options: mkA(1) }],
+      [{ text: "kubernetes.io/dockerconfigjson", options: mkF(0) }, { text: "私有镜像仓库凭据", options: mkA(1) }, { text: "固定 .dockerconfigjson", options: mkA(0) }],
+      [{ text: "kubernetes.io/service-account-token", options: mkF(1) }, { text: "SA 令牌（系统使用）", options: mkA(0) }, { text: "自动管理", options: mkA(1) }],
     ];
-    items.forEach((it, i) => {
-      const y = 1.5 + i * 0.95;
-      card(s, 0.6, y, 8.8, 0.85, i === 0 ? C.primary : C.accent);
-      s.addText(it.t, {
-        x: 0.9, y, w: 2.1, h: 0.85,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, valign: "middle", margin: 0
-      });
-      s.addText(it.d, {
-        x: 3.1, y, w: 6.1, h: 0.85,
-        fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-      });
+    s.addTable(rows, {
+      fontFace: "Microsoft YaHei",
+      x: 0.6, y: 1.15, w: 8.8, colW: [2.7, 3.7, 2.4],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.45,
     });
-    calloutBar(s, "一句话：把 base64 当加密是新手最常见的误解——Secret 的安全永远靠“权限 + 加密存储”，而不是编码本身。", 5.08);
+    card(s, 0.6, 3.55, 8.8, 1.0, C.accent);
+    s.addText("两个“非通用”消费特例（不经 env / 卷，被系统直接引用）：", {
+      x: 0.85, y: 3.65, w: 8.3, h: 0.3,
+      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    });
+    s.addText("tls 类型 → Gateway 监听证书（certificateRefs）或 Ingress spec.tls.secretName（实验 07）", {
+      x: 0.85, y: 3.97, w: 8.3, h: 0.28,
+      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    });
+    s.addText("dockerconfigjson 类型 → Pod 的 imagePullSecrets（拉私有镜像时用它认证）", {
+      x: 0.85, y: 4.25, w: 8.3, h: 0.28,
+      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    });
+    codeBlock(s, 0.6, 4.7, 8.8, 0.55, [
+      "kubectl create secret tls my-tls --cert=cert.crt --key=key.key",
+      "kubectl create secret docker-registry regcred --docker-server=HOST --docker-username=USER --docker-password=PASS",
+    ].join("\n"), 9.5);
   }
 };

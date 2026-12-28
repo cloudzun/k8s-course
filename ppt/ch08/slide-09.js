@@ -1,59 +1,42 @@
-// slide-09.js — 8.2.6 / 8.2.7 subPath 陷阱与 immutable / Reloader
-const { C, sectionTitle, card, codeBlock, warnBar } = require("./common");
+// slide-09.js — 新增：ConfigMap ..data 原子软链热更新 vs subPath 失效机理图
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowRight, arrowDown, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 9, title: "subPath 陷阱与生产性能方案" },
+  slideConfig: { type: "diagram", index: 9, title: "..data 原子软链热更新 vs subPath 避坑" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "subPath 陷阱与生产性能方案");
-    // 左：subPath 陷阱
-    card(s, 0.6, 1.15, 4.55, 2.8, C.accentWarm);
-    s.addText("subPath 挂载陷阱（经典坑，必读）", {
-      x: 0.85, y: 1.25, w: 4.1, h: 0.35,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.accentWarm, margin: 0
+    sectionTitle(s, "..data 原子软链热更新 vs subPath 避坑", C.bgLight, "底层原理图");
+
+    // ── 上半区：正常目录挂载（零撕裂原子切换）──
+    s.addShape(SHAPE.ROUND_RECT, { x: 0.55, y: 1.06, w: 8.9, h: 1.82, rectRadius: 0.08, fill: { color: "ECFDF5" }, line: { color: C.accent, width: 1.1 } });
+    s.addText("✓ 正确方式：挂载整个目录（如 /etc/app/）→ 零撕裂原子热更新", {
+      x: 0.72, y: 1.12, w: 8.5, h: 0.28, fontSize: 10.8, fontFace: FONT.SANS, bold: true, color: "065F46", margin: 0
     });
-    s.addText("只挂 ConfigMap 里的单个文件：", {
-      x: 0.85, y: 1.62, w: 4.1, h: 0.28,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    archBox(s, 0.72, 1.48, 1.88, 1.0, "① 新建时间戳目录", "..2026_12_28_04_15\n一次性写入全部新文件", "blue");
+    arrowRight(s, 2.64, 1.87, 0.34, "建软链", C.primary);
+    archBox(s, 3.02, 1.48, 1.88, 1.0, "② 临时软链", "..data_tmp → 新目录\n不影响线上读取", "cyan");
+    arrowRight(s, 4.94, 1.87, 0.34, "原子替换", C.accent);
+    archBox(s, 5.32, 1.48, 1.98, 1.0, "③ rename(2) 切换", "..data → ..data_tmp\n全部键同时变新（零撕裂）", "green");
+    arrowRight(s, 7.34, 1.87, 0.34, "清理旧版", C.accent);
+    archBox(s, 7.72, 1.48, 1.56, 1.0, "④ 应用重读", "app.conf → ..data/\n需 inotify/SIGHUP", "green");
+    s.addText("同步延迟 ≈ kubelet --sync-frequency（默认 1 分钟）+ 缓存 TTL；任何时刻读到的要么全是旧配置、要么全是新配置。", {
+      x: 0.75, y: 2.55, w: 8.5, h: 0.26, fontSize: 8.8, fontFace: FONT.SANS, color: "065F46", align: "center", margin: 0
     });
-    codeBlock(s, 0.85, 1.95, 4.1, 1.0, [
-      "volumeMounts:",
-      "- name: config",
-      "  mountPath: /etc/nginx/nginx.conf",
-      "  subPath: nginx.conf",
-    ].join("\n"), 10);
-    s.addText("subPath 是“直接复制文件”（不做软链接）——ConfigMap 更新后文件不会跟着变，彻底丧失热更新，只能重启 Pod", {
-      x: 0.85, y: 3.05, w: 4.1, h: 0.65,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+
+    // ── 下半区：subPath 单文件挂载（经典头号坑）──
+    s.addShape(SHAPE.ROUND_RECT, { x: 0.55, y: 3.02, w: 8.9, h: 1.62, rectRadius: 0.08, fill: { color: "FEF2F2" }, line: { color: C.danger, width: 1.1 } });
+    s.addText("✗ 头号坑：subPath 单文件挂载（/etc/nginx/nginx.conf）→ 彻底丧失热更新", {
+      x: 0.72, y: 3.08, w: 8.5, h: 0.28, fontSize: 10.8, fontFace: FONT.SANS, bold: true, color: "991B1B", margin: 0
     });
-    s.addText("决策：适合“只挂单文件 + 配置基本不变”；要热更新别用 subPath（挂整个目录）", {
-      x: 0.85, y: 3.7, w: 4.1, h: 0.35,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
+    archBox(s, 0.72, 3.44, 2.6, 0.88, "容器启动瞬间（t=0）", "bind-mount 当时 ..data/nginx.conf\n解析出的【旧目录具体文件 inode】", "slate");
+    arrowRight(s, 3.38, 3.77, 0.38, "CM 更新", C.danger);
+    archBox(s, 3.82, 3.44, 2.45, 0.88, "kubelet 切换 ..data", "宿主机 ..data 已指向新目录\n（新 inode 内容已更新）", "amber");
+    arrowRight(s, 6.33, 3.77, 0.38, "绕过软链", C.danger);
+    archBox(s, 6.77, 3.44, 2.51, 0.88, "容器内挂载点", "仍死死绑在旧 inode 上！\n永远不更新，除非重建 Pod", "red");
+    s.addText("规避方案：① 挂载独立子目录（如 /etc/nginx/conf.d/）；② 必须用 subPath 时搭配 Stakater Reloader 自动滚动重启。", {
+      x: 0.75, y: 4.35, w: 8.5, h: 0.24, fontSize: 8.8, fontFace: FONT.SANS, color: "991B1B", align: "center", margin: 0
     });
-    // 右上：immutable
-    card(s, 5.35, 1.15, 4.05, 1.35, C.primary);
-    s.addText("immutable：不可变（省轮询）", {
-      x: 5.6, y: 1.25, w: 3.65, h: 0.32,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
-    });
-    s.addText("immutable: true 后禁止修改（只能删了重建）；kubelet 不再轮询检查变化 → 大规模集群控制面压力大幅下降；适合公共证书、系统级配置等“基本不变”的配置", {
-      x: 5.6, y: 1.62, w: 3.65, h: 0.85,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    // 右下：Reloader
-    card(s, 5.35, 2.65, 4.05, 1.3, C.accent);
-    s.addText("Reloader：热更新自动化（第三方）", {
-      x: 5.6, y: 2.75, w: 3.65, h: 0.32,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
-    });
-    s.addText("自动监听 ConfigMap / Secret 变化 → 滚动重启关联 Deployment，解决 env / subPath 不能热更新的自动化问题", {
-      x: 5.6, y: 3.12, w: 3.65, h: 0.6,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    s.addText("注解标记：reloader.stakater.com/auto: \"true\"", {
-      x: 5.6, y: 3.72, w: 3.65, h: 0.25,
-      fontSize: 10.5, fontFace: "Consolas", color: C.primary, margin: 0
-    });
-    warnBar(s, "生产组合：配置文件卷挂载（热更新）+ 少量参数 immutable（省轮询）+ 需要重启生效的场景用 Reloader 自动滚动。", 4.25);
+
+    calloutBar(s, "一句话：目录挂载跟 ..data 软链走（原子热更新）；subPath 锁死启动时旧 inode（永不更新）！", 4.78);
+    slideFooter(s, "第 8 章 配置管理：ConfigMap 与 Secret · Kubernetes v1.38");
   }
 };

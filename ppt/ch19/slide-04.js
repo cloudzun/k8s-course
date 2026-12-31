@@ -1,49 +1,37 @@
-// slide-04.js — 新版 CKA 考试形式与 PSI 浏览器白名单
-const { C, FONT, sectionTitle, card, calloutBar, slideFooter } = require("./common");
+// slide-04.js — 四大信号全景架构图（archBox + 矢量箭头重绘）
+const { C, FONT, sectionTitle, archBox, arrowRight, arrowDown, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 4, title: "考试形式与 PSI 白名单" },
+  slideConfig: { type: "diagram", index: 4, title: "指标 + 日志 + 追踪 + 事件 全景架构" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "新版 CKA 考试参数与 PSI 浏览器白名单", C.bgWhite, "2026/2027");
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.5 };
-    const cA = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.6, color: C.textDark, valign: "middle" };
-    const cB = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.6, color: C.textDark, valign: "middle" };
-    const mF = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.8, color: C.primary, bold: true, valign: "middle", align: "center" });
-    const rows = [
-      [{ text: "项目", options: hdr }, { text: "2026/2027 官方规则与要点", options: hdr }],
-      [{ text: "时长 / 题量", options: mF(0) }, { text: "120 分钟 · 15–20 道真实集群实操题 · 按期望结果给部分分（Partial Credit）", options: cA }],
-      [{ text: "及格 / 有效期", options: mF(1) }, { text: "66% 通过 · 证书有效期 2 年（报名含 1 次免费补考 + 2 次 Killer.sh 模拟）", options: cB }],
-      [{ text: "K8s 版本", options: mF(2) }, { text: "当前 v1.37（v1.38 已于 2026-12-16 发布，通常 4–8 周内切换，考前核对 FAQ）", options: cA }],
-      [{ text: "交付平台", options: mF(3) }, { text: "PSI Secure Browser（内嵌 Ubuntu 远程桌面：终端 + Firefox 白名单浏览器）", options: cB }],
-    ];
-    s.addTable(rows, {
-      fontFace: FONT.SANS,
-      x: 0.58, y: 1.12, w: 8.84, colW: [1.65, 7.19],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: [0.38, 0.42, 0.42, 0.42, 0.42],
-    });
+    sectionTitle(s, "可观测性全景：指标 + 日志 + 追踪 + 事件", C.bgWhite, "四大信号");
 
-    card(s, 0.58, 3.34, 4.3, 1.26, C.accent);
-    s.addText("PSI 浏览器官方白名单（可查文档！）", { x: 0.84, y: 3.43, w: 3.85, h: 0.28, fontSize: 11.4, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0 });
-    s.addText(
-      "• https://kubernetes.io/docs（含站内搜索）\n" +
-      "• https://kubernetes.io/blog\n" +
-      "• https://helm.sh/docs\n" +
-      "• https://gateway-api.sigs.k8s.io",
-      { x: 0.84, y: 3.74, w: 3.85, h: 0.8, fontSize: 9.9, fontFace: FONT.MONO, color: C.textDark, lineSpacingMultiple: 1.24, margin: 0 }
-    );
+    // 顶层：信号源
+    archBox(s, 0.55, 1.12, 2.75, 0.72, "业务容器 / 微服务", "stdout · /metrics · OTLP Trace", "green");
+    archBox(s, 3.62, 1.12, 2.75, 0.72, "节点 / 运行时 (kubelet)", "CPU/内存/盘 · /var/log/containers", "slate");
+    archBox(s, 6.7, 1.12, 2.75, 0.72, "控制面 (API Server)", "对象变化 Event · 审计 Audit", "blue");
 
-    card(s, 5.12, 3.34, 4.3, 1.26, C.danger);
-    s.addText("远程桌面与纪律红线", { x: 5.38, y: 3.43, w: 3.85, h: 0.28, fontSize: 11.4, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0 });
-    s.addText(
-      "• 严禁打开外链搜索结果、GitHub 或个人笔记\n" +
-      "• 禁止嵌套 SSH：从节点返回 base 必敲 exit\n" +
-      "• 每题第一动作：use-context + get nodes 验证\n" +
-      "• 拷贝粘贴注意 Linux 终端快捷键 Ctrl+Shift+C/V",
-      { x: 5.38, y: 3.74, w: 3.85, h: 0.8, fontSize: 10.1, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.24, margin: 0 }
-    );
+    arrowDown(s, 1.82, 1.88, 0.28, "", C.primary);
+    arrowDown(s, 4.9, 1.88, 0.28, "", C.cyan);
+    arrowDown(s, 7.96, 1.88, 0.28, "", C.accentWarm);
 
-    calloutBar(s, "提效认知：新版不是“无外网纯盲考”——复杂 YAML 直接在 kubernetes.io/docs 或 gateway-api 搜骨架复制修改！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    // 中层：四大信号管道
+    archBox(s, 0.55, 2.22, 2.05, 1.12, "① Metrics 指标", "回答：现在异常吗？\nPrometheus / Mimir\nPromQL", "blue");
+    archBox(s, 2.82, 2.22, 2.05, 1.12, "② Logs 日志", "回答：具体说了什么？\nLoki / ES\nLogQL", "green");
+    archBox(s, 5.1, 2.22, 2.05, 1.12, "③ Traces 追踪", "回答：慢在哪一环？\nTempo / Jaeger\nTraceQL", "cyan");
+    archBox(s, 7.38, 2.22, 2.07, 1.12, "④ Events 事件", "回答：对象发生了啥？\nAPI Server (保留~1h)\nget events", "amber");
+
+    // 汇聚到 Grafana 统一平台
+    arrowDown(s, 1.48, 3.38, 0.26, "", C.primary);
+    arrowDown(s, 3.74, 3.38, 0.26, "", C.accent);
+    arrowDown(s, 6.02, 3.38, 0.26, "", C.cyan);
+    arrowDown(s, 8.3, 3.38, 0.26, "", C.accentWarm);
+
+    archBox(s, 0.55, 3.7, 6.25, 0.82, "Grafana 统一可观测性平台（关联下钻闭环）", "通过 traceID / namespace / pod 标签实现：Metrics 告警 → Trace 慢跨度 → Log 报错堆栈一键跳转", "blue");
+    arrowRight(s, 6.86, 4.0, 0.36, "", C.danger);
+    archBox(s, 7.28, 3.7, 2.17, 0.82, "Alertmanager", "分组 · 抑制 · 静默\n值班通知 & Runbook", "red");
+
+    calloutBar(s, "记忆口诀：Metrics 发现异常 → Events 锁定变化 → Traces 找慢跨度 → Logs 看报错细节（四信号互相印证）。", 4.74);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

@@ -7,13 +7,14 @@ module.exports = {
     s.background = { color: C.bgLight };
     sectionTitle(s, "学习目标", C.bgLight);
     const goals = [
-      "解释准入控制（Admission）的时机与角色，区分 Mutating 与 Validating 两类",
-      "列举常见准入控制器（LimitRange / ResourceQuota / PSA）并说出它们各自拦什么",
-      "解释 Pod Security Admission 的三个级别（privileged / baseline / restricted）与命名空间标签实施方式",
-      "解释 SecurityContext 的关键字段（runAsNonRoot / readOnlyRootFilesystem / capabilities）",
-      "区分 Pod 级与容器级 securityContext 的生效范围",
-      "解释“SecurityContext 是自觉、PSA 是强制”的配合关系",
-      "解释 imagePullSecrets 的机制（私有仓库凭据怎么注入）",
+      "说出 Kubernetes 安全模型的三道门（认证/授权/准入）与各自回答的问题",
+      "区分两种身份（User 给人、ServiceAccount 给程序）与两种认证凭据（证书/Token）",
+      "解释 X.509 证书认证的机制（CA 签发、CN 即用户名、kubeconfig 携带）",
+      "解释 v1.24+ 的 SA Token 机制（动态签发，无长期 token）",
+      "完整解释 RBAC 三要素（Subject/Role/ClusterRole/Binding）与两种范围",
+      "写出自定义 Role 的 rules（apiGroups / resources / verbs）",
+      "解释“认证 ≠ 授权”（能登录但 Forbidden）并用实例说明",
+      "应用最小权限原则设计授权方案（含 kubectl auth can-i 验证）",
     ];
     goals.forEach((g, i) => {
       const y = 1.2 + i * 0.52;

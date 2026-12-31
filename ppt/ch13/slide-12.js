@@ -1,42 +1,33 @@
-// slide-12.js — 13.3.2 静态加密：验证与密钥管理
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-12.js — SecurityContext 默认风险与关键字段
+const { C, FONT, sectionTitle, codeBlock } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 12, title: "静态加密验证与密钥管理" },
+  slideConfig: { type: "code", index: 12, title: "默认风险与关键字段" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "静态加密：验证与密钥管理", C.bgLight);
-    s.addText("验证思路：创建新 Secret 后，读 etcd 原始数据应看到 k8s:enc:aescbc:v1:key1: 前缀（密文）；而 kubectl get secret 仍正常返回明文——对应用透明。", {
-      x: 0.6, y: 1.1, w: 8.8, h: 0.6,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", lineSpacingMultiple: 1.25, margin: 0
+    sectionTitle(s, "SecurityContext：容器与 Pod 加固", C.bgLight);
+    s.addText("默认风险：容器内 whoami 常为 root（实验 09 Lab 7 实测）——共享宿主机内核，被攻破后存在逃逸风险。", {
+      x: 0.55, y: 1.08, w: 8.9, h: 0.45,
+      fontSize: 11.8, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
     });
-    codeBlock(s, 0.6, 1.85, 8.8, 2.05, [
-      "kubectl -n kube-system exec etcd-node1 -- etcdctl \\",
-      "  --endpoints=https://127.0.0.1:2379 \\",
-      "  --cacert=/etc/kubernetes/pki/etcd/ca.crt \\",
-      "  --cert=/etc/kubernetes/pki/etcd/server.crt \\",
-      "  --key=/etc/kubernetes/pki/etcd/server.key \\",
-      "  get /registry/secrets/<ns>/<name>",
-      "# 输出以 k8s:enc:aescbc:v1:key1: 开头（密文）→ 加密生效",
-    ].join("\n"), 9.5);
-    // 两张小卡
-    card(s, 0.6, 4.1, 4.3, 1.25, C.accentWarm);
-    s.addText("为什么 etcdctl 要进容器执行", {
-      x: 0.85, y: 4.22, w: 3.8, h: 0.32,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
-    });
-    s.addText("kubeadm 宿主机不带 etcdctl；etcd 静态 Pod 走 hostNetwork，容器内 127.0.0.1 即宿主 etcd（实验 09 Lab 9 实测修正）", {
-      x: 0.85, y: 4.56, w: 3.8, h: 0.7,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "top", lineSpacingMultiple: 1.2, margin: 0
-    });
-    card(s, 5.1, 4.1, 4.3, 1.25, C.accent);
-    s.addText("密钥管理", {
-      x: 5.35, y: 4.22, w: 3.8, h: 0.32,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
-    });
-    s.addText("密钥泄露 = 数据可解——生产用 KMS（云厂商密钥服务）托管密钥，让加密密钥与密文分离存储、可轮换", {
-      x: 5.35, y: 4.56, w: 3.8, h: 0.7,
-      fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "top", lineSpacingMultiple: 1.2, margin: 0
+    codeBlock(s, 0.55, 1.65, 8.9, 2.85, [
+      "spec:",
+      "  securityContext:                      # Pod 级：对 Pod 内所有容器生效",
+      "    runAsNonRoot: true                  # 禁止以 root（UID 0）运行，否则拒绝启动",
+      "    runAsUser: 1000                     # 指定运行用户（UID）",
+      "    fsGroup: 1000                       # 卷文件的属组",
+      "    seccompProfile: { type: RuntimeDefault }",
+      "  containers:",
+      "  - name: app",
+      "    securityContext:                    # 容器级：只对本容器生效",
+      "      readOnlyRootFilesystem: true      # 根文件系统只读（防写入恶意文件）",
+      "      capabilities:",
+      "        drop: [\"ALL\"]                   # 丢弃全部 Linux 能力",
+      "        add: [\"NET_BIND_SERVICE\"]       # 按需加回（绑定低端口）",
+      "      allowPrivilegeEscalation: false   # 禁止提权（setuid 等）",
+    ].join("\n"), 10);
+    s.addText("提示：只写 runAsNonRoot: true 但基础镜像默认 USER root（如官方 nginx:1.27）会触发 CreateContainerConfigError，应改用 nginx-unprivileged。", {
+      x: 0.55, y: 4.65, w: 8.9, h: 0.45,
+      fontSize: 10.5, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });
   }
 };

@@ -1,41 +1,45 @@
-// slide-06.js — 两种身份与认证方式
-const { C, FONT, sectionTitle, numBadge } = require("./common");
+// slide-06.js — 10.2 卷类型与边界认知
+const { C, sectionTitle, card } = require("./common");
 module.exports = {
-  slideConfig: { type: "mixed", index: 6, title: "两种身份与认证方式" },
+  slideConfig: { type: "cards", index: 6, title: "三种卷类型" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "两种身份与主流认证方式", C.bgLight);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
-    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 10.5, color: C.primary, bold: true, valign: "middle", align: "center" });
-    s.addTable([
-      [{ text: "身份主体", options: hdr }, { text: "使用对象", options: hdr }, { text: "主要凭据", options: hdr }, { text: "用户名格式", options: hdr }],
-      [{ text: "User", options: mkF(0) }, { text: "人（管理员 / 研发）", options: celA }, { text: "X.509 证书 / OIDC JWT", options: celB }, { text: "train / oidc:alice@corp", options: celA }],
-      [{ text: "ServiceAccount", options: mkF(1) }, { text: "程序（Pod / CI 流水线）", options: celB }, { text: "Bound SA Token (JWT)", options: celA }, { text: "system:serviceaccount:<ns>:<name>", options: celB }],
-    ], {
-      fontFace: FONT.SANS, x: 0.55, y: 1.15, w: 8.9, colW: [1.7, 2.2, 2.2, 2.8],
-      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.48
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "卷（Volume）：Pod 内的存储抽象");
+    s.addText("卷是 Pod 级概念：声明在 Pod 里、挂载进容器，生命周期与 Pod 一致", {
+      x: 0.6, y: 1.1, w: 8.8, h: 0.35,
+      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
     });
-    s.addText("注意：Kubernetes 没有 User 资源对象（外部凭据驱动）；ServiceAccount 是集群内真实存在的命名空间级对象。", {
-      x: 0.55, y: 2.72, w: 8.9, h: 0.28, fontSize: 10.8, fontFace: FONT.SANS, color: C.textMid, margin: 0
-    });
-    s.addText("API Server 主流认证链路（按生产推荐度）", {
-      x: 0.55, y: 3.12, w: 8.9, h: 0.3, fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
-    });
-    const ways = [
-      "X.509 客户端证书：kubeconfig 携带证书，apiserver 用 CA 校验（适合少量管理员与组件通信）",
-      "OIDC 企业单点登录：Keycloak / Dex / Okta / Entra ID（生产大量人员认证的事实标准）",
-      "Bound ServiceAccount Token：Authorization: Bearer <jwt>（v1.24+ 默认短期绑定，自动轮换）",
-      "Webhook 认证：委托外部认证服务校验（多云/定制 IAM 网关集成）",
+    const vols = [
+      { t: "emptyDir · 临时共享盘", strip: C.primary,
+        lines: ["创建时为空目录：容器重启不丢，Pod 删除即清空", "典型用途：容器间共享（sidecar 读主容器日志）、临时缓存", "Pod 被调度到别的节点 = 新 Pod = 新 emptyDir（数据不迁移）", "（实验 08 Lab 1：emptyDir 随 Pod 消失）"] },
+      { t: "hostPath · 宿主机目录", strip: C.accent,
+        lines: ["直接挂宿主机的一个目录（如 /data/mysql）", "数据在节点磁盘上——Pod 删了还在，但只在该节点", "Pod 漂移到其他节点就找不到数据", "典型用途：单节点实验、kubelet 等系统组件（实验 08 Lab 2）"] },
+      { t: "configMap / secret · 配置卷", strip: C.secondary,
+        lines: ["第 8 章的配置注入：键变文件", "本质也是卷——只读配置卷", "用途：配置与密钥以文件形式挂进容器"] },
     ];
-    ways.forEach((w, i) => {
-      const y = 3.5 + i * 0.46;
-      numBadge(s, 0.6, y + 0.01, i + 1, i === 1 ? C.accent : C.primary);
-      s.addText(w, {
-        x: 1.14, y, w: 8.3, h: 0.4,
-        fontSize: 10.8, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
+    vols.forEach((v, i) => {
+      const x = 0.6 + i * 3.0;
+      card(s, x, 1.6, 2.8, 2.4, v.strip);
+      s.addText(v.t, {
+        x: x + 0.15, y: 1.75, w: 2.5, h: 0.4,
+        fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
       });
+      s.addText(v.lines.join("\n"), {
+        x: x + 0.15, y: 2.2, w: 2.5, h: 1.7,
+        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark,
+        lineSpacingMultiple: 1.22, margin: 0
+      });
+    });
+    // 边界认知
+    card(s, 0.6, 4.15, 8.8, 0.95, C.accentWarm);
+    s.addText("边界认知：emptyDir 和 hostPath 都“绑定节点”——它们是“单机思维”的存储", {
+      x: 0.9, y: 4.25, w: 8.2, h: 0.35,
+      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
+    });
+    s.addText("多节点集群要“数据跟着应用走”→ 需要集群级抽象（PV/PVC）", {
+      x: 0.9, y: 4.65, w: 8.2, h: 0.35,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
   }
 };

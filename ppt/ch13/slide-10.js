@@ -1,53 +1,38 @@
-// slide-10.js — etcd TLS 通信加密与备份安全
-const { C, FONT, sectionTitle, card, warnBar } = require("./common");
+// slide-10.js — 实施方式：命名空间标签与 v1.38 版本锁定
+const { C, FONT, sectionTitle, codeBlock, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 10, title: "etcd TLS 与备份安全" },
+  slideConfig: { type: "content", index: 10, title: "PSA 命名空间标签与 v1.38 锁定" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "etcd TLS 通信加密与备份安全", C.bgLight);
-    // 左卡：通信层面
-    card(s, 0.55, 1.2, 4.35, 3.32, C.primary);
-    s.addText("通信层面：全链路双向 TLS (mTLS)", {
-      x: 0.8, y: 1.35, w: 3.9, h: 0.32,
-      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
+    sectionTitle(s, "实施方式：命名空间标签与 v1.38 版本锁定", C.bgLight, "K8s v1.38");
+    s.addText("PSA 通过在 Namespace 上打标签生效（可同时叠加 enforce / audit / warn 三个动作）：", {
+      x: 0.55, y: 1.08, w: 8.9, h: 0.3,
+      fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    const tls = [
-      "apiserver 用 apiserver-etcd-client 证书连 etcd（2379）",
-      "etcd 节点间用 peer 证书同步 Raft 日志（2380）",
-      "结论：网络传输层没有明文，但落盘默认仍为明文",
-    ];
-    tls.forEach((t, i) => {
-      s.addText("▸ " + t, {
-        x: 0.8, y: 1.85 + i * 0.52, w: 3.9, h: 0.46,
-        fontSize: 10.6, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
-      });
+    codeBlock(s, 0.55, 1.44, 8.9, 1.48,
+`# 生产推荐写法：enforce=baseline 显式锁定 v1.38，同时对 restricted 做 audit + warn 预警
+kubectl label namespace app-prod \\
+  pod-security.kubernetes.io/enforce=baseline \\
+  pod-security.kubernetes.io/enforce-version=v1.38 \\
+  pod-security.kubernetes.io/audit=restricted \\
+  pod-security.kubernetes.io/audit-version=v1.38 \\
+  pod-security.kubernetes.io/warn=restricted \\
+  pod-security.kubernetes.io/warn-version=v1.38`, 9.4);
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.5, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.5, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.MONO, fontSize: 10.5, color: C.primary, bold: true, valign: "middle", align: "center" });
+    s.addTable([
+      [{ text: "标签动作", options: hdr }, { text: "违规行为", options: hdr }, { text: "典型用途", options: hdr }],
+      [{ text: "enforce", options: mkF(0) }, { text: "直接拒绝创建（403 Forbidden）", options: celA }, { text: "已改造合规的命名空间强卡红线", options: celB }],
+      [{ text: "audit", options: mkF(1) }, { text: "允许创建，但写入审计日志", options: celB }, { text: "存量业务盘点与合规追踪", options: celA }],
+      [{ text: "warn", options: mkF(0) }, { text: "允许创建，向客户端返回警告", options: celA }, { text: "开发联调提示与灰度观察", options: celB }],
+    ], {
+      fontFace: FONT.SANS, x: 0.55, y: 3.06, w: 8.9, colW: [1.35, 3.65, 3.9],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.39
     });
-    s.addText("apiserver ─(client cert, 2379)─▶ etcd\netcd ────(peer cert, 2380)────▶ etcd", {
-      x: 0.8, y: 3.55, w: 3.9, h: 0.78,
-      fontSize: 9.2, fontFace: FONT.MONO, color: C.primary, valign: "top", lineSpacingMultiple: 1.4, margin: 0
-    });
-    // 右卡：备份安全
-    card(s, 5.1, 1.2, 4.35, 3.32, C.accentWarm);
-    s.addText("备份安全（快照泄露 ≈ 磁盘泄露）", {
-      x: 5.35, y: 1.35, w: 3.9, h: 0.32,
-      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
-    });
-    const bk = [
-      "未开静态加密时，etcd 快照包含全部明文 Secret",
-      "备份文件属于最高敏感资产：加密 + 异地 + 访问控制",
-      "数据目录 /var/lib/etcd 权限必须为 700 且属主 etcd",
-    ];
-    bk.forEach((b, i) => {
-      s.addText("▸ " + b, {
-        x: 5.35, y: 1.85 + i * 0.52, w: 3.9, h: 0.46,
-        fontSize: 10.6, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
-      });
-    });
-    s.addShape("roundRect", { x: 5.35, y: 3.5, w: 3.85, h: 0.8, rectRadius: 0.06, fill: { color: C.bgAccent }, line: { color: "BBF7D0", width: 0.75 } });
-    s.addText("生产基线：传输靠 mTLS，落盘与备份靠静态加密 / KMS v2 信封加密。", {
-      x: 5.52, y: 3.56, w: 3.5, h: 0.68,
-      fontSize: 10.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", lineSpacingMultiple: 1.25, margin: 0
-    });
-    warnBar(s, "base64 不是加密！启用 EncryptionConfiguration 或 KMS v2 才是真正的“落盘即密文”。", 4.8);
+
+    warnBar(s, "生产避坑：不要用 enforce-version=latest！集群升级到 v1.39 若收紧规则可能直接阻断滚动更新——请显式锁定 v1.38。", 4.8);
   }
 };

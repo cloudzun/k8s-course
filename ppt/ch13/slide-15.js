@@ -1,43 +1,41 @@
-// slide-15.js — kubelet 认证授权
-const { C, FONT, sectionTitle, card, codeBlock, calloutBar } = require("./common");
+// slide-15.js — 供应链镜像安全闭环（imagePullSecrets + Cosign / Sigstore）
+const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 15, title: "kubelet 认证授权" },
+  slideConfig: { type: "content", index: 15, title: "镜像与供应链安全" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "kubelet 安全：10250 入口与认证授权");
-    codeBlock(s, 0.55, 1.18, 4.35, 2.75, [
-      "# /var/lib/kubelet/config.yaml",
-      "authentication:",
-      "  anonymous:",
-      "    enabled: false      # 禁止匿名访问",
-      "  webhook:",
-      "    enabled: true       # TokenReview 认证",
-      "authorization:",
-      "  mode: Webhook         # SubjectAccessReview",
-      "readOnlyPort: 0         # 关闭 10255 只读口",
-      "protectKernelDefaults: true",
-    ].join("\n"), 9.8);
-    card(s, 5.15, 1.18, 4.3, 2.75, C.primary);
-    s.addText("机制解读：全部委托 apiserver", {
-      x: 5.4, y: 1.32, w: 3.8, h: 0.32,
-      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
+    sectionTitle(s, "镜像安全与 Cosign 供应链闭环", C.bgLight, "供应链闭环");
+
+    // 顶部五步供应链闭环（archBox + arrowRight）
+    archBox(s, 0.55, 1.12, 1.56, 0.98, "① CI 构建", "Distroless 精简\n生成 SBOM 清单", "blue");
+    arrowRight(s, 2.15, 1.5, 0.24, "", C.primary);
+    archBox(s, 2.43, 1.12, 1.56, 0.98, "② 漏洞扫描", "Trivy / Grype\n阻断 Critical CVE", "amber");
+    arrowRight(s, 4.03, 1.5, 0.24, "", C.accentWarm);
+    archBox(s, 4.31, 1.12, 1.56, 0.98, "③ Cosign 签名", "OIDC 无密钥 / KMS\n随镜像存 OCI 仓库", "cyan");
+    arrowRight(s, 5.91, 1.5, 0.24, "", C.cyan);
+    archBox(s, 6.19, 1.12, 1.56, 0.98, "④ 准入验签", "Kyverno verifyImages\n锁定 @sha256 摘要", "green");
+    arrowRight(s, 7.79, 1.5, 0.24, "", C.accent);
+    archBox(s, 8.07, 1.12, 1.38, 0.98, "⑤ 运行时防御", "只读根 + seccomp\nFalco (eBPF) 告警", "slate");
+
+    // 下部：左 imagePullSecrets，右 Cosign 与摘要最佳实践
+    s.addText("私有仓库凭据：imagePullSecrets（命名空间级 Secret）", {
+      x: 0.55, y: 2.34, w: 5.2, h: 0.26,
+      fontSize: 11, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    const pts = [
-      "认证：请求者 token 交给 apiserver 的 TokenReview 验证——kubelet 自己不存用户",
-      "授权：能否对 pod/xxx 做 exec 交给 SubjectAccessReview——与集群 RBAC 一套规则",
-      "谁连 10250：apiserver 取日志 / exec / metrics；匿名不禁 = 任何人可操控节点容器",
-    ];
-    pts.forEach((p, i) => {
-      s.addText((i + 1) + ". " + p, {
-        x: 5.4, y: 1.76 + i * 0.68, w: 3.8, h: 0.62,
-        fontSize: 10.2, fontFace: FONT.SANS, color: C.textDark,
-        valign: "top", lineSpacingMultiple: 1.22, margin: 0
-      });
-    });
-    s.addText("apiserver → kubelet 使用 apiserver-kubelet-client 证书（实验 09 Lab 9 查看安全配置）。", {
-      x: 0.55, y: 4.12, w: 8.9, h: 0.36,
-      fontSize: 10.8, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
-    });
-    calloutBar(s, "一句话：kubelet 入口与 apiserver 共用同一套身份体系——严禁改为 anonymous 允许或 AlwaysAllow。", 4.72);
+    codeBlock(s, 0.55, 2.66, 5.25, 1.92,
+`# ① 在目标命名空间创建仓库凭据（每个 ns 单独建）
+kubectl create secret docker-registry regcred -n app-prod \\
+  --docker-server=registry.company.internal \\
+  --docker-username=<user> --docker-password=<token>
+
+# ② Pod 显式引用（也可配到 ServiceAccount 自动继承）
+spec:
+  imagePullSecrets:
+  - name: regcred`, 8.8);
+
+    archBox(s, 6.02, 2.66, 3.43, 0.9, "Cosign / Sigstore 供应链要点", "防镜像标签被篡改或构建投毒\n签名作为 OCI Artifact 随镜像流转", "cyan");
+    archBox(s, 6.02, 3.68, 3.43, 0.9, "生产高敏推荐：锁定 @sha256", "不可变摘要替代 :v1.2 可变标签\n结合 Falco 捕获意外 /bin/sh 行为", "green");
+
+    warnBar(s, "提示：imagePullSecrets 按命名空间生效；仅禁 :latest 无法防投毒，高敏业务应引入 Cosign 签名与准入验签。", 4.8);
   }
 };

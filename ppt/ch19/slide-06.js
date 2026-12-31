@@ -1,52 +1,34 @@
-// slide-06.js — Gateway API 高频考点页（3–5 题速记骨架与 Status.Conditions 排障）
-const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, card, warnBar, slideFooter } = require("./common");
+// slide-06.js — metrics-server vs Prometheus 边界对比
+const { C, FONT, sectionTitle, codeBlock, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 6, title: "Gateway API 高频考点" },
+  slideConfig: { type: "table", index: 6, title: "metrics-server vs Prometheus" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "Gateway API 高频考点（3–5 题必拿分）", C.bgLight, "新版核心");
-
-    // 顶部角色流转图
-    archBox(s, 0.55, 1.12, 2.0, 0.92, "GatewayClass", "集群级 · 选控制器\n如 Envoy Gateway", "slate");
-    arrowRight(s, 2.6, 1.48, 0.3, "", C.primary);
-    archBox(s, 2.95, 1.12, 2.0, 0.92, "Gateway", "监听 80/443 · TLS\nallowedRoutes 边界", "blue");
-    arrowRight(s, 5.0, 1.48, 0.3, "", C.accent);
-    archBox(s, 5.35, 1.12, 2.0, 0.92, "HTTPRoute", "Host/Path/Header\nweights 金丝雀分流", "green");
-    arrowRight(s, 7.4, 1.48, 0.3, "", C.accentWarm);
-    archBox(s, 7.75, 1.12, 1.7, 0.92, "ReferenceGrant", "跨 ns 授权必配\n否则报 RefNotPermitted", "amber");
-
-    // 左侧：速写 YAML 骨架
-    codeBlock(s, 0.55, 2.22, 4.95, 2.42,
-      "apiVersion: gateway.networking.k8s.io/v1\n" +
-      "kind: HTTPRoute\n" +
-      "metadata: { name: web-route, namespace: app }\n" +
-      "spec:\n" +
-      "  parentRefs: [{ name: web-gw, namespace: gw-ns }]\n" +
-      "  hostnames: [\"web.example.com\"]\n" +
-      "  rules:\n" +
-      "    - matches: [{ path: { type: PathPrefix, value: / } }]\n" +
-      "      backendRefs:\n" +
-      "        - { name: web-svc, port: 80, weight: 90 }\n" +
-      "        - { name: web-v2,  port: 80, weight: 10 }",
-      9.4);
-
-    // 右侧：Status.Conditions 排障速查
-    card(s, 5.7, 2.22, 3.75, 2.42, C.danger);
-    s.addText("Status.Conditions 排障速查", {
-      x: 5.95, y: 2.31, w: 3.3, h: 0.28,
-      fontSize: 11.6, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0,
-    });
-    s.addText(
-      "必查命令：\nkubectl describe gateway/httproute <name>\n\n" +
-      "① Accepted=False\n" +
-      "   → 查 parentRefs 名字/ns、监听器端口、\n     Gateway allowedRoutes 命名空间限制\n\n" +
-      "② ResolvedRefs=False\n" +
-      "   → 查 backendRefs Service 名/端口、\n     跨 ns TLS Secret 或 Service 是否缺\n     ReferenceGrant\n\n" +
-      "③ 存量迁移：ingress-nginx 2026-03 EOL",
-      { x: 5.95, y: 2.6, w: 3.32, h: 1.96, fontSize: 9.2, fontFace: FONT.SANS, color: C.textDark, lineSpacingMultiple: 1.18, margin: 0 }
+    sectionTitle(s, "metrics-server vs Prometheus 定位边界", C.bgLight, "实验 05 Lab 1");
+    codeBlock(s, 0.55, 1.08, 8.9, 0.72,
+      "kubectl top node            # 查看节点实时 CPU / 内存用量（依赖 metrics-server）\n" +
+      "kubectl top pod -A --sort-by=memory   # 迅速发现内存消耗最高的 Pod", 10.2
     );
 
-    warnBar(s, "白名单提示：考场可直接打开 gateway-api.sigs.k8s.io 复制标准 HTTPRoute 与 ReferenceGrant 模板！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 10.5, color: C.primaryDark, bold: true, align: "center", valign: "middle" });
+    const rows = [
+      [{ text: "对比维度", options: hdr }, { text: "metrics-server", options: hdr }, { text: "Prometheus 监控体系", options: hdr }],
+      [{ text: "核心定位", options: mkF(0) }, { text: "轻量实时快照，供 kubectl top / HPA 消费", options: celA }, { text: "生产级历史时序库、PromQL、告警与大盘", options: celA }],
+      [{ text: "数据保留", options: mkF(1) }, { text: "仅内存保留当前窗口（无历史趋势）", options: celB }, { text: "本地 TSDB + 远程存储（天/月/年）", options: celB }],
+      [{ text: "指标覆盖", options: mkF(0) }, { text: "仅节点 / Pod 的 CPU 与内存", options: celA }, { text: "资源 + K8s 对象状态 + 业务自定义 RED", options: celA }],
+      [{ text: "告警能力", options: mkF(1) }, { text: "无告警功能", options: celB }, { text: "原生规则评估 + Alertmanager 分组/抑制", options: celB }],
+    ];
+    s.addTable(rows, {
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.98, w: 8.9, colW: [1.65, 3.55, 3.7],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.48,
+    });
+
+    calloutBar(s, "补充角色：kube-state-metrics 把 Deployment 期望副本、Pod 状态等“对象元数据”暴露为 Prometheus 指标。", 4.74);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

@@ -1,13 +1,14 @@
-// slide-03.js — 分隔页 13.1
+// slide-03.js — 分隔页 12.1 准入控制：第三道门
 const { divider } = require("./common");
 module.exports = {
-  slideConfig: { type: "divider", index: 3, title: "集群信任链总览" },
+  slideConfig: { type: "divider", index: 3, title: "准入控制：第三道门" },
   createSlide(pres) {
     const s = pres.addSlide();
-    divider(s, "13.1", "集群信任链总览", [
-      "信任根是 CA：签发全部组件证书（第 3 章生成）",
-      "三条安全线：证书线 / 数据线 / 节点线",
-      "一句话总览：证书保通信、加密保落盘、kubelet 保入口"
+    divider(s, "12.1", "准入控制：第三道门", [
+      "认证、授权之后、写入 etcd 之前——资源落地前的最后一道闸",
+      "Mutating 补默认值 · Validating 拒绝请求",
+      "LimitRange / ResourceQuota / PSA 都靠这一关执行",
+      "第 7 章“自动填 requests”“Forbidden 拒绝”都来自这里",
     ]);
   }
 };

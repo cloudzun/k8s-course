@@ -1,14 +1,15 @@
 # 第 3 章 集群安装与配置
 
 <div class="k8s-chapter-meta">
-  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · containerd 2.2 · Calico v3.32+</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · containerd 2.4.x · Calico v3.32.4</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">CKA · CKS</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2h + 搭建实验 3h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch01-containers-and-cloud-native/">第 1 章</a> · <a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/01-cluster-installation/">实验 01 集群安装</a> · <a href="../../manual/12-cluster-maintenance/">实验 12 维护</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1 架构、安装与配置（25% · 最高权重）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/03-cluster-installation/">实验 03 集群安装</a> · <a href="../../manual/18-cluster-maintenance/">实验 18 维护</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 1（25% · 最高权重） / CKS 域 1（二进制校验与安全基线）</span></div>
 </div>
 
-> 本章系统拆解 **Kubernetes v1.38** 集群从零落地的**原理、架构规划与选型决策**——第 2 章认识的每个组件（`kube-apiserver`、`etcd`、`kube-scheduler`、`kubelet`、`containerd`、CNI），都会在本章说清“为什么这么配、底层怎么初始化、踩坑根因是什么”。具体命令行步骤与国内镜像脚本统一收拢在实验手册 [实验 01“集群安装”](../manual/01-cluster-installation.md)。
+> 本章系统拆解 **Kubernetes v1.38** 集群从零落地的**原理、架构规划与选型决策**——第 2 章认识的每个组件（`kube-apiserver`、`etcd`、`kube-scheduler`、`kubelet`、`containerd`、CNI），都会在本章说清“为什么这么配、底层怎么初始化、踩坑根因是什么”。具体命令行步骤与国内镜像脚本统一收拢在实验手册 [实验 03“Kubernetes 集群安装与配置”](../manual/03-cluster-installation.md)。
 
 ## 学习目标
 
@@ -22,6 +23,7 @@
 6. 解释工作节点 `kubeadm join` 的 `token` + CA hash + TLS Bootstrap 互信机制
 7. 对比主流 CNI 插件（Calico v3.32+ / Cilium / Flannel），说明“为什么装完 CNI 节点才 `Ready`”及 Pod 网段一致性铁律
 8. 掌握国内环境镜像拉取受阻的三类根因解法（换仓库 / 本地注入 `pause` / 镜像加速）及装完后的四层验收标准
+9. 掌握在安装与升级集群前校验平台二进制文件完整性（`sha512sum` / `sha256sum` 与 APT GPG 签名验证）的方法，防范软件供应链投毒
 
 ---
 
@@ -50,7 +52,7 @@
 - **标准 3 节点（本课程）**：1 控制面 + 2 工作节点——完整覆盖跨节点调度、滚动更新、反亲和打散、CNI 互通与节点维护，是教学与实验的黄金形态。
 - **生产高可用（HA）**：**3 个控制面节点**（满足 `etcd` Raft 多数派容错）+ 前端负载均衡（HAProxy + Keepalived / 云 LB）+ N 个工作节点（详见 §3.2.6）。
 
-> **资源底线**：实验节点每台至少 **2 核 / 2GB 内存 / 20GB 磁盘**（推荐 **4 核 / 8GB / 40GB SSD** 跑实验 07–14 更从容）。**硬性前提：所有节点之间内网互通，且延迟稳定。**
+> **资源底线**：实验节点每台至少 **2 核 / 2GB 内存 / 20GB 磁盘**（推荐 **4 核 / 8GB / 40GB SSD** 跑实验 09–23 更从容）。**硬性前提：所有节点之间内网互通，且延迟稳定。**
 
 ### 3.2.2 版本策略与三件套对齐
 
@@ -115,7 +117,7 @@ vm.max_map_count                 = 262144    # Elasticsearch / OpenSearch 等中
 
 `etcd` 是整个集群唯一的“记忆中枢”，它对**磁盘 `fsync` 延迟极度敏感**——生产必须使用 **NVMe / 高性能 SSD**（要求 `p99 fsync` 延迟 `< 10ms`，IOPS `≥ 3000`）。严禁把生产 `etcd` 放在普通机械盘或超卖严重的小盘上，否则高写入下会频繁触发 Raft 心跳超时与重新选主，导致整个 `kube-apiserver` 卡顿。
 
-> **容量红线**：`etcd` 默认存储配额仅 **2GB**（最大建议不超过 **8GB**），超限会触发 `NOSPACE` 告警并切为只读模式。生产必须定期执行快照备份、压缩（`compact`）与碎片整理（`defrag`）（第 14 章详解）。
+> **容量红线**：`etcd` 默认存储配额仅 **2GB**（最大建议不超过 **8GB**），超限会触发 `NOSPACE` 告警并切为只读模式。生产必须定期执行快照备份、压缩（`compact`）与碎片整理（`defrag`）（第 18 章详解）。
 
 生产环境部署 **3 节点控制面高可用（HA）** 有两种经典拓扑：
 
@@ -157,6 +159,51 @@ flowchart TB
 ```
 
 > 读图要点：**无论哪种拓扑，`etcd` 都必须部署奇数个节点（3 或 5）**，确保多数派 Quorum（`⌊N/2⌋ + 1`）存活（3 节点容忍挂 1 台，5 节点容忍挂 2 台）。中小规模生产首选**方案 A（Stacked）**，部署与维护成本最低；节点数超过 200 或 I/O 压力极大时再拆分至**方案 B（External）**。
+
+### 3.2.7 部署前校验平台二进制文件完整性（CKS 核心考点）
+
+集群安全的第一道防线始于**第一条安装命令之前**。`kubeadm`、`kubelet`、`kubectl` 与 `containerd` 均运行在宿主机最高权限层（`kubelet` 与 `containerd` 直接以 `root` 管理整机容器与挂载命名空间）。如果在安装或升级前拉取到了被篡改的发行包、遭劫持的镜像站文件，或本地磁盘上的可执行文件被恶意替换，后续所有的 RBAC、NetworkPolicy、PSA 准入控制都将瞬间失守——因为攻击者已站在控制面与运行时的底座之上。
+
+**1. 两种互补的校验机制：APT GPG 签名 vs 官方校验和（`sha512sum` / `sha256sum`）**
+
+很多工程师误以为“用了 `apt-get install` 就绝对安全，不需要再算哈希”，或者相反“有 `sha512sum` 就不用管 GPG 签名”。事实上，二者防护的威胁阶段与信任锚点不同，生产与 CKS 考纲要求理解并组合使用：
+
+| 校验维度 | APT GPG 签名校验（`pkgs.k8s.io`） | 独立哈希校验（`dl.k8s.io` / GitHub Releases） |
+| :--- | :--- | :--- |
+| **信任锚点** | 官方仓库公钥（`Release.key` → `signed-by` keyring） | 通过 HTTPS 从官方发布源获取的 `.sha512` / `.sha256sum` 文件 |
+| **验证对象** | 仓库元数据（`InRelease` / `Packages`）与 `.deb` 安装包来源真实性 | 单个二进制文件或压缩包的精确字节流（抗传输损坏与替换） |
+| **典型适用场景** | 使用 `apt` 批量安装/升级 `kubeadm`/`kubelet`/`kubectl` | 直接下载裸二进制、离线气隙包分发、**安装/升级前与巡检期复核已落盘文件** |
+| **主要盲区** | 若绕过 `apt` 直接 `curl` 下载或被人为替换 `/usr/bin/*`，APT 不会实时告警 | 若攻击者同时篡改了下载源与同源 `.sha512` 页面（需搭配 HTTPS 证书/多渠道交叉核对与 Sigstore 签名） |
+
+> **关键认知**：APT 的 `signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg` 保证“**你装进来的 `.deb` 包确实来自 Kubernetes 官方发布密钥签发**”（且把该密钥作用域严格限制在 `kubernetes.list` 这一软件源，避免污染全局 APT 信任链）；而 `sha512sum` / `sha256sum` 校验则保证“**即将执行的二进制字节流与官方 `dl.k8s.io` 发行物逐位一致**”。
+
+**2. 官方 `dl.k8s.io` 与 `containerd` 校验方法**
+
+- **Kubernetes 核心二进制（`kubeadm`、`kubelet`、`kubectl`）**：官方在 `https://dl.k8s.io/release/<版本>/bin/linux/amd64/` 下为每个二进制提供配套的 `.sha512` 校验和文件（内容为 128 位十六进制纯摘要，**不含文件名**）。比对时既可将 `sha512sum <二进制>` 的首列输出与 `.sha512` 文本直接 `diff`，也可拼装成 `<摘要>  <路径>`（注意**两个空格**）交给 `sha512sum --check` 自动判定 `OK` 或 `FAILED`。
+- **容器运行时（`containerd`）**：官方在 GitHub Releases（`containerd/containerd`）为每个发行压缩包提供同名 `.sha256sum` 文件（如 `containerd-2.4.3-linux-amd64.tar.gz.sha256sum`），使用 `sha256sum --check` 即可验证。
+- **安装后核验**：对于通过 `apt` 安装的三件套，除与官方 `.sha512` 交叉比对外，还可用 `dpkg --verify kubeadm kubelet kubectl` 核对本地文件摘要与 APT 安装清单是否一致，防止部署后遭到提权篡改。
+
+```mermaid
+flowchart LR
+    A["官方发布源\n(pkgs.k8s.io / dl.k8s.io)"] -->|"1. 获取 Release.key\n或 .sha512 / .sha256sum"| B["本地可信校验锚点\n(apt keyring / 摘要文件)"]
+    A -->|"2. 下载安装包或裸二进制"| C["待部署产物\n(.deb / tarball / binary)"]
+    B --> D{"3. 签名与哈希比对\nGPG / sha512sum / sha256sum"}
+    C --> D
+    D -->|"通过 (OK)"| E["允许安装或替换\n(/usr/bin/kubeadm 等)"]
+    D -->|"不匹配 (FAILED)"| F["立即终止部署\n丢弃文件并审计下载源"]
+
+    style A fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style B fill:#FFF3E0,stroke:#E08A3C,stroke-width:1.5px
+    style C fill:#F5F5F5,stroke:#666666
+    style D fill:#FFF3E0,stroke:#E08A3C,stroke-width:1.5px
+    style E fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style F fill:#FDECEA,stroke:#D94F4F,stroke-width:1.5px
+```
+
+> 读图要点：**校验必须发生在“执行或覆盖系统路径之前”**。一旦哈希比对返回 `FAILED`，切勿抱侥幸心理重试覆盖，而应立即删除问题文件、核查镜像源/代理/DNS 是否异常，并确认下载渠道的 HTTPS 证书链完好。
+
+!!! warning "生产避坑：哈希不一致的三种常见原因"
+    校验 `sha512sum` 出现 `FAILED` 时，不一定都是恶意投毒，应按顺序排查：① **版本或架构不匹配**（例如本机是 `v1.38.0` `arm64`，却拉了 `amd64` 或 `v1.38.1` 的 `.sha512`）；② **国内镜像缓存截断或下载不完整**（检查文件大小与 `curl -fsSL` 退出码，防止把 HTTP 404/502 HTML 错误页存成了 `.sha512`）；③ **发行版二次打包差异**（极少数 OS 维护者或私有镜像会重新编译二进制导致字节流与 `dl.k8s.io` 不同——此时必须回到所属仓库的 GPG 签名与 `dpkg --verify` 链路核实，不可跳过验证）。
 
 ---
 
@@ -278,7 +325,7 @@ mode: nftables                                    # K8s v1.33+ GA，现代 Linux
 
 ### 3.5.1 `/etc/kubernetes/` 核心目录与 PKI 证书速查
 
-`kubeadm init` 执行完毕后，控制面最重要的“命脉资产”全部落在 `/etc/kubernetes/` 下，这也是第 13 章证书加固与第 14 章备份升级的核心现场：
+`kubeadm init` 执行完毕后，控制面最重要的“命脉资产”全部落在 `/etc/kubernetes/` 下，这也是第 14 章证书加固与第 18 章备份升级的核心现场：
 
 | 路径 | 存放内容 | 默认有效期 / 备注 |
 | :--- | :--- | :--- |
@@ -341,7 +388,7 @@ sequenceDiagram
 
 ### 3.7.3 本课程选择 Calico v3.32+ 的三条理由
 
-1. **完整教学闭环**：第 9 章需要实战演练标准 `NetworkPolicy` 微隔离——Flannel 不支持策略隔离，Calico 原生支持且语义精准。
+1. **完整教学闭环**：第 10 章需要实战演练标准 `NetworkPolicy` 微隔离——Flannel 不支持策略隔离，Calico 原生支持且语义精准。
 2. **数据面清晰可观测**：BGP / VXLAN 模式下，学员可以直接用 `ip route`、`ip addr`、`tcpdump` 看清跨节点报文走向，打牢网络底层功底。
 3. **版本对齐与生产通用**：Calico v3.32+ 与 Kubernetes v1.38 兼容稳健，依然是国内企业自建集群装机量最大的方案之一。
 
@@ -401,7 +448,7 @@ spec:
 
 ## 3.9 国内环境镜像获取策略（本质与三类解法）
 
-> 海外或直连网络通畅环境可跳过本节。本节只讲**问题根因与分类思路**，具体预测试脚本、加速站清单与实测踩坑记录见 [实验 01 附录 A–F](../manual/01-cluster-installation.md)。
+> 海外或直连网络通畅环境可跳过本节。本节只讲**问题根因与分类思路**，具体预测试脚本、加速站清单与实测踩坑记录见 [实验 03 附录 A–F](../manual/03-cluster-installation.md)。
 
 **问题本质**：Kubernetes 控制面组件镜像默认托管在 `registry.k8s.io`，大量开源业务与 CNI 镜像托管在 `docker.io`（Docker Hub），国内直连极易超时或被限流。**实测统计：国内自建安装失败九成以上卡在镜像拉取环节。**
 
@@ -423,7 +470,7 @@ server = "https://registry-1.docker.io"
 ```
 
 !!! info "提示"
-    记得在 `/etc/containerd/config.toml` 的 `[plugins.'io.containerd.cri.v1.images'.registry]` 中设置 `config_path = "/etc/containerd/certs.d"`，否则 `hosts.toml` 不会被加载（实测脚本与完整参数见 [实验 01 附录 B](../manual/01-cluster-installation.md)）。
+    记得在 `/etc/containerd/config.toml` 的 `[plugins.'io.containerd.cri.v1.images'.registry]` 中设置 `config_path = "/etc/containerd/certs.d"`，否则 `hosts.toml` 不会被加载（实测脚本与完整参数见 [实验 03 附录 B](../manual/03-cluster-installation.md)）。
 
 !!! failure "真实生产排障微案例：containerd 2.2 升级后控制面卡死在 wait-control-plane"
     **现象**：某运维团队在新装的 Ubuntu 24.04 + Kubernetes v1.38 集群上沿用旧脚本安装 `containerd 2.2` 并修改 `config.toml`，执行 `kubeadm init` 后持续卡在 `[wait-control-plane] Waiting for the kubelet to boot up the control plane...`，最终超时报错。
@@ -434,20 +481,20 @@ server = "https://registry-1.docker.io"
 
 ## 3.10 安装完成之后：立刻衔接日常维护
 
-集群刚刚装好、还没有跑重要业务时，就是建立运维安全网的最佳时刻（动手实操见 [实验 12“集群维护与运维”](../manual/12-cluster-maintenance.md)，原理见第 14 章）：
+集群刚刚装好、还没有跑重要业务时，就是建立运维安全网的最佳时刻（动手实操见 [实验 18“集群维护、升级与 API 迁移”](../manual/18-cluster-maintenance.md)，原理见第 18 章）：
 
 - **第一件事：演练一次 `etcd` 快照备份与状态检查**——`etcd` 丢了等于集群失忆，先确认 `etcdctl snapshot save` 与 `snapshot status` 链路打通并纳入定时任务。
-- **第二件事：记录证书到期时间**——`kubeadm certs check-expiration` 确认默认 1 年有效期，提前规划自动续期或日历提醒（第 13 章）。
+- **第二件事：记录证书到期时间**——`kubeadm certs check-expiration` 确认默认 1 年有效期，提前规划自动续期或日历提醒（第 14 章）。
 
 ---
 
 ## 3.11 实验演练指引
 
-本章配套实验手册 [实验 01“集群安装”](../manual/01-cluster-installation.md) 与 [实验 12“集群维护与运维”](../manual/12-cluster-maintenance.md)：
+本章配套实验手册 [实验 03“Kubernetes 集群安装与配置”](../manual/03-cluster-installation.md) 与 [实验 18“集群维护、升级与 API 迁移”](../manual/18-cluster-maintenance.md)：
 
-- **实验 01（必做 · 10 步标准安装）**：节点初始化与 cgroup v2 校验 → `containerd 2.2` 配置 → 安装三件套并 `hold` → `kubeadm init` → Worker `join` → 部署 Calico v3.32+ → 四层验收。
-- **实验 01 附录 A–F（按需）**：国内加速站实测脚本、containerd `version = 3` 配置原理、版本兼容组合、一键 Worker 脚本与典型踩坑复盘。
-- **实验 12（后续衔接）**：`etcd` 快照备份恢复演练、`kubeadm upgrade` 滚动升级与节点 `cordon`/`drain` 维护。
+- **实验 03（必做 · 10 步标准安装 + 二进制校验）**：节点初始化与 cgroup v2 校验 → `containerd 2.2` 配置 → 安装三件套并 `hold` → `kubeadm init` → Worker `join` → 部署 Calico v3.32+ → 四层验收 → **平台二进制完整性校验（`sha512sum` / `sha256sum` / `dpkg --verify`）**。
+- **实验 03 附录 A–F（按需）**：国内加速站实测脚本、containerd `version = 3` 配置原理、版本兼容组合、一键 Worker 脚本与典型踩坑复盘。
+- **实验 18（后续衔接）**：`etcd` 快照备份恢复演练、`kubeadm upgrade` 滚动升级与节点 `cordon`/`drain` 维护。
 
 ---
 
@@ -456,6 +503,7 @@ server = "https://registry-1.docker.io"
 - **部署方式选型**：`kubeadm` 过程透明、可扩展且 CKA 必考；云托管适合生产省心，minikube/kind/k3s 适合本地体验。
 - **四大前置规划**：3 节点教学最优；`kubeadm`/`kubelet`/`kubectl` 三件套锁齐 v1.38；**节点 / Pod / Service 三个网段绝不能重叠**；关闭 swap、加载 `overlay`/`br_netfilter`、开启 `ip_forward` 并确认 **cgroup v2**。
 - **etcd 与 HA**：生产必须高性能 SSD（fsync `< 10ms`），严格采用 **3/5 奇数节点**；中小规模用 Stacked 堆叠式，超大规模拆分 External 外部独立式。
+- **平台二进制完整性校验（CKS）**：部署与升级前对照 `dl.k8s.io` 校验 `.sha512`（`sha512sum --check`）、对照 `containerd` 官方校验 `.sha256sum`，并结合 APT `signed-by` GPG 签名链与 `dpkg --verify` 防止供应链投毒与本地篡改。
 - **containerd 2.2 关键点**：移除 `dockershim` 后 `containerd` 为默认 CRI 运行时；务必基于 **`version = 3`** 新配置路径开启 **`SystemdCgroup = true`**，与 `kubelet` 对齐 `systemd` 驱动。
 - **init 与 join 原理**：`init` 通过 PKI 证书与 `/etc/kubernetes/manifests/` 静态 Pod 自举控制面；`join` 凭 `token` + `CA hash` 完成 TLS Bootstrap 换取长期 mTLS 证书；未装 CNI 前 `NotReady` 属正常状态。
 - **CNI 与验收**：Calico v3.32+ 原生支持 `NetworkPolicy` 且 Pod 网段必须与 `init` 一致；装完对照节点 / 组件 / 调度 / 网络四层验收，国内镜像按“换仓库 / 对齐 pause / 多站加速”三类治理。
@@ -499,9 +547,15 @@ server = "https://registry-1.docker.io"
     ??? success "查看参考答案"
         小型极简实验集群选 **Flannel**——基于 VXLAN、架构最轻最简单，满足“只要能通”的诉求（§3.7.2）。通用生产集群优先选 **Calico v3.32+**（BGP/VXLAN 高性能 + 原生 `NetworkPolicy` + 排障直观）；若追求超大规模极限性能、L7 策略与替代 `kube-proxy` 的 eBPF 一体化能力，则选 **Cilium**。
 
-!!! tip "CKA 考点标注（域 1：集群架构、安装与配置 · 权重 25%，最高权重域）"
+8. 已经使用 `apt-get` 和官方 `Release.key` 安装了 `kubeadm`/`kubelet`/`kubectl`，为什么 CKS 仍要求掌握用 `sha512sum` 校验官方发行二进制？如果哈希比对返回 `FAILED` 该怎么排查？
 
-    - **必考命令**：`kubeadm init`（核心参数与 `v1beta4` 配置文件）、`kubeadm join`、`kubeadm token create --print-join-command`、`kubeadm config images pull`、`kubeadm reset`
-    - **必考机制**：`init` 七步流程与静态 Pod 目录（`/etc/kubernetes/manifests/`）、TLS Bootstrap、`SystemdCgroup = true` 与 cgroup v2、CNI 与 `Ready` 关系、Pod 网段一致性、`etcd` 奇数节点与 HA 拓扑
-    - **必考排障（联动域 5，30%）**：`wait-control-plane` 卡死（镜像/`pause`/cgroup 驱动）、节点持续 `NotReady`（`kubelet` 与 CNI）、网段冲突导致跨节点不通
-    - **考试环境提示**：CKA 考场网络可直连官方镜像源，掌握标准流程与底层原理即可，国内镜像加速属于本地自建加成。
+    ??? success "查看参考答案"
+        二者信任锚点与防护阶段互补（§3.2.7）：APT 的 `signed-by` GPG 签名验证仓库元数据与 `.deb` 包来源真实性；但若升级/气隙分发时直接下载裸二进制、绕过 APT，或部署后怀疑 `/usr/bin/*` 被提权篡改，APT 不会实时告警，必须借助官方 `dl.k8s.io/*.sha512` 执行 `sha512sum --check` 验证字节流逐位一致。返回 `FAILED` 时应立即中止部署并依次排查：① 版本号与 CPU 架构是否与目标二进制完全匹配；② 是否因下载截断或返回 HTTP 错误页导致 `.sha512` 内容损坏（应使用 `curl -fsSL`）；③ 是否存在 OS 发行版二次打包差异（此时需结合 `dpkg --verify` 与 APT GPG 签名链核实，切忌跳过验证）。
+
+!!! tip "CKA / CKS 考点标注（CKA 域 1 · 25% / CKS 域 1 · 15%）"
+
+    - **CKA 必考命令**：`kubeadm init`（核心参数与 `v1beta4` 配置文件）、`kubeadm join`、`kubeadm token create --print-join-command`、`kubeadm config images pull`、`kubeadm reset`
+    - **CKA 必考机制**：`init` 七步流程与静态 Pod 目录（`/etc/kubernetes/manifests/`）、TLS Bootstrap、`SystemdCgroup = true` 与 cgroup v2、CNI 与 `Ready` 关系、Pod 网段一致性、`etcd` 奇数节点与 HA 拓扑
+    - **CKA 必考排障（联动域 5，30%）**：`wait-control-plane` 卡死（镜像/`pause`/cgroup 驱动）、节点持续 `NotReady`（`kubelet` 与 CNI）、网段冲突导致跨节点不通
+    - **CKS 域 1 必考（Cluster Setup · 15%）**：**部署前校验平台二进制文件完整性（Verify platform binaries before deploying）**——从 `dl.k8s.io` 获取对应版本/架构的 `.sha512` 用 `sha512sum --check` 核验 `kubeadm`/`kubelet`/`kubectl`（以及 `containerd` 发行包 `sha256sum`），理解与 APT `signed-by` GPG 签名链及 `dpkg --verify` 的互补关系。
+    - **考试环境提示**：CKA / CKS 考场网络可直连官方发布源，掌握标准流程与校验命令即可，国内镜像加速属于本地自建加成。

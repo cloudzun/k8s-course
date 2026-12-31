@@ -1,14 +1,15 @@
-# 第 6 章 调度器与调度策略
+# 第 6 章 调度器与高级调度策略
 
 <div class="k8s-chapter-meta">
-  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（GA）· DRA 稳定增强</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（GA）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4.5 学时（理论 2h + 实验 2.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch04-pod-and-containers/">第 4 章</a> · <a href="../ch05-workload-controllers/">第 5 章</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/04-resource-scheduling/">实验 04 集群资源调度</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 2 工作负载与调度（15%）· 域 5 排障</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/06-resource-scheduling/">实验 06 集群资源调度</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2 工作负载与调度（15%）· 域 5 排障</span></div>
 </div>
 
-> 本章把“新创建的 Pod 究竟落在哪台节点上”的全部决策机制一次讲透——从 `kube-scheduler` 的两阶段调度框架与抢占逻辑，到节点选择、亲和/反亲和、拓扑分布约束（`topologySpreadConstraints`）、污点与容忍、节点维护与 PDB 保护，再到面向 AI/GPU 硬件的 **DRA（Dynamic Resource Allocation，动态资源分配）** 演进。课程统一基于 **Kubernetes v1.38**，涉及版本演进处均显式标注版本号。
+> 本章把“新创建的 Pod 究竟落在哪台节点上”的核心调度机制一次讲透——从 `kube-scheduler` 的两阶段调度框架与抢占逻辑，到节点选择、亲和/反亲和、拓扑分布约束（`topologySpreadConstraints`）、污点与容忍、节点维护与 PDB 保护，并简要概述面向 AI/GPU 硬件的 **DRA（Dynamic Resource Allocation，动态资源分配）** 定位与选修延伸。课程统一基于 **Kubernetes v1.38**，涉及版本演进处均显式标注版本号。
 
 ## 学习目标
 
@@ -21,7 +22,7 @@
 5. 使用决策树在亲和性、拓扑分布约束与污点/容忍之间做出正确选型
 6. 解释污点与容忍三种 `effect`（`NoSchedule` / `PreferNoSchedule` / `NoExecute`）及内置系统污点的作用机理
 7. 掌握节点维护三步曲（`cordon` / `drain` / `uncordon`）与 `PodDisruptionBudget`（PDB）的驱逐保护边界
-8. 说明传统 Device Plugin 的局限，并解释 **DRA（`resource.k8s.io/v1`）** 核心对象与 v1.38 分区切卡/共享容量/绑定条件等稳定特性
+8. 说明传统 Device Plugin 的局限与 **DRA（`resource.k8s.io/v1`）** 的核心定位，并知道可在第 24 章选修专题深入 AI 算力调度
 9. 根据 `FailedScheduling` 事件与 `drain` 卡住现象完成常见调度类生产故障定位
 
 ---
@@ -417,108 +418,25 @@ web-pdb   2               N/A               1                     10m
 
 ---
 
-## 6.6 面向 AI / GPU 硬件调度演进：DRA（Dynamic Resource Allocation）⭐
+## 6.6 异构硬件调度延伸概览（AI / GPU 与 DRA）
 
-### 6.6.1 传统 Device Plugin 的四大痛点
+在标准微服务之外，越来越多的集群需要调度 GPU、FPGA 与 RDMA 高速网卡等异构硬件。过去 Kubernetes 依赖 **Device Plugin** 将硬件以“整数扩展资源”上报（如 `nvidia.com/gpu: 4`），但面对大模型训练与多租户推理时暴露出三大硬伤：① **只能整卡分配**，难以切分单卡或按显存份额共享；② **拓扑与属性盲区**，调度器无法识别显存容量、NVLink 互联或同 NUMA 亲和；③ **逐 Pod 贪心调度易死锁**，多机训练任务部分占卡后互相等待。
 
-过去很长时间里，Kubernetes 通过 **Device Plugin** 将 GPU、FPGA、RDMA 网卡等硬件以“整数扩展资源”上报给节点（如 `nvidia.com/gpu: 4`）。在 Web 微服务时代这足够好用，但在**大模型训练与推理时代**暴露了四大硬伤：
+为此，Kubernetes 引入 **DRA（Dynamic Resource Allocation，动态资源分配，`resource.k8s.io/v1`）**，将“报数量”升级为“**描述设备能力 + 按需结构化申请 + 调度器精确匹配**”：
 
-1. **只能按整数分配**：调度器只认数量 `4`，无法灵活地把一张 80GB 显卡切分为“半张卡”或“按 MIG 分区分配给两个推理 Pod”。
-2. **无法描述硬件属性与拓扑**：Pod 不能表达“我要显存 ≥ 40GB、支持 NVLink 互联且与高速网卡同 NUMA 节点的两张卡”。
-3. **跨 Pod 共享与参数化困难**：多容器/多 Pod 共享同一张卡或动态传入驱动初始化参数缺乏原生标准。
-4. **调度粒度与故障隔离粗糙**：设备坏了一张往往需要给整台 8 卡节点打污点隔离，硬件利用率损失巨大。
-
-### 6.6.2 DRA 核心架构与四个关键 API（`resource.k8s.io/v1`）
-
-**DRA（Dynamic Resource Allocation，动态资源分配）** 将“报数量”彻底升级为“**描述设备能力 + 按需结构化申请 + 调度器精确匹配**”。其模型非常类似存储领域的 `StorageClass` / `PVC`：
-
-```mermaid
-flowchart LR
-    subgraph ADMIN["平台 / 厂商 DRA 驱动"]
-        DC["DeviceClass\n设备类别模板\n（如 gpu.example.com）"]
-        RS["ResourceSlice\n上报节点上每张设备的\n详细属性/显存/分区/拓扑"]
-    end
-
-    subgraph APP["业务工作负载"]
-        RCT["ResourceClaimTemplate\n设备申请模板"]
-        RC["ResourceClaim\nPod 具体设备申领单\n（显存 ≥ 40Gi / CEL 过滤）"]
-        POD["Pod\nspec.resourceClaims 引用"]
-    end
-
-    subgraph CP["控制面调度"]
-        SCHED["kube-scheduler\nFilter / Score / Binding\n（零重叠分区 + 就绪检查）"]
-    end
-
-    RS -->|"发布设备清单"| SCHED
-    DC --> RCT
-    RCT -->|"按 Pod 自动创建"| RC
-    POD -->|"引用"| RC
-    RC -->|"匹配请求"| SCHED
-    SCHED -->|"预留并等待驱动就绪\n绑定至目标节点"| POD
-
-    style ADMIN fill:#EFF6FF,stroke:#326CE5,stroke-width:1.5px
-    style APP fill:#ECFDF5,stroke:#059669,stroke-width:1.5px
-    style CP fill:#FFFBEB,stroke:#D97706,stroke-width:1.5px
-```
-
-> 读图要点：**`DeviceClass` 类比 `StorageClass`**（平台定义设备类型），**`ResourceSlice` 是硬件清单**（驱动自动上报每张卡的物理属性、可切分方式与健康状态），**`ResourceClaim` / `ResourceClaimTemplate` 类比 `PVC`**（应用声明要什么样的设备）。
-
-### 6.6.3 K8s v1.34 → v1.38 的关键稳定里程碑
-
-DRA 已成为现代 AI 集群的官方调度基座，在 **Kubernetes v1.38** 中迎来三大重磅特性正式转正（GA）：
-
-- **Core DRA（v1.34 GA）**：核心 API `resource.k8s.io/v1`（`ResourceSlice`、`DeviceClass`、`ResourceClaim`、`ResourceClaimTemplate`）全面稳定。
-- **DRA Extended Resource 兼容（v1.37 GA）**：可将传统扩展资源名（如 `example.com/gpu: 1`）直接映射到某个 `DeviceClass`，让老工作负载无需改写成 `ResourceClaim` 即可享受 DRA 驱动调度。
-- **v1.38 三项重磅 GA**：
-    1. **Partitionable devices（可分区设备）**：驱动可将同一张物理 GPU 声明为“整卡 / 2 张半卡 / 4 张四分之一卡”等互斥分区组合，调度器保证**绝不把重叠的物理分区同时分配给两个 Pod**。
-    2. **Consumable capacity（可消耗共享容量）**：允许多个 `ResourceClaim` 按容量份额（如显存带宽/配额）共享同一物理设备。
-    3. **Binding conditions（绑定条件）**：允许调度器在完成设备匹配后，**等待设备驱动上报硬件就绪（例如完成动态 MIG 切分或拓扑重配）再真正绑定 Pod**，大幅降低启动竞态失败。
-- **协同演进——Gang Scheduling（`PodGroup` API，v1.37 Beta / v1.38 Job Beta）**：面向多机多卡分布式训练，支持“一组 Pod **全有或全无（All-or-Nothing）** 原子调度”，防止 8 个训练 Pod 中只调度成功 4 个而死锁占用昂贵 GPU 集群。
-
-### 6.6.4 Device Plugin vs DRA 选型对比与配置示例
-
-| 对比维度 | 传统 Device Plugin | DRA（`resource.k8s.io/v1`，v1.38） |
+| 机制层级 | 核心手段 | 核心定位与适用场景 |
 | :--- | :--- | :--- |
-| 资源表达 | 纯整数计数（如 `nvidia.com/gpu: 2`） | 结构化属性字典 + CEL 表达式过滤（显存、型号、互联拓扑） |
-| 切分与共享 | 需依赖厂商外部方案且调度器不可见 | 原生 **Partitionable devices** 与 **Consumable capacity**（v1.38 GA） |
-| 绑定与初始化 | 仅凭数量盲调，失败多发生在启动期 | 原生 **Binding conditions**（v1.38 GA），设备就绪后再绑定 |
-| 适用场景 | 存量简单整卡调度、驱动尚未迁移 DRA 的老集群 | **多租户 GPU 池、大模型推理混部、RDMA/NVLink 拓扑敏感训练** |
+| **基础节点定向** | `nodeAffinity` + `Taint/Toleration` | 专用 GPU 节点池隔离，防止普通 CPU 任务挤占（§6.2–§6.4） |
+| **传统扩展资源** | Device Plugin（整数计数） | 存量整卡独占、小型单一型号卡池，零改造兼容老工作负载 |
+| **现代异构调度** | **DRA（`resource.k8s.io/v1`）+ Gang Scheduling** | 结构化 CEL 过滤、单卡切分/共享容量、等待驱动就绪绑定、多机成组防死锁 |
 
-以下是一份标准的 DRA 声明概念示例（简化自官方 `resource.k8s.io/v1` 规范）：
-
-```yaml
-apiVersion: resource.k8s.io/v1
-kind: ResourceClaimTemplate
-metadata:
-  name: gpu-half-template
-spec:
-  spec:
-    devices:
-      requests:
-      - name: gpu
-        deviceClassName: gpu.example.com
-        selectors:
-        - cel:
-            expression: "device.attributes['gpu.example.com'].memory >= 40"
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: llm-inference
-spec:
-  resourceClaims:
-  - name: inference-gpu
-    resourceClaimTemplateName: gpu-half-template
-  containers:
-  - name: server
-    image: vllm/vllm-openai:latest
-    resources:
-      claims:
-      - name: inference-gpu
-```
+**v1.38 关键里程碑**：继 Core DRA（v1.34 GA）与 Extended Resource 映射兼容（v1.37 GA）之后，**Kubernetes v1.38** 将 **Partitionable devices**（可分区设备，零重叠切卡）、**Consumable capacity**（可消耗共享容量）与 **Binding conditions**（等待驱动就绪后再绑定 Pod）三项能力正式转正（GA）。
 
 !!! warning "升级 Kubernetes v1.38 注意事项"
-    v1.38 移除了 30 个早已转正锁定的旧特性门控。如果你的老集群在 `kubelet` 配置中仍显式写着 `featureGates: { DynamicResourceAllocation: true }`，升级后 **`kubelet` 将拒绝启动**！升级前务必清理已转正并被移除的历史特性门控。
+    v1.38 移除了约 30 个早已转正锁定的旧特性门控。如果你的老集群在 `kubelet` 配置中仍显式保留了 `featureGates: { DynamicResourceAllocation: true }`，升级后 **`kubelet` 将拒绝启动**！升级前务必清理已转正移除的历史门控。
+
+!!! tip "选修进阶延伸（不占考证主线学时）"
+    关于 DRA 四大核心对象（`DeviceClass` / `ResourceSlice` / `ResourceClaim` / `ResourceClaimTemplate`）完整架构图与 YAML 示例、**Gang Scheduling**（原生 `PodGroup` / Volcano / Kueue 选型对照）、面向 LLM 推理的 **KEDA 队列/显存/TTFT 弹性扩缩** 及真实生产避坑案例，已独立整合为选修专题：**[第 24 章【选修】云原生 AI 算力与异构调度](ch24-ai-workloads-dra-and-scheduling.md)** 与配套无卡可跑手册 **[实验 24（可选·进阶）](../manual/24-ai-dra-optional.md)**。备考 CKA/CKAD 主线时可先掌握本节定位与升级门控红线，需要规划 AI 算力平台时再按需深入。
 
 ---
 
@@ -567,7 +485,7 @@ kubectl apply -f llm-inference.yaml
 
 ## 6.8 实验演练指引
 
-本章机制对应 [实验 04“集群资源调度”](../manual/04-resource-scheduling.md)（7 个 Lab）：
+本章机制对应 [实验 06“集群资源调度”](../manual/06-resource-scheduling.md)（共 9 个 Lab：7 必做 / 2 推荐）：
 
 - **Lab 1 labels 和 `nodeSelector`**：给节点打标签 + `nodeSelector` 定向调度
 - **Lab 2 亲和性**：`nodeAffinity`（`matchExpressions`）+ `podAntiAffinity` 跨节点打散副本
@@ -576,8 +494,10 @@ kubectl apply -f llm-inference.yaml
 - **Lab 5 PDB**：创建 `PodDisruptionBudget`，实测观察 `drain` 被 PDB 保护拦截
 - **Lab 6 使控制面承载工作负载**：移除 `control-plane` 内置污点观察业务落点
 - **Lab 7 部署在控制面节点上的 DaemonSet**：显式容忍控制面污点后 DaemonSet 上控制面运行
+- **Lab 8 Pod 拓扑分布约束（推荐）**：`topologySpreadConstraints` 跨节点均衡打散（`maxSkew`）
+- **Lab 9 Pod 亲和聚合（推荐）**：`podAffinity` 让计算 Pod 与缓存 Pod 同节点部署
 
-> 教学建议：建议按顺序推进，Lab 1–2 理解“Pod 主动挑”，Lab 3/6/7 理解“节点主动拒”，Lab 4–5 理解“维护与运行期保护”。
+> 教学建议：建议按顺序推进，Lab 1–2/8–9 理解“Pod 主动挑与均匀分布”，Lab 3/6/7 理解“节点主动拒”，Lab 4–5 理解“维护与运行期保护”。如需 AI/GPU 异构调度演练，可另行选修 [实验 24（可选·进阶）](../manual/24-ai-dra-optional.md)。
 
 ---
 
@@ -588,7 +508,7 @@ kubectl apply -f llm-inference.yaml
 - **Pod 位置关系与拓扑分布**：`podAffinity`/`podAntiAffinity` 控制聚合与绝对互斥；`topologySpreadConstraints`（`maxSkew`）是跨可用区与跨节点均匀打散的现代首选。
 - **污点与容忍**：节点主动排斥（`NoSchedule` / `PreferNoSchedule` / `NoExecute` + `tolerationSeconds`）；生产专用节点常采用“污点 + 亲和”正交组合；DaemonSet 自动容忍故障污点，但不自动容忍控制面污点。
 - **维护与 PDB**：遵循 `cordon` → `drain` → `uncordon`；PDB 只保护**自愿中断**的可用副本数（`ALLOWED = 当前健康数 - minAvailable`），`minAvailable` 与 `maxUnavailable` 二选一。
-- **AI/GPU 硬件调度演进**：**DRA（`resource.k8s.io/v1`）** 取代整数计数型 Device Plugin；v1.38 实现可分区设备、可消耗容量与绑定条件三项 GA，并与 `PodGroup` Gang Scheduling 协同支撑分布式训练。
+- **异构硬件延伸概览**：**DRA（`resource.k8s.io/v1`）** 取代整数计数型 Device Plugin，v1.38 实现可分区设备、可消耗容量与绑定条件三项 GA（升级须清理旧门控）；完整原理、Gang Scheduling 与 KEDA 推理扩缩见选修专题 [第 24 章](ch24-ai-workloads-dra-and-scheduling.md)。
 
 **衔接下一章**：第 7 章《自动扩缩与资源治理》深入调度器资源过滤背后的核心数据模型——从 `metrics-server`、HPA v2、**In-Place Pod 原地垂直扩缩与 Pod-level resources（v1.38 GA）**，到 `LimitRange` / `ResourceQuota` 与多租户四层隔离。
 
@@ -629,10 +549,10 @@ kubectl apply -f llm-inference.yaml
     ??? success "查看参考答案"
         按三层设计（§6.7.1）：① **落点约束**：`nodeAffinity(required, gpu-generation=hopper)` 确保只去 GPU 节点，配合 GPU 节点污点 `dedicated=gpu:NoSchedule` + Pod 对应 `tolerations`，防普通任务挤占（若为多租户切卡场景则升级为 DRA `ResourceClaimTemplate`）；② **副本分散**：`topologySpreadConstraints`（跨 `zone` 和 `hostname` `maxSkew: 1`）或 `podAntiAffinity` 让副本分散（硬反亲和时副本数 ≤ 节点数）；③ **运行期保护**：配置 `PodDisruptionBudget`（如 `minAvailable: 2`）+ `readinessProbe` + `preStop`/优雅终止，使节点 `drain` 时逐副本无损迁移。
 
-8. 为什么传统 Device Plugin 难以满足大模型 AI 集群的切卡与拓扑感知调度？DRA v1.38 新增了哪三项关键 GA 能力？
+8. 与传统 Device Plugin 相比，DRA（`resource.k8s.io/v1`）解决了什么核心问题？升级至 Kubernetes v1.38 时需特别留意哪项历史配置？
 
     ??? success "查看参考答案"
-        传统 Device Plugin 只上报整数计数（如 `nvidia.com/gpu: 4`），无法切分单卡、无法描述显存/NVLink/NUMA 等细粒度属性，也难以在设备初始化完成前避免竞态（§6.6.1）。DRA（`resource.k8s.io/v1`）通过 `ResourceSlice` + `DeviceClass` + `ResourceClaim` 实现结构化声明与匹配；v1.38 正式转正的三项关键能力是：**Partitionable devices**（可分区设备，零重叠切卡）、**Consumable capacity**（可消耗容量，多申领共享同一设备）和 **Binding conditions**（等待驱动上报设备就绪后再绑定 Pod）（§6.6.3）。
+        传统 Device Plugin 只上报整数计数（如 `nvidia.com/gpu: 4`），难以切分单卡、无法感知显存/NVLink/NUMA 等拓扑属性，也易在动态初始化期产生竞态。DRA 通过结构化设备能力上报与声明式申领，在 v1.38 实现可分区设备、可消耗容量与绑定条件三项 GA，成为现代 AI 异构调度底座（完整架构见选修第 24 章）。升级到 v1.38 时，务必先清理 `kubelet` 等组件配置中残留的 `featureGates: { DynamicResourceAllocation: true }` 等已移除门控，否则组件会拒绝启动（§6.6）。
 
 !!! tip "CKA 考点标注（域 2：工作负载与调度 · 权重 15%）"
 

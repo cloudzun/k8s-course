@@ -1,68 +1,56 @@
-// slide-04.js — 完整准入流水线（archBox + 矢量箭头重绘）
-const { C, SHAPE, FONT, sectionTitle, archBox, arrowRight, arrowDown, card, calloutBar } = require("./common");
+// slide-04.js — API Server 安全模型：认证 → 授权 → 准入三道门
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowRight, arrowDown, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 4, title: "完整准入流水线" },
+  slideConfig: { type: "diagram", index: 4, title: "安全模型三道门" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "完整准入流水线：API Server 第三道门", C.bgWhite, "核心架构图");
+    sectionTitle(s, "安全模型总览：API Server 三道门", C.bgWhite, "核心架构图");
 
-    // 上层：请求 → 认证/授权 → Mutating → Schema → Validating → etcd
-    archBox(s, 0.55, 1.18, 1.5, 1.1, "认证 + 授权", "401 / 403\n已通过", "slate");
-    arrowRight(s, 2.09, 1.62, 0.25, "", C.primary);
+    // 顶部请求入口标签 + 三道门主流程（archBox + arrowRight）
+    archBox(s, 0.55, 1.18, 1.98, 1.04, "① 认证", "Authentication\n你是谁？", "blue");
+    arrowRight(s, 2.58, 1.59, 0.3, "", C.primary);
+    archBox(s, 2.93, 1.18, 1.98, 1.04, "② 授权", "Authorization\n你能干什么？", "amber");
+    arrowRight(s, 4.96, 1.59, 0.3, "", C.accentWarm);
+    archBox(s, 5.31, 1.18, 1.98, 1.04, "③ 准入控制", "Admission\n请求合法合规吗？", "cyan");
+    arrowRight(s, 7.34, 1.59, 0.3, "", C.accent);
+    archBox(s, 7.69, 1.18, 1.76, 1.04, "持久化 etcd", "状态校验通过\n写入集群真源", "green");
 
-    archBox(s, 2.38, 1.18, 1.88, 1.1, "Mutating 变更准入", "补默认值 / 注入 Sidecar\nMutatingWebhook", "amber");
-    arrowRight(s, 4.3, 1.62, 0.25, "", C.accentWarm);
-
-    archBox(s, 4.59, 1.18, 1.38, 1.1, "Schema 校验", "字段类型与\nAPI 结构合法性", "blue");
-    arrowRight(s, 6.01, 1.62, 0.25, "", C.primary);
-
-    archBox(s, 6.3, 1.18, 1.9, 1.1, "Validating 校验准入", "PSA / CEL 原生策略\nValidatingWebhook", "cyan");
-    arrowRight(s, 8.24, 1.62, 0.25, "", C.accent);
-
-    archBox(s, 8.53, 1.18, 0.92, 1.1, "写入\netcd", "持久化", "green");
-
-    // 准入范围虚线高亮标签
-    s.addShape(SHAPE.ROUND_RECT, {
-      x: 2.38, y: 2.42, w: 5.82, h: 0.34, rectRadius: 0.08,
-      fill: { color: C.bgBlue }, line: { color: C.primary, width: 0.9 }
-    });
-    s.addText("第三道门（准入阶段）：先 Mutating（可修改对象）→ Schema 校验 → 再 Validating（只读校验，可一票否决）", {
-      x: 2.46, y: 2.42, w: 5.66, h: 0.34,
-      fontSize: 9.2, fontFace: FONT.SANS, bold: true, color: C.primaryDark, align: "center", valign: "middle", margin: 0
-    });
-
-    // 下方拒绝分支
-    arrowDown(s, 7.14, 2.79, 0.24, "", C.danger);
-    s.addShape(SHAPE.ROUND_RECT, {
-      x: 6.18, y: 3.06, w: 2.15, h: 0.32, rectRadius: 0.1,
-      fill: { color: C.bgDanger }, line: { color: C.danger, width: 0.9 }
-    });
-    s.addText("任一拒绝 → 403 Forbidden", {
-      x: 6.18, y: 3.06, w: 2.15, h: 0.32,
-      fontSize: 9, fontFace: FONT.SANS, bold: true, color: C.danger, align: "center", valign: "middle", margin: 0
+    // 拒绝出口（下箭头 + 语义红胶囊）
+    arrowDown(s, 1.43, 2.25, 0.25, "", C.danger);
+    arrowDown(s, 3.81, 2.25, 0.25, "", C.danger);
+    arrowDown(s, 6.19, 2.25, 0.25, "", C.danger);
+    const rejects = [
+      { x: 0.65, t: "401 Unauthorized" },
+      { x: 3.03, t: "403 Forbidden" },
+      { x: 5.41, t: "准入拒绝（策略拦截）" },
+    ];
+    rejects.forEach((r) => {
+      s.addShape(SHAPE.ROUND_RECT, {
+        x: r.x, y: 2.53, w: 1.78, h: 0.34, rectRadius: 0.1,
+        fill: { color: C.bgDanger }, line: { color: C.danger, width: 0.9 }
+      });
+      s.addText(r.t, {
+        x: r.x, y: 2.53, w: 1.78, h: 0.34,
+        fontSize: 9.2, fontFace: FONT.SANS, bold: true, color: C.danger,
+        align: "center", valign: "middle", margin: 0
+      });
     });
 
-    // 两张说明卡片
-    card(s, 0.55, 3.5, 4.35, 1.12, C.accentWarm);
-    s.addText("为什么 Mutating 必须在 Validating 之前？", {
-      x: 0.8, y: 3.59, w: 3.9, h: 0.28,
-      fontSize: 11.2, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
-    });
-    s.addText("Validating 必须看到“最终将被落盘的完整对象”——例如 LimitRange 补完默认 limits 后，ResourceQuota 与策略校验才能准确计数。", {
-      x: 0.8, y: 3.9, w: 3.9, h: 0.62,
-      fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
-    });
-
-    card(s, 5.1, 3.5, 4.35, 1.12, C.cyan);
-    s.addText("v1.38 准入主力组合", {
-      x: 5.35, y: 3.59, w: 3.9, h: 0.28,
-      fontSize: 11.2, fontFace: FONT.SANS, bold: true, color: C.cyan, margin: 0
-    });
-    s.addText("① PSA（内置 Pod 安全底线，锁 v1.38）\n② ValidatingAdmissionPolicy（CEL 进程内校验，GA）\n③ Kyverno / OPA Webhook（按需做 Mutate / 验签）", {
-      x: 5.35, y: 3.9, w: 3.9, h: 0.66,
-      fontSize: 9.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
+    // 三道门对照表
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.5 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.primary, bold: true, valign: "middle", align: "center" });
+    s.addTable([
+      [{ text: "门", options: hdr }, { text: "典型机制", options: hdr }, { text: "拒绝状态", options: hdr }, { text: "对应章节 / 实验", options: hdr }],
+      [{ text: "认证", options: mkF(0) }, { text: "X.509 / OIDC / Bound SA Token", options: celA }, { text: "401 Unauthorized", options: celB }, { text: "第 11 章 · Lab 1/2", options: celA }],
+      [{ text: "授权", options: mkF(1) }, { text: "RBAC（Role / ClusterRole / Binding）", options: celB }, { text: "403 Forbidden", options: celA }, { text: "第 11 章 · Lab 3/4/5", options: celB }],
+      [{ text: "准入", options: mkF(0) }, { text: "PSA / CEL 原生策略 / Webhook", options: celA }, { text: "Forbidden（策略不符）", options: celB }, { text: "第 12 章 · Lab 7/8", options: celA }],
+    ], {
+      fontFace: FONT.SANS, x: 0.55, y: 3.06, w: 8.9, colW: [0.95, 3.35, 2.3, 2.3],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.39
     });
 
-    calloutBar(s, "准入是资源落盘前的最后一道闸：认证授权管“能不能来”，准入控制管“来的是不是合规”。", 4.82);
+    calloutBar(s, "核心排障思路：遇到拒绝先看报错码——401 查身份凭据/CA；403 查 RBAC 绑定；带策略名拒绝查第 12 章准入控制。", 4.82);
   }
 };

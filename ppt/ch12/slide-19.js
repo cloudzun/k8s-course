@@ -1,27 +1,31 @@
-// slide-19.js — 思考题
-const { C, FONT, sectionTitle, numBadge, calloutBar } = require("./common");
+// slide-19.js — 本章小结
+const { C, FONT, sectionTitle, numBadge } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 19, title: "思考题" },
+  slideConfig: { type: "summary", index: 19, title: "本章小结" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "思考题");
-    const qs = [
-      "为什么 Mutating 准入控制器必须在 Validating 准入控制器之前执行？",
-      "为什么生产环境不推荐将 PSA 设置为 enforce-version=latest，而应显式锁定 v1.38？",
-      "相比外部 Kyverno/OPA Webhook，ValidatingAdmissionPolicy（CEL）解决了哪三大工程痛点？",
-      "什么场景仍需保留 Kyverno / OPA Gatekeeper？（提示：Mutate 与 Cosign 镜像验签）",
-      "启用 restricted 后，只加 runAsNonRoot: true 的官方 nginx:1.27 Pod 会报什么错？如何优雅修复？",
-      "私有仓库拉取镜像报 ImagePullBackOff，排查哪些点？高敏业务为何推荐 @sha256 摘要替代标签？",
+    sectionTitle(s, "本章小结", C.bgLight);
+    const items = [
+      "三道门：认证（401 你是谁）→ 授权（403 你能干啥）→ 准入（策略拒绝 请求合法吗）",
+      "认证三路径：X.509 客户端证书 / OIDC（StructuredAuthenticationConfiguration GA）/ Bound SA Token（v1.24+）",
+      "SA 安全基线：kubectl create token 动态签发短期 JWT；普通业务 Pod 设为 automountServiceAccountToken: false",
+      "RBAC 四对象：Subject + Role/ClusterRole + Binding——Role 定权限内容，Binding 定生效范围",
+      "交叉组合规则：RoleBinding 绑 ClusterRole 收窄至本命名空间；ClusterRoleBinding 禁止绑 Role",
+      "rules 三要素：apiGroups（核心组 \"\"）/ resources（复数）/ verbs；最小权限优先配合 Group 与内置角色",
+      "认证 ≠ 授权：Forbidden 代表第一道门已过、第二道门被拒；授权变更即时生效，无需重启",
+      "验证排障：变更前后使用 kubectl auth can-i <verb> <res> --as=<identity> 验证权限",
     ];
-    qs.forEach((q, i) => {
-      const y = 1.15 + i * 0.56;
-      numBadge(s, 0.7, y + 0.04, i + 1);
-      s.addText(q, {
-        x: 1.32, y, w: 8.1, h: 0.5,
-        fontSize: 11.6, fontFace: FONT.SANS,
+    items.forEach((g, i) => {
+      const y = 1.15 + i * 0.48;
+      numBadge(s, 0.7, y + 0.03, i + 1);
+      s.addText(g, {
+        x: 1.32, y, w: 8.1, h: 0.44,
+        fontSize: 11.2, fontFace: FONT.SANS,
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    calloutBar(s, "CKA 考点（域 1/2/3/5）：PSA v1.38 标签、SecurityContext 字段、imagePullSecrets；排障 violates PodSecurity / CreateContainerConfigError。", 4.82);
+    s.addText("衔接：第 12 章讲第三道门（PSA v1.38、CEL 原生准入策略、SecurityContext）；第 13 章讲集群信任链与 KMS v2 静态加密。", {
+      x: 0.6, y: 5.05, w: 8.8, h: 0.34, fontSize: 10.6, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
+    });
   }
 };

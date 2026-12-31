@@ -1,60 +1,43 @@
-// slide-17.js — Secret 三道保护与四层纵深防御全景
-const { C, FONT, sectionTitle, card, archBox, arrowRight, calloutBar } = require("./common");
+// slide-17.js — 全景对比：PSA vs CEL 原生策略 vs Kyverno / OPA Gatekeeper
+const { C, FONT, sectionTitle, card, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 17, title: "四层纵深防御全景" },
+  slideConfig: { type: "table", index: 17, title: "PSA vs CEL vs Webhook 策略对比" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "密钥与数据安全：四层纵深防御全景", C.bgWhite, "课程串联");
+    sectionTitle(s, "PSA vs CEL vs Kyverno / OPA", C.bgLight, "选型对比");
 
-    // 左卡：Secret 三道保护
-    card(s, 0.55, 1.12, 4.35, 2.08, C.primary);
-    s.addText("Secret 的三道保护（缺一不可）", {
-      x: 0.8, y: 1.24, w: 3.9, h: 0.3,
-      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.2 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 9.8, color: C.primary, bold: true, valign: "middle", align: "center" });
+
+    s.addTable([
+      [{ text: "对比维度", options: hdr }, { text: "内置 PSA", options: hdr }, { text: "ValidatingAdmissionPolicy (CEL)", options: hdr }, { text: "Kyverno / OPA Gatekeeper", options: hdr }],
+      [{ text: "执行位置", options: mkF(0) }, { text: "apiserver 进程内", options: celA }, { text: "apiserver 进程内（GA）", options: celB }, { text: "外部 Webhook Pod（HTTP）", options: celA }],
+      [{ text: "延迟 / 故障域", options: mkF(1) }, { text: "极低 · 无外部依赖", options: celB }, { text: "微秒/毫秒级 · 零锁死风险", options: celA }, { text: "较高 · 需保障 HA 与 TLS 证书", options: celB }],
+      [{ text: "策略语言", options: mkF(0) }, { text: "预置 3 级（不可定制）", options: celA }, { text: "CEL 表达式（强类型简洁）", options: celB }, { text: "Kyverno YAML / OPA Rego", options: celA }],
+      [{ text: "管辖资源", options: mkF(1) }, { text: "仅 Pod 安全标准", options: celB }, { text: "任意 K8s 资源与 CRD", options: celA }, { text: "任意 K8s 资源与 CRD", options: celB }],
+      [{ text: "Mutate 修改", options: mkF(0) }, { text: "不支持", options: celA }, { text: "仅校验（MutatingPolicy 演进中）", options: celB }, { text: "完整支持（改字段/生成资源）", options: celA }],
+      [{ text: "镜像签名验签", options: mkF(1) }, { text: "不支持", options: celB }, { text: "不支持（无法发起外部查签）", options: celA }, { text: "原生支持（直验 Cosign）", options: celB }],
+    ], {
+      fontFace: FONT.SANS, x: 0.55, y: 1.12, w: 8.9, colW: [1.35, 2.05, 2.75, 2.75],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.42
     });
-    const three = [
-      "① RBAC 最小权限：谁能读 Secret（第 11 章）",
-      "② 静态加密：KMS v2 / aescbc 落盘密文（本章）",
-      "③ 审计仅记 Metadata：防密码泄露进日志（本章）",
+
+    // 三层选型建议卡
+    const tiers = [
+      { x: 0.55, c: C.primary, t: "第一层（必开）· PSA", d: "锁定 v1.38 版本标签\n守住 baseline/restricted 底线" },
+      { x: 3.6, c: C.cyan, t: "第二层（优先）· CEL", d: "禁 :latest / 仓库白名单 / limits\n性能最优、零额外组件运维" },
+      { x: 6.65, c: C.accent, t: "第三层（按需）· Webhook", d: "需 Mutate / 自动生成资源 /\nCosign 签名校验时引 Kyverno" },
     ];
-    three.forEach((t, i) => {
-      s.addText(t, {
-        x: 0.8, y: 1.62 + i * 0.44, w: 3.9, h: 0.38,
-        fontSize: 10.5, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
+    tiers.forEach((tr) => {
+      card(s, tr.x, 4.18, 2.8, 0.52, tr.c);
+      s.addText(tr.t + "\n" + tr.d, {
+        x: tr.x + 0.16, y: 4.21, w: 2.55, h: 0.46,
+        fontSize: 8.4, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.12
       });
     });
 
-    // 右卡：网络隔离
-    card(s, 5.1, 1.12, 4.35, 2.08, C.accentWarm);
-    s.addText("网络隔离（第 9 章 NetworkPolicy 视角）", {
-      x: 5.35, y: 1.24, w: 3.9, h: 0.3,
-      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
-    });
-    const net = [
-      "• 默认拒绝 + podSelector 白名单放行",
-      "• 数据库仅允许业务 Pod 访问，收敛横向移动",
-      "• 静态加密防“被读走”，网络隔离防“到不了”",
-    ];
-    net.forEach((t, i) => {
-      s.addText(t, {
-        x: 5.35, y: 1.62 + i * 0.44, w: 3.9, h: 0.38,
-        fontSize: 10.5, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
-      });
-    });
-
-    // 底部：第 9-13 章四层纵深防御架构图
-    s.addText("四层纵深防御全景（串联第 9–13 章）", {
-      x: 0.55, y: 3.38, w: 5.0, h: 0.28,
-      fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
-    });
-    archBox(s, 0.55, 3.72, 2.0, 0.9, "第 1 层 · 网络隔离", "NetworkPolicy 默认拒绝\n流量到不了（第 9 章）", "blue");
-    arrowRight(s, 2.59, 4.06, 0.25, "", C.primary);
-    archBox(s, 2.88, 3.72, 2.0, 0.9, "第 2 层 · 身份权限", "OIDC + Bound Token\nRBAC 最小权限（11章）", "amber");
-    arrowRight(s, 4.92, 4.06, 0.25, "", C.accentWarm);
-    archBox(s, 5.21, 3.72, 2.0, 0.9, "第 3 层 · 准入加固", "PSA v1.38 + CEL 策略\nCosign 验签（12章）", "cyan");
-    arrowRight(s, 7.25, 4.06, 0.25, "", C.cyan);
-    archBox(s, 7.54, 3.72, 1.91, 0.9, "第 4 层 · 基础设施", "mTLS + KMS v2 加密\nAudit 留痕（本章）", "green");
-
-    calloutBar(s, "纵深防御核心思想：任何单点失守都不致命——流量到不了、权限拿不到、读走解不开、出事查得到。", 4.82);
+    calloutBar(s, "一句话决策：Pod 基线用 PSA，纯资源校验优先用原生 CEL，复杂变更与镜像验签再引入 Kyverno / OPA。", 4.84);
   }
 };

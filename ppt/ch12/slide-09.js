@@ -1,34 +1,54 @@
-// slide-09.js — 12.2.2 Seccomp Profile（restricted 的强制项）
-const { C, sectionTitle, codeBlock, card } = require("./common");
+// slide-09.js — Bound ServiceAccount Token（TokenRequest API，v1.24+ 标准）
+const { C, FONT, sectionTitle, codeBlock, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 9, title: "Seccomp Profile" },
+  slideConfig: { type: "table", index: 9, title: "Bound ServiceAccount Token" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "Seccomp Profile：restricted 的强制项");
-    s.addText("seccomp 限制容器能发起的系统调用——攻击面收敛：即使容器被攻破，危险 syscall 也被拦。", {
-      x: 0.6, y: 1.15, w: 8.8, h: 0.4,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    sectionTitle(s, "Bound ServiceAccount Token 机制", C.bgLight, "安全升级");
+
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.5 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 10, color: C.primary, bold: true, valign: "middle", align: "center" });
+    s.addTable([
+      [{ text: "对比维度", options: hdr }, { text: "旧机制（v1.24 前 · 已淘汰）", options: hdr }, { text: "Bound Token（TokenRequest API）", options: hdr }],
+      [{ text: "自动建 Secret", options: mkF(0) }, { text: "自动创建长期静态 SA Token Secret", options: celA }, { text: "不再自动创建长期静态 Secret", options: celB }],
+      [{ text: "有效期", options: mkF(1) }, { text: "永不过期（泄露即永久沦陷）", options: celB }, { text: "默认 1 小时，Pod 内自动无感轮换", options: celA }],
+      [{ text: "绑定范围", options: mkF(0) }, { text: "仅绑 SA，可被异地重放", options: celA }, { text: "绑定 Pod UID + audience（Pod 删即失效）", options: celB }],
+    ], {
+      fontFace: FONT.SANS, x: 0.55, y: 1.12, w: 8.9, colW: [1.5, 3.55, 3.85],
+      border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.44
     });
-    codeBlock(s, 0.6, 1.65, 8.8, 1.5, [
-      "securityContext:",
-      "  seccompProfile:",
-      "    type: RuntimeDefault    # 使用运行时的默认 seccomp 配置（containerd 内置）",
-      "    # type: Localhost + localhostProfile: 自定义 profile（进阶）",
-    ].join("\n"), 11.5);
-    card(s, 0.6, 3.35, 8.8, 0.8, C.accent);
-    s.addText("RuntimeDefault：containerd 内置的默认策略（阻断 mount / 未授权 ptrace 等危险调用）——restricted 级别要求它。", {
-      x: 0.9, y: 3.4, w: 8.2, h: 0.7,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+
+    // 左：kubectl create token 动态签发；右：projected 卷显式挂载
+    s.addText("命令行动态签发（v1.38 标准）", {
+      x: 0.55, y: 3.04, w: 4.3, h: 0.26,
+      fontSize: 10.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    card(s, 0.6, 4.3, 8.8, 0.8, C.accentWarm);
-    s.addText("不配置 = Unconfined（无限制）——v1.27+ 的新 Pod 默认带 RuntimeDefault 注释（行为向安全靠拢）。", {
-      x: 0.9, y: 4.35, w: 8.2, h: 0.7,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    codeBlock(s, 0.55, 3.34, 4.3, 1.28,
+`# 签发 1 小时有效的短期 JWT Token
+kubectl create token chengzh \\
+  --namespace=default \\
+  --duration=1h
+
+# 绑定指定 audience（可选）
+# --audience=https://api.example.com`, 9.1);
+
+    s.addText("Pod 最佳实践：按需显式 projected 挂载", {
+      x: 5.1, y: 3.04, w: 4.35, h: 0.26,
+      fontSize: 10.8, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
     });
-    s.addText("（实验 09 Lab 8：seccomp 是 restricted 的强制项）", {
-      x: 0.6, y: 5.2, w: 8.8, h: 0.35,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    codeBlock(s, 5.1, 3.34, 4.35, 1.28,
+`spec:
+  automountServiceAccountToken: false
+  volumes:
+  - name: kube-token
+    projected:
+      sources:
+      - serviceAccountToken:
+          path: token
+          expirationSeconds: 3600`, 8.8);
+
+    warnBar(s, "安全基线：普通业务 Pod 无需调 API Server，建议设 automountServiceAccountToken: false，防止容器沦陷后 Token 被窃取。", 4.82);
   }
 };

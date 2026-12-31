@@ -1,35 +1,64 @@
-// slide-09.js — 域 2 工作负载与调度（15%）· 域 3 服务与网络（20%）
-const { C, FONT, sectionTitle, calloutBar, slideFooter } = require("./common");
+// slide-09.js — RED / USE 黄金指标与 Alertmanager 告警收敛
+const { C, FONT, sectionTitle, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 9, title: "域 2 与域 3 考点" },
+  slideConfig: { type: "cards", index: 9, title: "RED / USE 黄金指标与告警收敛" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "域 2 工作负载（15%） · 域 3 服务与网络（20%）", C.bgWhite);
-    const mkT = (t, x, c) => s.addText(t, { x, y: 1.04, w: 4.35, h: 0.28, fontSize: 12, fontFace: FONT.SANS, bold: true, color: c, margin: 0 });
-    mkT("域 2：工作负载与调度（15%）", 0.55, C.primaryDark);
-    mkT("域 3：服务与网络（20%）", 5.1, C.accent);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 10.6 };
-    const mF = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.SANS, fontSize: 9.8, color: C.textDark, valign: "middle" });
-    const mL = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.MONO, fontSize: 9, color: C.primary, valign: "middle" });
-    const rowsL = [
-      [{ text: "高频考点 / v1.38 更新", options: hdr }, { text: "章 / 实验", options: hdr }],
-      [{ text: "Pod：原生 Sidecar (init+Always)、探针、preStop、Pod 级资源", options: mF(0) }, { text: "Ch4/Lab02", options: mL(0) }],
-      [{ text: "控制器：rollout status/undo、STS/DS/Job/CronJob", options: mF(1) }, { text: "Ch5/Lab03", options: mL(1) }],
-      [{ text: "调度：亲和/反亲和、污点容忍、topologySpread、PDB", options: mF(2) }, { text: "Ch6/Lab04", options: mL(2) }],
-      [{ text: "扩缩：HPA (--cpu=60%)、原地垂直扩缩 (v1.38 GA)", options: mF(3) }, { text: "Ch7/Lab05", options: mL(3) }],
-      [{ text: "配置：ConfigMap/Secret 挂载（避 subPath 坑）", options: mF(4) }, { text: "Ch8/Lab06", options: mL(4) }],
-    ];
-    const rowsR = [
-      [{ text: "高频考点 / 新版重点", options: hdr }, { text: "章 / 实验", options: hdr }],
-      [{ text: "Service：4 类型、Headless、EndpointSlice 排障", options: mF(0) }, { text: "Ch9/Lab07", options: mL(0) }],
-      [{ text: "Gateway API：Gateway/HTTPRoute/ReferenceGrant (3–5题)", options: mF(1) }, { text: "Ch9/Lab07", options: mL(1) }],
-      [{ text: "存量 Ingress：ingressClassName/TLS & 平滑迁移", options: mF(2) }, { text: "Ch9/Lab07", options: mL(2) }],
-      [{ text: "NetworkPolicy：防 AND/OR 短横线坑、放行 53/UDP+TCP", options: mF(3) }, { text: "Ch9/Lab07", options: mL(3) }],
-      [{ text: "CoreDNS & proxy：<svc>.<ns>.svc、nftables/IPVS", options: mF(4) }, { text: "Ch9/Lab07", options: mL(4) }],
-    ];
-    s.addTable(rowsL, { fontFace: FONT.SANS, x: 0.55, y: 1.38, w: 4.35, colW: [3.35, 1.0], border: { type: "solid", pt: 0.5, color: C.border }, rowH: [0.36, 0.56, 0.56, 0.56, 0.56, 0.56] });
-    s.addTable(rowsR, { fontFace: FONT.SANS, x: 5.1, y: 1.38, w: 4.35, colW: [3.35, 1.0], border: { type: "solid", pt: 0.5, color: C.border }, rowH: [0.36, 0.56, 0.56, 0.56, 0.56, 0.56] });
-    calloutBar(s, "域 2 + 域 3 合计 35%：重点攻克 Gateway API 路由权重与 NetworkPolicy 出入站规则陷阱。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    sectionTitle(s, "RED / USE 黄金指标与告警收敛设计", C.bgWhite, "生产方法论");
+
+    // 卡片 1：RED
+    card(s, 0.55, 1.18, 2.8, 2.55, C.primary);
+    s.addText("RED（面向业务/服务）", {
+      x: 0.78, y: 1.32, w: 2.35, h: 0.34,
+      fontSize: 13, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
+    });
+    s.addText(
+      "适用：微服务 / Gateway / API\n\n" +
+      "• R - Rate（请求速率 QPS）\n" +
+      "• E - Errors（HTTP 5xx 错误率）\n" +
+      "• D - Duration（P50 / P95 / P99）\n\n" +
+      "回答：“客户体验还好吗？”",
+      { x: 0.78, y: 1.72, w: 2.35, h: 1.85, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.28, margin: 0 }
+    );
+
+    // 卡片 2：USE
+    card(s, 3.6, 1.18, 2.8, 2.55, C.cyan);
+    s.addText("USE（面向资源/节点）", {
+      x: 3.83, y: 1.32, w: 2.35, h: 0.34,
+      fontSize: 13, fontFace: FONT.SANS, bold: true, color: C.cyan, margin: 0
+    });
+    s.addText(
+      "适用：Node / 盘 / 网 / etcd\n\n" +
+      "• U - Utilization（利用率 %）\n" +
+      "• S - Saturation（饱和度/排队）\n" +
+      "• E - Errors（硬件/IO/丢包）\n\n" +
+      "回答：“机器快撑爆了吗？”",
+      { x: 3.83, y: 1.72, w: 2.35, h: 1.85, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.28, margin: 0 }
+    );
+
+    // 卡片 3：Alertmanager 收敛
+    card(s, 6.65, 1.18, 2.8, 2.55, C.danger);
+    s.addText("Alertmanager 四条收敛", {
+      x: 6.88, y: 1.32, w: 2.35, h: 0.34,
+      fontSize: 13, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
+    });
+    s.addText(
+      "防告警疲劳核心设计：\n\n" +
+      "• 分级路由：P0 电话 / P1 群\n" +
+      "• for: 5m 防瞬时毛刺误报\n" +
+      "• group_by 聚合 50 条→1 条\n" +
+      "• inhibit_rules 根因抑制噪音",
+      { x: 6.88, y: 1.72, w: 2.35, h: 1.85, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.28, margin: 0 }
+    );
+
+    // 真实微案例提示条
+    card(s, 0.55, 3.92, 8.9, 0.72, C.accentWarm);
+    s.addText("微案例：某节点闪断引发 300 条 Pod 告警淹没群聊——补齐 inhibit_rules（NodeNotReady 抑制衍生 Pod 告警）+ runbook_url 彻底解决。", {
+      x: 0.82, y: 3.98, w: 8.4, h: 0.6,
+      fontSize: 10.8, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
+    });
+
+    calloutBar(s, "告警铁律：优先对“用户症状 / SLO Burn Rate”半夜叫人，而不是单台机器 CPU > 80%！", 4.76);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

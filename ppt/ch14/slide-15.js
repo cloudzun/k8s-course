@@ -1,62 +1,43 @@
-// slide-15.js — 控制面 HA 拓扑对比（Stacked vs External etcd，archBox + 矢量箭头重绘）
-const { C, SHAPE, FONT, sectionTitle, archBox, arrowDown, calloutBar, slideFooter } = require("./common");
+// slide-15.js — kubelet 认证授权
+const { C, FONT, sectionTitle, card, codeBlock, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 15, title: "控制面 HA 拓扑：Stacked vs External etcd" },
+  slideConfig: { type: "code", index: 15, title: "kubelet 认证授权" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "控制面 HA 拓扑：堆叠 etcd vs 外部 etcd", C.bgLight, "生产架构");
-
-    // 左容器：Stacked etcd
-    s.addShape(SHAPE.ROUND_RECT, {
-      x: 0.55, y: 1.08, w: 4.3, h: 3.5, rectRadius: 0.08,
-      fill: { color: C.bgWhite }, line: { color: C.primary, width: 1.25 }
+    sectionTitle(s, "kubelet 安全：10250 入口与认证授权");
+    codeBlock(s, 0.55, 1.18, 4.35, 2.75, [
+      "# /var/lib/kubelet/config.yaml",
+      "authentication:",
+      "  anonymous:",
+      "    enabled: false      # 禁止匿名访问",
+      "  webhook:",
+      "    enabled: true       # TokenReview 认证",
+      "authorization:",
+      "  mode: Webhook         # SubjectAccessReview",
+      "readOnlyPort: 0         # 关闭 10255 只读口",
+      "protectKernelDefaults: true",
+    ].join("\n"), 9.8);
+    card(s, 5.15, 1.18, 4.3, 2.75, C.primary);
+    s.addText("机制解读：全部委托 apiserver", {
+      x: 5.4, y: 1.32, w: 3.8, h: 0.32,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    s.addText("方案 A：堆叠 etcd（默认推荐 · ≥ 3 台）", {
-      x: 0.7, y: 1.16, w: 4.0, h: 0.28,
-      fontSize: 11.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, align: "center", margin: 0
+    const pts = [
+      "认证：请求者 token 交给 apiserver 的 TokenReview 验证——kubelet 自己不存用户",
+      "授权：能否对 pod/xxx 做 exec 交给 SubjectAccessReview——与集群 RBAC 一套规则",
+      "谁连 10250：apiserver 取日志 / exec / metrics；匿名不禁 = 任何人可操控节点容器",
+    ];
+    pts.forEach((p, i) => {
+      s.addText((i + 1) + ". " + p, {
+        x: 5.4, y: 1.76 + i * 0.68, w: 3.8, h: 0.62,
+        fontSize: 10.2, fontFace: FONT.SANS, color: C.textDark,
+        valign: "top", lineSpacingMultiple: 1.22, margin: 0
+      });
     });
-    archBox(s, 0.95, 1.52, 3.5, 0.48, "负载均衡 VIP :6443", "", "amber");
-    arrowDown(s, 1.32, 2.04, 0.24, "", C.primary);
-    arrowDown(s, 2.59, 2.04, 0.24, "", C.primary);
-    arrowDown(s, 3.86, 2.04, 0.24, "", C.primary);
-    archBox(s, 0.75, 2.34, 1.2, 1.12, "master1", "API/CM/Sched\n+ etcd-1\n(Raft)", "blue");
-    archBox(s, 2.1, 2.34, 1.2, 1.12, "master2", "API/CM/Sched\n+ etcd-2\n(Raft)", "blue");
-    archBox(s, 3.45, 2.34, 1.2, 1.12, "master3", "API/CM/Sched\n+ etcd-3\n(Raft)", "blue");
-    s.addText("◀─── Raft 多数派同步（同机部署）───▶", {
-      x: 0.75, y: 3.52, w: 3.9, h: 0.24,
-      fontSize: 9, fontFace: FONT.SANS, bold: true, color: C.primary, align: "center", margin: 0
+    s.addText("apiserver → kubelet 使用 apiserver-kubelet-client 证书（实验 09 Lab 9 查看安全配置）。", {
+      x: 0.55, y: 4.12, w: 8.9, h: 0.36,
+      fontSize: 10.8, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });
-    s.addText("优点：kubeadm 原生集成、省一半机器\n取舍：挂 1 台同时损失 API 与 1 个 etcd 成员", {
-      x: 0.75, y: 3.82, w: 3.9, h: 0.62,
-      fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, align: "center", lineSpacingMultiple: 1.28, margin: 0
-    });
-
-    // 右容器：External etcd
-    s.addShape(SHAPE.ROUND_RECT, {
-      x: 5.15, y: 1.08, w: 4.3, h: 3.5, rectRadius: 0.08,
-      fill: { color: C.bgWhite }, line: { color: C.accent, width: 1.25 }
-    });
-    s.addText("方案 B：外部 etcd（大规模隔离 · ≥ 6 台）", {
-      x: 5.3, y: 1.16, w: 4.0, h: 0.28,
-      fontSize: 11.5, fontFace: FONT.SANS, bold: true, color: C.accent, align: "center", margin: 0
-    });
-    archBox(s, 5.55, 1.52, 3.5, 0.48, "负载均衡 VIP :6443", "", "amber");
-    arrowDown(s, 5.92, 2.04, 0.22, "", C.primary);
-    arrowDown(s, 7.19, 2.04, 0.22, "", C.primary);
-    arrowDown(s, 8.46, 2.04, 0.22, "", C.primary);
-    archBox(s, 5.35, 2.3, 1.2, 0.62, "master1", "无状态控制面", "blue");
-    archBox(s, 6.7, 2.3, 1.2, 0.62, "master2", "无状态控制面", "blue");
-    archBox(s, 8.05, 2.3, 1.2, 0.62, "master3", "无状态控制面", "blue");
-    arrowDown(s, 7.19, 2.95, 0.24, "TLS :2379", C.accent);
-    archBox(s, 5.35, 3.24, 1.2, 0.56, "etcd-1", "独立 SSD", "green");
-    archBox(s, 6.7, 3.24, 1.2, 0.56, "etcd-2", "独立 SSD", "green");
-    archBox(s, 8.05, 3.24, 1.2, 0.56, "etcd-3", "独立 SSD", "green");
-    s.addText("优点：计算与存储彻底隔离、故障耦合度低\n取舍：运维复杂度高，需单独维护 etcd 集群", {
-      x: 5.35, y: 3.88, w: 3.9, h: 0.58,
-      fontSize: 9.8, fontFace: FONT.SANS, color: C.textBody, align: "center", lineSpacingMultiple: 1.28, margin: 0
-    });
-
-    calloutBar(s, "所有 kubectl / Worker 只连统一 --control-plane-endpoint (VIP:6443)；CM/Scheduler 靠 Leader 选举主备切换。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    calloutBar(s, "一句话：kubelet 入口与 apiserver 共用同一套身份体系——严禁改为 anonymous 允许或 AlwaysAllow。", 4.72);
   }
 };

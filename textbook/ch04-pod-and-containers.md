@@ -2,14 +2,14 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（原生 Sidecar GA · Pod 级 resources GA）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA · CKAD</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKAD</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a> · <a href="../ch03-cluster-installation-and-configuration/">第 3 章</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/02-pod/">实验 02 解析 Pod（14 个 Lab）</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/04-pod/">实验 04 解析 Pod 与多容器协作（14 个 Lab）</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%）· 域 5（30%） / CKAD 域 1（20%）· 域 3（15%）</span></div>
 </div>
 
-> 本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、10 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 **Kubernetes v1.38** 最新生产能力：完整讲透**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 与 **Pod 级 `resources`（v1.38 GA）**，并系统覆盖 CKAD 高频考察的 **Sidecar / 原生 Sidecar / Adapter / Ambassador 四大多容器协作模式**。
+> 本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、11 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 **Kubernetes v1.38** 最新生产能力：完整讲透**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 与 **Pod 级 `resources`（v1.38 GA）**，并系统覆盖 CKAD 高频考察的 **Sidecar / 原生 Sidecar / Adapter / Ambassador 四大多容器协作模式**。
 
 ## 学习目标
 
@@ -228,7 +228,7 @@ spec:
 
 ### 4.2.5 安全基线：`SecurityContext` 概览
 
-容器默认以 `root`（UID 0）运行，一旦应用存在远程代码执行漏洞，攻击者更容易结合内核漏洞实现容器逃逸。生产推荐从第 4 章起就养成最小权限习惯（第 12 章配合 Pod Security Admission 强制落地）：
+容器默认以 `root`（UID 0）运行，一旦应用存在远程代码执行漏洞，攻击者更容易结合内核漏洞实现容器逃逸。生产推荐从第 4 章起就养成最小权限习惯（第 13 章配合 Pod Security Admission 强制落地）：
 
 ```yaml
 spec:
@@ -367,7 +367,7 @@ spec:
 - **`Running`**：容器进程正在运行中。
 - **`Terminated`**：容器已退出（含 `exitCode` 与 `reason`，如 `Completed`、`OOMKilled`）。
 
-**高频退出码排障速查（第 16 章展开）**：
+**高频退出码排障速查（第 20 章展开）**：
 
 | 退出码 | 信号 / 含义 | 第一怀疑方向 |
 | ---: | :--- | :--- |
@@ -577,7 +577,7 @@ stateDiagram-v2
 
 ## 4.7 实验演练指引
 
-本章全部机制均在 [实验 02“解析 Pod”](../manual/02-pod.md)（共 14 个 Lab：10 必做 / 4 推荐）中配有对应实操：
+本章全部机制均在 [实验 04“解析 Pod 与多容器协作”](../manual/04-pod.md)（共 14 个 Lab：10 必做 / 4 推荐）中配有对应实操：
 
 - **Lab 1–7（必做 · 基础与配置）**：极简 Pod → 多容器共享网络/卷 → Init 容器顺序执行 → `imagePullPolicy` 验证 → 环境变量 → `command`/`args` 覆盖规则 → 标签与注解。
 - **Lab 8（必做 · 探针）**：验证 `readinessProbe` 失败只摘流不重启、`livenessProbe` 失败触发容器重启。

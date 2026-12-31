@@ -1,13 +1,13 @@
-// slide-03.js — 分隔页 01
+// slide-03.js — 分隔页 13.1
 const { divider } = require("./common");
 module.exports = {
-  slideConfig: { type: "divider", index: 3, title: "运维思维：从“命令”到“流程”" },
+  slideConfig: { type: "divider", index: 3, title: "集群信任链总览" },
   createSlide(pres) {
     const s = pres.addSlide();
-    divider(s, "01", "运维思维：从“命令”到“流程”", [
-      "本章定位：从“会敲命令”升级为“懂受控流程”——维护、升级、备份都是闭环",
-      "集群运维围绕四大对象：节点 / 控制面 / 数据 / 版本",
-      "生产铁律：先备份再动集群、先演练再上生产"
+    divider(s, "13.1", "集群信任链总览", [
+      "信任根是 CA：签发全部组件证书（第 3 章生成）",
+      "三条安全线：证书线 / 数据线 / 节点线",
+      "一句话总览：证书保通信、加密保落盘、kubelet 保入口"
     ]);
   }
 };

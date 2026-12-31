@@ -1,44 +1,53 @@
-// slide-10.js — 升级核心命令与三层业务保障
-const { C, FONT, sectionTitle, codeBlock, card, calloutBar, slideFooter } = require("./common");
+// slide-10.js — etcd TLS 通信加密与备份安全
+const { C, FONT, sectionTitle, card, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 10, title: "升级核心命令与三层业务保障" },
+  slideConfig: { type: "content", index: 10, title: "etcd TLS 与备份安全" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "升级核心命令与三层业务保障", C.bgWhite, "实验 12 Lab 2");
-
-    codeBlock(s, 0.55, 1.12, 8.9, 2.02,
-      "# 【主控制面 master1】\n" +
-      "kubeadm upgrade plan && kubeadm upgrade apply v1.38.x   # 自动备份清单 + 续期证书\n" +
-      "kubectl drain master1 --ignore-daemonsets\n" +
-      "# 包管理器升 kubelet/kubectl 后：\n" +
-      "sudo systemctl daemon-reload && sudo systemctl restart kubelet && kubectl uncordon master1\n\n" +
-      "# 【其余控制面 / 每台 Worker node2】\n" +
-      "kubectl drain node2 --ignore-daemonsets --delete-emptydir-data\n" +
-      "sudo kubeadm upgrade node     # 注意：不是 upgrade apply！\n" +
-      "sudo systemctl daemon-reload && sudo systemctl restart kubelet && kubectl uncordon node2",
-      9.4
-    );
-
-    // 三层业务保障卡片
-    const items = [
-      { t: "① PDB 保护", d: "控制自愿驱逐速率，确保核心服务同时不可用副本不超上限", c: C.primary },
-      { t: "② 优雅终止", d: "preStop 摘流量 + SIGTERM 排空存量请求，迁移零 502", c: C.cyan },
-      { t: "③ 多副本调度", d: "Worker 逐台排空，副本自动落到其他健康节点，容量可控", c: C.accent },
+    sectionTitle(s, "etcd TLS 通信加密与备份安全", C.bgLight);
+    // 左卡：通信层面
+    card(s, 0.55, 1.2, 4.35, 3.32, C.primary);
+    s.addText("通信层面：全链路双向 TLS (mTLS)", {
+      x: 0.8, y: 1.35, w: 3.9, h: 0.32,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
+    });
+    const tls = [
+      "apiserver 用 apiserver-etcd-client 证书连 etcd（2379）",
+      "etcd 节点间用 peer 证书同步 Raft 日志（2380）",
+      "结论：网络传输层没有明文，但落盘默认仍为明文",
     ];
-    items.forEach((it, i) => {
-      const x = 0.55 + i * 3.05;
-      card(s, x, 3.35, 2.8, 1.15, it.c);
-      s.addText(it.t, {
-        x: x + 0.2, y: 3.48, w: 2.4, h: 0.3,
-        fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: it.c, margin: 0
-      });
-      s.addText(it.d, {
-        x: x + 0.2, y: 3.84, w: 2.4, h: 0.58,
-        fontSize: 10.5, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
+    tls.forEach((t, i) => {
+      s.addText("▸ " + t, {
+        x: 0.8, y: 1.85 + i * 0.52, w: 3.9, h: 0.46,
+        fontSize: 10.6, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
       });
     });
-
-    calloutBar(s, "CKA 高频失分点：在 Worker 误敲 upgrade apply、忘记 daemon-reload + restart kubelet、升完忘记 uncordon。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    s.addText("apiserver ─(client cert, 2379)─▶ etcd\netcd ────(peer cert, 2380)────▶ etcd", {
+      x: 0.8, y: 3.55, w: 3.9, h: 0.78,
+      fontSize: 9.2, fontFace: FONT.MONO, color: C.primary, valign: "top", lineSpacingMultiple: 1.4, margin: 0
+    });
+    // 右卡：备份安全
+    card(s, 5.1, 1.2, 4.35, 3.32, C.accentWarm);
+    s.addText("备份安全（快照泄露 ≈ 磁盘泄露）", {
+      x: 5.35, y: 1.35, w: 3.9, h: 0.32,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
+    });
+    const bk = [
+      "未开静态加密时，etcd 快照包含全部明文 Secret",
+      "备份文件属于最高敏感资产：加密 + 异地 + 访问控制",
+      "数据目录 /var/lib/etcd 权限必须为 700 且属主 etcd",
+    ];
+    bk.forEach((b, i) => {
+      s.addText("▸ " + b, {
+        x: 5.35, y: 1.85 + i * 0.52, w: 3.9, h: 0.46,
+        fontSize: 10.6, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
+      });
+    });
+    s.addShape("roundRect", { x: 5.35, y: 3.5, w: 3.85, h: 0.8, rectRadius: 0.06, fill: { color: C.bgAccent }, line: { color: "BBF7D0", width: 0.75 } });
+    s.addText("生产基线：传输靠 mTLS，落盘与备份靠静态加密 / KMS v2 信封加密。", {
+      x: 5.52, y: 3.56, w: 3.5, h: 0.68,
+      fontSize: 10.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", lineSpacingMultiple: 1.25, margin: 0
+    });
+    warnBar(s, "base64 不是加密！启用 EncryptionConfiguration 或 KMS v2 才是真正的“落盘即密文”。", 4.8);
   }
 };

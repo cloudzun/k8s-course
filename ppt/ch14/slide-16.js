@@ -1,33 +1,48 @@
-// slide-16.js — etcd Raft 共识：为什么必须是奇数节点
-const { C, FONT, sectionTitle, bigCallout, slideFooter } = require("./common");
+// slide-16.js — API Server 审计日志：四阶段与合规策略
+const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 16, title: "etcd Raft 奇数节点" },
+  slideConfig: { type: "content", index: 16, title: "API Server 审计日志四阶段" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "etcd Raft：为什么必须是奇数节点", C.bgWhite, "CKA 必考");
-    s.addText("etcd 使用 Raft 共识算法：每次写入都必须获得多数派（超过一半节点）确认才能提交：", {
-      x: 0.6, y: 1.08, w: 8.8, h: 0.34,
-      fontSize: 12.5, fontFace: FONT.SANS, color: C.textBody, margin: 0
-    });
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.5 };
-    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 11, color: C.textDark, align: "center", valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 11, color: C.textDark, align: "center", valign: "middle" };
-    const celWarn = { fill: { color: C.bgDanger }, fontFace: FONT.SANS, fontSize: 11, color: C.danger, bold: true, align: "center", valign: "middle" };
-    const rows = [
-      [{ text: "节点总数 (N)", options: hdr }, { text: "多数派阈值", options: hdr }, { text: "最多容忍故障", options: hdr }, { text: "结论与建议", options: hdr }],
-      [{ text: "1 节点", options: celA }, { text: "1", options: celA }, { text: "0 台", options: celA }, { text: "单点故障，仅限实验学习", options: celA }],
-      [{ text: "3 节点", options: celB }, { text: "2 (2/3)", options: celB }, { text: "1 台", options: celB }, { text: "生产默认推荐，性价比最优", options: celB }],
-      [{ text: "4 节点（偶数）", options: celWarn }, { text: "3 (3/4)", options: celWarn }, { text: "1 台", options: celWarn }, { text: "反例！多花钱却没提升容错数", options: celWarn }],
-      [{ text: "5 节点", options: celB }, { text: "3 (3/5)", options: celB }, { text: "2 台", options: celB }, { text: "大型集群跨 3/5 AZ 高容错", options: celB }],
-      [{ text: "7 节点", options: celA }, { text: "4 (4/7)", options: celA }, { text: "3 台", options: celA }, { text: "极少使用，写延迟明显升高", options: celA }],
+    sectionTitle(s, "API Server 审计日志：四阶段与合规策略", C.bgLight, "安全合规");
+
+    // 审计四阶段矢量流程
+    archBox(s, 0.55, 1.08, 2.02, 0.88, "① RequestReceived", "刚收到请求尚未处理\n常通过 omitStages 跳过", "slate");
+    arrowRight(s, 2.61, 1.41, 0.25, "", C.secondary);
+    archBox(s, 2.9, 1.08, 2.02, 0.88, "② ResponseStarted", "响应头已发出\n仅 Watch/Logs/Exec 流", "amber");
+    arrowRight(s, 4.96, 1.41, 0.25, "", C.accentWarm);
+    archBox(s, 5.25, 1.08, 2.02, 0.88, "③ ResponseComplete", "响应全部发送完毕\n含最终 HTTP 状态码", "green");
+    arrowRight(s, 7.31, 1.41, 0.25, "异常", C.danger);
+    archBox(s, 7.6, 1.08, 1.85, 0.88, "④ Panic", "发生内部崩溃\n记录严重异常现场", "red");
+
+    // 四个级别横条
+    const levels = [
+      { x: 0.55, t: "None（不记录）", th: "slate" },
+      { x: 2.82, t: "Metadata（推荐基线）", th: "green" },
+      { x: 5.09, t: "Request（+请求体）", th: "amber" },
+      { x: 7.36, t: "RequestResponse（最贵）", th: "red" },
     ];
-    s.addTable(rows, {
-      fontFace: FONT.SANS,
-      x: 0.6, y: 1.54, w: 8.8, colW: [1.9, 1.6, 1.7, 3.6],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.44,
+    levels.forEach((lv) => {
+      archBox(s, lv.x, 2.12, 2.09, 0.44, lv.t, "", lv.th);
     });
-    bigCallout(s, "公式记忆：N 个节点容忍故障数 = floor((N - 1) / 2)。\n3 节点与 4 节点容错数都是 1 台，且偶数节点更容易脑裂/失去多数派——所以永远选 3 / 5 / 7！", 4.35, 0.88);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+
+    // 左：audit-policy.yaml；右：启用与降本技巧
+    codeBlock(s, 0.55, 2.72, 5.25, 1.92,
+`apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: ["RequestReceived"]  # 砍掉近 50% 冗余日志！
+rules:
+- level: None                    # 丢弃 /healthz /metrics / watch
+  nonResourceURLs: ["/healthz*", "/readyz*", "/metrics"]
+- level: Metadata                # 【关键】Secret 仅记元数据！
+  resources: [{ group: "", resources: ["secrets", "configmaps"] }]
+- level: Request                 # 高危入侵：exec / portforward
+  resources: [{ group: "", resources: ["pods/exec", "pods/portforward"] }]
+- level: RequestResponse         # RBAC/准入策略变更全量取证`, 8.2);
+
+    archBox(s, 6.02, 2.72, 3.43, 0.9, "Audit vs Events 本质区别", "Events：状态变化流水账（1h TTL）\nAudit：全量 API 请求不可篡改留痕", "blue");
+    archBox(s, 6.02, 3.74, 3.43, 0.9, "日志轮转参数（防打爆磁盘）", "--audit-log-maxage=30  --maxbackup=10\n--audit-log-maxsize=100 (MB)", "cyan");
+
+    warnBar(s, "生产红线：严禁对 secrets 配 Request / RequestResponse！否则明文密码直接泄露进审计日志平台。", 4.82);
   }
 };

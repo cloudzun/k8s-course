@@ -1,26 +1,44 @@
-// slide-10.js — 保护与安全隔离层
-const { C, FONT, sectionTitle, numBadge, calloutBar, slideFooter } = require("./common");
+// slide-10.js — 升级核心命令与三层业务保障
+const { C, FONT, sectionTitle, codeBlock, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 10, title: "保护与安全隔离层" },
+  slideConfig: { type: "code", index: 10, title: "升级核心命令与三层业务保障" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "保护与安全隔离层：从“能跑”到“生产可用”", C.bgWhite, "生产 Checklist");
+    sectionTitle(s, "升级核心命令与三层业务保障", C.bgWhite, "实验 12 Lab 2");
+
+    codeBlock(s, 0.55, 1.12, 8.9, 2.02,
+      "# 【主控制面 master1】\n" +
+      "kubeadm upgrade plan && kubeadm upgrade apply v1.38.x   # 自动备份清单 + 续期证书\n" +
+      "kubectl drain master1 --ignore-daemonsets\n" +
+      "# 包管理器升 kubelet/kubectl 后：\n" +
+      "sudo systemctl daemon-reload && sudo systemctl restart kubelet && kubectl uncordon master1\n\n" +
+      "# 【其余控制面 / 每台 Worker node2】\n" +
+      "kubectl drain node2 --ignore-daemonsets --delete-emptydir-data\n" +
+      "sudo kubeadm upgrade node     # 注意：不是 upgrade apply！\n" +
+      "sudo systemctl daemon-reload && sudo systemctl restart kubelet && kubectl uncordon node2",
+      9.4
+    );
+
+    // 三层业务保障卡片
     const items = [
-      { t: "探针与生命周期", d: "readinessProbe + livenessProbe + preStop sleep 排空，配合 terminationGracePeriodSeconds 避免滚动更新 502。", c: C.primary },
-      { t: "PDB 中断预算", d: "minAvailable: 1（或 maxUnavailable: 1），防止节点 drain 维护时瞬时打空全部副本。", c: C.cyan },
-      { t: "NetworkPolicy 隔离", d: "默认拒绝入站，仅允许 WordPress Pod 访问 MySQL:3306，并显式放行 CoreDNS 53/UDP+TCP。", c: C.danger },
-      { t: "配额与安全上下文", d: "ResourceQuota / LimitRange 限流防雪崩；runAsNonRoot + drop ALL + PSA v1.38 基线。", c: C.accent },
-      { t: "证书与备份演练", d: "TLS Secret 交给 cert-manager 自动续期；MySQL 定时逻辑备份 + PVC 快照异地恢复验证。", c: C.accentWarm },
+      { t: "① PDB 保护", d: "控制自愿驱逐速率，确保核心服务同时不可用副本不超上限", c: C.primary },
+      { t: "② 优雅终止", d: "preStop 摘流量 + SIGTERM 排空存量请求，迁移零 502", c: C.cyan },
+      { t: "③ 多副本调度", d: "Worker 逐台排空，副本自动落到其他健康节点，容量可控", c: C.accent },
     ];
     items.forEach((it, i) => {
-      const y = 1.15 + i * 0.68;
-      numBadge(s, 0.68, y + 0.08, i + 1, it.c);
-      s.addText([
-        { text: it.t + "　", options: { bold: true, color: C.primaryDark } },
-        { text: it.d, options: { color: C.textBody } },
-      ], { x: 1.3, y, w: 8.1, h: 0.56, fontSize: 11.8, fontFace: FONT.SANS, valign: "middle", margin: 0, lineSpacingMultiple: 1.2 });
+      const x = 0.55 + i * 3.05;
+      card(s, x, 3.35, 2.8, 1.15, it.c);
+      s.addText(it.t, {
+        x: x + 0.2, y: 3.48, w: 2.4, h: 0.3,
+        fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: it.c, margin: 0
+      });
+      s.addText(it.d, {
+        x: x + 0.2, y: 3.84, w: 2.4, h: 0.58,
+        fontSize: 10.5, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
+      });
     });
-    calloutBar(s, "“能跑起来”与“敢上生产”的差距就在这 5 层护城河——教材 §18.3.2 提供完整 12 项上线前 Checklist。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+
+    calloutBar(s, "CKA 高频失分点：在 Worker 误敲 upgrade apply、忘记 daemon-reload + restart kubelet、升完忘记 uncordon。", 4.76);
+    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

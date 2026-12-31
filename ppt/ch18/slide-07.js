@@ -1,33 +1,49 @@
-// slide-07.js — 数据层：MySQL StatefulSet + Secret + PVC
-const { C, FONT, sectionTitle, card, numBadge, warnBar, slideFooter } = require("./common");
+// slide-07.js — Drain 异常处理与业务保护（含单副本 PDB 反例）
+const { C, FONT, sectionTitle, card, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 7, title: "数据层：MySQL StatefulSet" },
+  slideConfig: { type: "mixed", index: 7, title: "Drain 异常处理与业务保护" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "数据层：MySQL + Secret + PVC（StatefulSet）", C.bgLight);
-    const items = [
-      { t: "Secret：mysql-pass", d: "数据库密码仅存 Secret，清单零明文；生产衔接 ESO 与 etcd KMS v2 加密（第 8 / 13 章）。", c: C.primary },
-      { t: "volumeClaimTemplates", d: "每个副本自动申请独立 PVC，Pod 重建后仍挂回原卷（第 10 章）。", c: C.accent },
-      { t: "StatefulSet：mysql-0", d: "稳定网络标识、有序启停、env 从 secretKeyRef 注入凭据（第 5 章）。", c: C.cyan },
-      { t: "Headless Service", d: "clusterIP: None 提供稳定 DNS mysql-0.mysql.wordpress.svc（第 9 章）。", c: C.accentWarm },
+    sectionTitle(s, "Drain 异常处理与 PDB 业务保护", C.bgWhite, "排障微案例");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
+    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.MONO, fontSize: 9.3, color: C.primaryDark, bold: true, valign: "middle" });
+    const rows = [
+      [{ text: "卡住现象 / 安全开关", options: hdr }, { text: "根因 / 精确语义", options: hdr }, { text: "安全处置", options: hdr }],
+      [{ text: "cannot delete DaemonSet", options: mkF(0) }, { text: "DaemonSet 每节点必驻留", options: celA }, { text: "加 --ignore-daemonsets（标准动作）", options: celA }],
+      [{ text: "cannot delete local storage", options: mkF(1) }, { text: "Pod 挂载了 emptyDir 本地卷", options: celB }, { text: "确认数据可丢后加 --delete-emptydir-data", options: celB }],
+      [{ text: "drain 一直等待（PDB 拦）", options: mkF(0) }, { text: "ALLOWED DISRUPTIONS = 0", options: celA }, { text: "先查副本与 PDB；慎用 --disable-eviction", options: celA }],
+      [{ text: "--force", options: mkF(1) }, { text: "跳过无控制器裸 Pod 的删除校验", options: celB }, { text: "裸 Pod 删除后不会自动重建，先确认可丢", options: celB }],
     ];
-    const pos = [
-      { x: 0.6, y: 1.2 }, { x: 5.1, y: 1.2 },
-      { x: 0.6, y: 2.55 }, { x: 5.1, y: 2.55 },
-    ];
-    items.forEach((it, i) => {
-      const p = pos[i];
-      card(s, p.x, p.y, 4.3, 1.15, it.c);
-      numBadge(s, p.x + 0.18, p.y + 0.2, i + 1, it.c);
-      s.addText(it.t, { x: p.x + 0.78, y: p.y + 0.14, w: 3.35, h: 0.34, fontSize: 12.8, fontFace: FONT.SANS, bold: true, color: C.textDark, margin: 0 });
-      s.addText(it.d, { x: p.x + 0.78, y: p.y + 0.5, w: 3.35, h: 0.54, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0 });
+    s.addTable(rows, {
+      fontFace: FONT.SANS,
+      x: 0.55, y: 1.12, w: 8.9, colW: [2.55, 2.9, 3.45],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.44,
     });
-    card(s, 0.6, 3.92, 8.8, 0.64, C.primary);
-    s.addText("为何不用多副本共享单 PVC？数据库需主从复制而非共享块设备——教学单副本，生产推荐主从或数据库 Operator。", {
-      x: 0.9, y: 4.0, w: 8.2, h: 0.48,
-      fontSize: 11.5, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
+
+    card(s, 0.55, 3.48, 4.35, 1.18, C.danger);
+    s.addText("真实反例：单副本锁死 drain", {
+      x: 0.8, y: 3.58, w: 3.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
     });
-    warnBar(s, "反模式警示：Deployment 跑有状态数据库 = Pod 名随机、存储难一一绑定——数据库工作负载首选 StatefulSet。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    s.addText("replicas: 1 却误配 minAvailable: 1 → 永远只剩 0 可驱逐；升级节点卡死超时！修复：单副本禁用 PDB 或先扩容再维护。", {
+      x: 0.8, y: 3.88, w: 3.9, h: 0.68,
+      fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
+    });
+
+    card(s, 5.1, 3.48, 4.35, 1.18, C.accent);
+    s.addText("污点隔离（节点级快速止损）", {
+      x: 5.35, y: 3.58, w: 3.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
+    });
+    s.addText("• 故障节点：NoExecute 快速驱逐止损后排查\n• 专用节点：GPU / 高内存打污点防混部\n• 维护前必查：kubectl get pdb -A", {
+      x: 5.35, y: 3.88, w: 3.9, h: 0.68,
+      fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
+    });
+
+    warnBar(s, "铁律：PDB 卡住时先“查清原因”而不是习惯性加 --disable-eviction 绕开保护。", 4.8);
+    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

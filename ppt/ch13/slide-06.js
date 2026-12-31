@@ -1,29 +1,32 @@
-// slide-06.js — 13.2.2 证书过期 = 集群瘫痪
-const { C, sectionTitle, codeBlock, calloutBar } = require("./common");
+// slide-06.js — 12.1.3 常见准入控制器
+const { C, sectionTitle } = require("./common");
 module.exports = {
-  slideConfig: { type: "diagram", index: 6, title: "证书过期 = 集群瘫痪" },
+  slideConfig: { type: "table", index: 6, title: "常见准入控制器" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgWhite };
-    sectionTitle(s, "证书过期 = 集群瘫痪（为什么）");
-    // 三阶段流程
-    const steps = [
-      { x: 0.7, fill: "E8F4FD", line: "4A90D9", text: "① 双向 TLS 通信\n双方互验证书（§2.6.3）\nkubeadm 证书默认 1 年" },
-      { x: 3.65, fill: "FFF3E0", line: "E08A3C", text: "② 证书过期\n对方校验失败\nx509: certificate has expired" },
-      { x: 6.6, fill: "FDECEA", line: "D94F4F", text: "③ 通信中断\napiserver 证书过期 →\nkubectl / 组件全连不上" },
+    sectionTitle(s, "常见准入控制器：本章知识点的汇聚点");
+    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
+    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
+    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
+    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
+    const rows = [
+      [{ text: "控制器", options: hdr }, { text: "拦截 / 修改什么", options: hdr }, { text: "对应章节", options: hdr }],
+      [{ text: "LimitRange", options: mkF(0) }, { text: "单 Pod 资源上下限（填默认 + 校验）", options: celA }, { text: "第 7 章", options: celB }],
+      [{ text: "ResourceQuota", options: mkF(1) }, { text: "命名空间总量配额", options: celB }, { text: "第 7 章", options: celA }],
+      [{ text: "PodSecurity", options: mkF(0) }, { text: "Pod 安全标准（§12.2）", options: celA }, { text: "本章", options: celB }],
+      [{ text: "ServiceAccount", options: mkF(1) }, { text: "自动挂 SA token", options: celB }, { text: "第 11 章", options: celA }],
+      [{ text: "NamespaceLifecycle", options: mkF(0) }, { text: "阻止在删除中的命名空间建资源", options: celA }, { text: "—", options: celB }],
     ];
-    steps.forEach(st => {
-      s.addShape("rect", { x: st.x, y: 1.3, w: 2.7, h: 1.15, fill: { color: st.fill }, line: { color: st.line, width: 1 } });
-      s.addText(st.text, {
-        x: st.x + 0.12, y: 1.38, w: 2.46, h: 1.0,
-        fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, align: "center", valign: "middle", margin: 0
-      });
+    s.addTable(rows, {
+      fontFace: "Microsoft YaHei",
+      x: 0.6, y: 1.35, w: 8.8, colW: [2.4, 4.6, 1.8],
+      border: { type: "solid", pt: 0.5, color: C.border },
+      rowH: 0.5,
     });
-    codeBlock(s, 0.6, 2.75, 8.8, 1.4, [
-      "某组件证书过期 → 对方校验失败（x509: certificate has expired）→ 通信失败",
-      "  apiserver 证书过期 → kubectl 连不上、所有组件连不上 → 集群“瘫痪”",
-      "  kubelet 证书过期   → 节点与 apiserver 失联 → 节点 NotReady",
-    ].join("\n"), 10.5);
-    calloutBar(s, "结论：证书续期是集群的例行运维（不是可选项）——剩余 <90 天就安排续期。", 4.5);
+    s.addText("本章的“汇聚点”：PSA（§12.2）将在此执行 Pod 安全标准；LimitRange / ResourceQuota 的“拒绝”效果已在第 7 章亲手验证。", {
+      x: 0.6, y: 4.55, w: 8.8, h: 0.6,
+      fontSize: 12, fontFace: "Microsoft YaHei", color: C.accent, bold: true, valign: "middle", margin: 0
+    });
   }
 };

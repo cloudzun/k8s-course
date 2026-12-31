@@ -5,7 +5,7 @@
   <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKAD · CKS</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（理论 2.5h + 镜像构建实验 1.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value">无（课程起点，建议熟悉 Linux 基础命令）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/15-container-image-build/">实验 15 容器镜像构建与瘦身</a>（衔接 <a href="../../manual/01-cluster-installation/">实验 01</a>）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/01-container-image-build/">实验 01 容器镜像构建与 OCI 归档实战</a>（衔接 <a href="../../manual/03-cluster-installation/">实验 03</a>）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKAD 域 1（20%）/ CKS 域 5（最小化镜像）· CKA 前置底座</span></div>
 </div>
 
@@ -381,13 +381,13 @@ ENTRYPOINT ["/app"]
 | **`distroless/static:nonroot`** | ~2 MB | **无**（无 `sh`/`apk`/`curl`） | 无（纯静态） | **CKS 强推**：自带 CA 证书、tzdata 与 `nonroot`（65532）用户，漏洞与攻击面极小 |
 | `scratch` | 0 B | **无** | 无 | 纯空镜像，仅适合纯静态二进制（需自行拷贝 CA 证书与 `/etc/passwd` 或仅用数字 UID） |
 
-**选型理由与一句话决策逻辑**：如果应用可静态编译（如 Go / Rust），**默认优先选 `distroless/static:nonroot`**（离线/无外网环境可用 `scratch` 替代）；如果依赖 `glibc` 或动态解释器（Python / Node.js / JVM），选对应语言的 `distroless` 或 `slim`；若需要容器内排障命令或构建工具链，才选 `alpine`，并在生产侧配合 **Kubernetes 临时调试容器（`kubectl debug`，第 16 章）** 解决“无 Shell 怎么排障”的顾虑。
+**选型理由与一句话决策逻辑**：如果应用可静态编译（如 Go / Rust），**默认优先选 `distroless/static:nonroot`**（离线/无外网环境可用 `scratch` 替代）；如果依赖 `glibc` 或动态解释器（Python / Node.js / JVM），选对应语言的 `distroless` 或 `slim`；若需要容器内排障命令或构建工具链，才选 `alpine`，并在生产侧配合 **Kubernetes 临时调试容器（`kubectl debug`，第 20 章）** 解决“无 Shell 怎么排障”的顾虑。
 
 **非 root 数字 UID 原则**：最终镜像中必须显式使用 `USER 65532:65532` 等**数字 UID/GID**，而不是 `USER appuser` 字符串名。原因是当 Kubernetes Pod 开启 `securityContext.runAsNonRoot: true` 时，`kubelet` 会在启动前静态校验镜像元数据里的 `USER` 字段：若为用户名而非数字 UID，`kubelet` 无法直接判断其是否等于 `0`，会直接拒绝启动并报 **`CreateContainerConfigError: container has runAsNonRoot and image has non-numeric user`**。
 
 !!! tip "CKAD / CKS 考点标注"
     - **CKAD 域 1（Define, build and modify container images · 20%）**：高频实操包括按要求修改既有 Dockerfile（切换基础镜像、新增 `ENV`、调整 `EXPOSE`、`USER`）、使用指定 tag 重新构建、导出归档（tar）或推送至目标仓库。
-    - **CKS 域 5（Minimize base image footprint · 供应链与加固）**：核心要求是通过**多阶段构建**剥离构建工具、将基础镜像替换为 **`alpine` / `distroless` / `scratch`**、移除 `sh`/`curl`/`apt` 等高危工具，并以**非 root 数字 UID**配合 Pod 侧 `readOnlyRootFilesystem: true`、`allowPrivilegeEscalation: false`、`capabilities.drop: ["ALL"]` 形成纵深防御（衔接第 4 章 `SecurityContext` 与第 12 章供应链安全）。
+    - **CKS 域 5（Minimize base image footprint · 供应链与加固）**：核心要求是通过**多阶段构建**剥离构建工具、将基础镜像替换为 **`alpine` / `distroless` / `scratch`**、移除 `sh`/`curl`/`apt` 等高危工具，并以**非 root 数字 UID**配合 Pod 侧 `readOnlyRootFilesystem: true`、`allowPrivilegeEscalation: false`、`capabilities.drop: ["ALL"]` 形成纵深防御（衔接第 4 章 `SecurityContext` 与第 16 章供应链安全）。
 
 ### 1.2.6 OCI 镜像归档导出（tar）与离线导入 `containerd`
 
@@ -425,9 +425,9 @@ ENTRYPOINT ["/app"]
 | **单点故障与无人自愈** | 半夜进程崩溃或宿主机断电，容器不会自动迁移重启 | 控制器维持期望副本数，自动原地重建或跨节点迁徙（第 2、5 章） |
 | **扩缩容全靠人工** | 大促流量翻 10 倍，人工 SSH 到每台机器 `docker run`？ | 一键 `scale` + HPA 基于 CPU/内存/自定义指标自动伸缩（第 7 章） |
 | **服务发现失效** | 容器重建 IP 就会变，上游服务配置写死 IP 立刻报超时 | **Service** 固定虚拟 IP + **CoreDNS** 集群域名解析（第 9 章） |
-| **缺少负载均衡** | 10 个后端副本之间如何按健康状态均匀分发流量？ | Service 四层内核转发 + **Gateway API** 七层路由与权重切分（第 9 章） |
+| **缺少负载均衡** | 10 个后端副本之间如何按健康状态均匀分发流量？ | Service 四层内核转发（第 9 章）+ **Gateway API** 七层路由与权重切分（第 10 章） |
 | **“活着”不等于“能用”** | Java 进程没挂但线程池死锁，用户请求全部 504 | `startupProbe` / `readinessProbe` / `livenessProbe` 三探针协同（第 4 章） |
-| **有状态存储丢失** | 容器删除即丢可写层，数据库与文件怎么跨节点保留？ | PV / PVC / StorageClass / CSI 持久化存储抽象（第 10 章） |
+| **有状态存储丢失** | 容器删除即丢可写层，数据库与文件怎么跨节点保留？ | PV / PVC / StorageClass / CSI 持久化存储抽象（第 11 章） |
 | **配置、密钥与多租户混乱** | 上百个容器的密码、证书、资源限额散落各处 | ConfigMap / Secret + RBAC + ResourceQuota + NetworkPolicy（第 7/8/11 章） |
 
 !!! abstract "核心认知"
@@ -457,9 +457,9 @@ CNCF 全景图包含上千个项目，初学者切忌“贪多求全”。下图
 
 ```mermaid
 flowchart TB
-    L5["交付、GitOps 与平台工程\nHelm · Kustomize · Argo CD · Flux（第 17 章）"]
+    L5["交付、GitOps 与平台工程\nHelm · Kustomize · Argo CD · Flux（第 21–22 章）"]
     L4["可观测性与安全治理\nPrometheus · Grafana · OpenTelemetry · Kyverno · Falco · Trivy（第 12/13/15 章）"]
-    L3["流量入口、服务网格与发现\nGateway API（Envoy Gateway）· CoreDNS · Istio · Linkerd（第 9 章）"]
+    L3["流量入口、服务网格与发现\nCoreDNS（第 9 章）· Gateway API（第 10 章）· Istio mTLS（第 15 章）"]
     L2["容器编排核心层\nKubernetes v1.38（控制面 / 调度 / 控制器 / 声明式 API）（全书主线）"]
     L1["基础设施抽象接口层（可扩展插件）\nCRI：containerd / CRI-O  ｜  CNI：Calico / Cilium  ｜  CSI：Rook-Ceph / Longhorn（第 3/9/10 章）"]
     L0["操作系统与硬件基座\nLinux 内核（Namespaces / cgroups v2 / eBPF / OverlayFS）· 物理机 / 公有云 / 混合云"]
@@ -481,9 +481,9 @@ flowchart TB
 | **容器运行时（CRI）** | `containerd` 2.4.x、`CRI-O`、Kata Containers | 拉取镜像、创建沙箱并驱动 `runc`/轻量 VM | 第 1、3 章 |
 | **编排核心** | **Kubernetes v1.38** | 调度、自愈、扩缩容、声明式控制循环 | 全书主线 |
 | **网络与网关（CNI / L7）** | Calico v3.32+、Cilium、**Envoy Gateway**（Gateway API） | Pod 扁平网络、微隔离策略、七层路由与灰度 | 第 3、9 章 |
-| **持久化存储（CSI）** | local-path、NFS、Rook-Ceph、Longhorn | 动态卷供应、快照与多副本共享 | 第 10 章 |
-| **可观测性** | Prometheus、Grafana、OpenTelemetry、Loki | 指标（Metrics）、日志（Logs）、链路（Traces） | 第 15 章 |
-| **交付与 GitOps** | Helm、Kustomize、Argo CD | 应用模板化打包、多环境配置复用与声明式发布 | 第 17 章 |
+| **持久化存储（CSI）** | local-path、NFS、Rook-Ceph、Longhorn | 动态卷供应、快照与多副本共享 | 第 11 章 |
+| **可观测性** | Prometheus、Grafana、OpenTelemetry、Loki | 指标（Metrics）、日志（Logs）、链路（Traces） | 第 19 章 |
+| **交付与 GitOps** | Helm、Kustomize、Argo CD | 应用模板化打包、多环境配置复用与声明式发布 | 第 21–22 章 |
 | **安全与供应链** | Trivy、Cosign、Falco、Kyverno | 镜像漏洞扫描、签名校验、运行时异常检测与策略治理 | 第 12、13 章 |
 
 ---
@@ -514,7 +514,7 @@ flowchart TB
 
 ## 实验演练指引
 
-本章配套完整专项实验 **[实验 15“容器镜像构建与瘦身”](../manual/15-container-image-build.md)**（覆盖 CKAD 域 1 与 CKS 域 5 核心实操）：
+本章配套完整专项实验 **[实验 01“容器镜像构建与 OCI 归档实战”](../manual/01-container-image-build.md)**（覆盖 CKAD 域 1 与 CKS 域 5 核心实操）：
 
 | 实验 | 对应本章节 | 级别 | 核心验证点 |
 | :--- | :---: | :---: | :--- |
@@ -537,7 +537,7 @@ docker exec demo sh -c "echo temp > /tmp/test.txt && ls -l /tmp/test.txt"
 docker rm -f demo
 ```
 
-> **观察点**：容器内 `nginx` 的 PID 是 `1`、`hostname` 是容器 ID，但在宿主机执行 `ps -ef | grep nginx` 能看到它的真实宿主机 PID；删除容器后 `/tmp/test.txt` 消失，但本地 `nginx:1.27` 只读镜像仍在。正式集群搭建与 `crictl` 实操衔接 [实验 01“集群安装”](../manual/01-cluster-installation.md)。
+> **观察点**：容器内 `nginx` 的 PID 是 `1`、`hostname` 是容器 ID，但在宿主机执行 `ps -ef | grep nginx` 能看到它的真实宿主机 PID；删除容器后 `/tmp/test.txt` 消失，但本地 `nginx:1.27` 只读镜像仍在。正式集群搭建与 `crictl` 实操衔接 [实验 03“集群安装与配置”](../manual/03-cluster-installation.md)。
 
 ---
 
@@ -596,6 +596,6 @@ docker rm -f demo
 
 !!! tip "CKA / CKAD / CKS 考点标注"
 
-    - **CKAD 域 1（Application Design and Build · 20%）**：直接考核 **Define, build and modify container images**——编写或修改 Dockerfile（基础镜像、`ENV`、`EXPOSE`、`USER`）、构建打 tag、导出 OCI tar 归档或推送仓库（配套 [实验 15](../manual/15-container-image-build.md)）。
+    - **CKAD 域 1（Application Design and Build · 20%）**：直接考核 **Define, build and modify container images**——编写或修改 Dockerfile（基础镜像、`ENV`、`EXPOSE`、`USER`）、构建打 tag、导出 OCI tar 归档或推送仓库（配套 [实验 01](../manual/01-container-image-build.md)）。
     - **CKS 域 5（Supply Chain Security · Minimize base image footprint）**：直接考核**多阶段构建瘦身**、移除 Shell/包管理器（`distroless` / `alpine` / `scratch`）、非 root 数字 UID 运行与纵深防御。
     - **CKA 前置底座**：虽无直接独立考题，但 cgroup v2 与 `SystemdCgroup` 对齐、OverlayFS 可写层撑爆触发 `DiskPressure` 驱逐、内存超 `memory.max` 触发 OOM（退出码 `137`）与 `crictl` 节点排障是**域 1（25%）**与**域 5（30%）**的底层钥匙。

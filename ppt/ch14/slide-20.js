@@ -1,30 +1,27 @@
-// slide-20.js — 本章小结
-const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
+// slide-20.js — 思考题
+const { C, FONT, sectionTitle, numBadge, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "summary", index: 20, title: "本章小结" },
+  slideConfig: { type: "questions", index: 20, title: "思考题" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "本章小结", C.bgWhite, "v1.38 核心回顾");
-    const items = [
-      "运维思维 = 受控流程：先备份再变更、先演练再上线，围绕节点 / 控制面 / 数据 / 版本四大对象",
-      "节点维护四步曲：cordon → drain（尊重 PDB、慎用 --force）→ 维护 → uncordon",
-      "集群升级：kubeadm v1.37 → v1.38 严禁跳版本；主控制面 apply，其余节点 upgrade node；勿漏 Addons（Envoy Gateway 替代 ingress-nginx）",
-      "etcd 灾备：备份四要素 + snapshot save/status/restore 五步（v3.5+ 离线推荐 etcdutl），恢复时间倒流会丢快照后变更",
-      "HA 与应用灾备：Stacked vs External etcd 双拓扑；Raft 奇数节点 3/5/7；Velero 补齐 PV 与应用级灾备盲区",
-      "弹性与治理：CA vs Karpenter 按需选型；用运维日历固化证书检查、配额巡检与半年灾备演练",
+    sectionTitle(s, "思考题");
+    const qs = [
+      "为什么 kubeadm 默认拆出集群主 CA、etcd 专属 CA 与聚合代理 CA？各自保护哪些组件？",
+      "与本地 aescbc 相比，KMS v2 信封加密中 DEK 与 KEK 各自职责是什么？为何能兼顾安全与性能？",
+      "修改 EncryptionConfiguration 时漏掉末尾的 identity: {} 会导致什么严重后果？",
+      "为什么在 audit-policy.yaml 中推荐 omitStages: [\"RequestReceived\"] 且 secrets 最高只记 Metadata？",
+      "kubelet 的 anonymous 改成允许或 authorization.mode 改成 AlwaysAllow 会带来什么风险？",
+      "使用 kube-bench 做 CIS 核查时，Control Plane 文件权限与 etcd 数据目录分别应设为多少？",
     ];
-    items.forEach((g, i) => {
-      const y = 1.22 + i * 0.62;
-      numBadge(s, 0.65, y + 0.05, i + 1);
-      s.addText(g, {
-        x: 1.28, y, w: 8.1, h: 0.56,
-        fontSize: 12.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
+    qs.forEach((q, i) => {
+      const y = 1.15 + i * 0.56;
+      numBadge(s, 0.7, y + 0.04, i + 1);
+      s.addText(q, {
+        x: 1.32, y, w: 8.1, h: 0.5,
+        fontSize: 11.6, fontFace: FONT.SANS,
+        color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("下一章衔接：第 15 章《可观测性：监控、日志与事件》——用四大信号与 OpenTelemetry + LGTM 栈量化集群健康。", {
-      x: 0.6, y: 4.98, w: 8.8, h: 0.3,
-      fontSize: 11, fontFace: FONT.SANS, italic: true, color: C.textMid, margin: 0
-    });
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    warnBar(s, "CKA 考点（域 1/3/5）：kubeadm certs renew · EncryptionConfiguration · kubelet Webhook · 排障 x509 certificate expired。", 4.82);
   }
 };

@@ -1,29 +1,41 @@
-// slide-17.js — 4–6 周备考路线图与模拟演练
-const { C, FONT, sectionTitle, card, numBadge, calloutBar, slideFooter } = require("./common");
+// slide-17.js — 排障入口：四信号实战联动走查
+const { C, FONT, sectionTitle, archBox, arrowRight, card, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "roadmap", index: 17, title: "备考路线图与模拟演练" },
+  slideConfig: { type: "process", index: 17, title: "四信号实战联动走查" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "4–6 周备考冲刺路线图与模拟自检", C.bgWhite);
-    const phases = [
-      { t: "阶段一（第 1–2 周）体系建立", d: "通读教材第 1–18 章 + 完成实验 01–14 必做 Lab；重点打通装集群（01）、Pod/控制器（02–03）、Gateway API（07）与排障（10）。", c: C.primary },
-      { t: "阶段二（第 3–4 周）按域刷熟", d: "按五大域计时重刷：域 1（01/09/12/13：etcd 备份 + 升级 + Helm）、域 2（02–05）、域 3（07：Gateway API/NP）、域 4（08）、域 5（10）。", c: C.cyan },
-      { t: "阶段三（第 5–6 周）模拟冲刺", d: "刷完赠送的 2 次 Killer.sh 模拟（比真题难，卡 2h）；独立脱稿跑通实验 11（WordPress Gateway API）；完成 PSI 设备兼容性检测。", c: C.accentWarm },
-    ];
-    phases.forEach((p, i) => {
-      const y = 1.15 + i * 1.0;
-      card(s, 0.58, y, 8.84, 0.88, p.c);
-      numBadge(s, 0.74, y + 0.22, i + 1, p.c);
-      s.addText(p.t, { x: 1.38, y: y + 0.08, w: 7.8, h: 0.28, fontSize: 12.2, fontFace: FONT.SANS, bold: true, color: C.textDark, margin: 0 });
-      s.addText(p.d, { x: 1.38, y: y + 0.38, w: 7.85, h: 0.44, fontSize: 10.4, fontFace: FONT.SANS, color: C.textBody, valign: "top", margin: 0, lineSpacingMultiple: 1.2 });
+    sectionTitle(s, "排障入口：四信号如何配合定位 502 故障", C.bgWhite, "实验 10 Lab 1");
+    s.addText("以“订单 API 突发 502 报错”为例，展示四信号逐层收窄根因的标准动作：", {
+      x: 0.55, y: 1.06, w: 8.9, h: 0.3,
+      fontSize: 12, fontFace: FONT.SANS, color: C.textBody, margin: 0
     });
 
-    card(s, 0.58, 4.18, 8.84, 0.48, C.accent);
-    s.addText("考前 24h 检查：✓ 证件与干净桌面   ✓ 关闭 VPN / 副屏   ✓ PSI 浏览器自检通过   ✓ 复看本套白名单链接与 7 大扣分项", {
-      x: 0.84, y: 4.22, w: 8.35, h: 0.4, fontSize: 10.8, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0
-    });
+    archBox(s, 0.55, 1.54, 1.62, 1.38, "① 现象告警", "Metrics 发现\n5xx 错误率 > 1%\n触发 P0 告警", "red");
+    arrowRight(s, 2.22, 2.12, 0.28, "", C.danger);
+    archBox(s, 2.55, 1.54, 1.62, 1.38, "② Events 指方向", "get events -A\n看到 Unhealthy /\nBackOff 锁定 Pod", "amber");
+    arrowRight(s, 4.22, 2.12, 0.28, "", C.accentWarm);
+    archBox(s, 4.55, 1.54, 1.62, 1.38, "③ Logs 给细节", "logs --previous\n或 LogQL 过滤\n见 OutOfMemory", "blue");
+    arrowRight(s, 6.22, 2.12, 0.28, "", C.primary);
+    archBox(s, 6.55, 1.54, 1.48, 1.38, "④ Traces/指标", "Trace 定位慢环\ntop pod 佐证\n内存超 limit", "cyan");
+    arrowRight(s, 8.08, 2.12, 0.25, "", C.accent);
+    archBox(s, 8.38, 1.54, 1.07, 1.38, "⑤ 修复验证", "调整 limit\n验证 5xx\n归零闭环", "green");
 
-    calloutBar(s, "自测黄金线：不看笔记 10 分钟内完成 kubeadm 升级（v1.37→v1.38）+ etcd 备份恢复 + HTTPRoute 排障 = 稳过！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    card(s, 0.55, 3.24, 8.9, 1.3, C.primary);
+    s.addText("对应第 16 章排障三板斧（命令行即时取证）", {
+      x: 0.8, y: 3.36, w: 8.4, h: 0.3,
+      fontSize: 12.2, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
+    });
+    s.addText(
+      "kubectl describe pod <pod>                # 看 Events 段与 Last State (OOMKilled / Exit Code 137)\n" +
+      "kubectl logs <pod> --previous             # 抓崩溃前一刻的应用报错堆栈\n" +
+      "kubectl top pod <pod> --containers        # 核对内存 Working Set 是否逼近 limits",
+      {
+        x: 0.8, y: 3.74, w: 8.4, h: 0.72,
+        fontSize: 10, fontFace: FONT.MONO, color: C.textDark, lineSpacingMultiple: 1.32, margin: 0
+      }
+    );
+
+    calloutBar(s, "分工记忆：Metrics 发现问题 → Events 指方向 → Traces 定位慢跨度 → Logs 给细节（第 16 章系统展开）。", 4.76);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

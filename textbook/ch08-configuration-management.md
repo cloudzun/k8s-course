@@ -2,10 +2,11 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（GA）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKAD · CKS</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（理论 2h + 实验 2h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch04-pod-and-containers/">第 4 章 Pod 与容器</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/06-configmap-and-secret/">实验 06 ConfigMap 和 Secret</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1/2 配置管理 · 域 5 排障（30%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/08-configmap-and-secret/">实验 08 配置管理：ConfigMap 与 Secret</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKAD 域 4（25%） / CKS 域 1·4（Secret 安全） / CKA 域 5（30%）</span></div>
 </div>
 
 > 本章承接第 4 章“容器怎么传参”，系统讲解**配置与敏感信息的外部化治理**——把环境差异参数和密钥从镜像与 YAML 中彻底剥离出来。重点讲透 ConfigMap 卷挂载热更新底层的 **`..data` 原子符号链接机制**、`subPath` 丧失热更新的根本原因、Secret 的四层安全防线，以及企业级外部密钥方案 **External Secrets Operator（ESO）** 与 **Secrets Store CSI Driver** 的架构选型。
@@ -257,7 +258,7 @@ kubectl get secret mysql-pass -o jsonpath='{.data.password}' | base64 -d
 | `Opaque`（默认） | 通用敏感信息（密码、Token、API Key） | 任意自定义键 | `secret` 卷挂载 / `secretKeyRef` 环境变量 |
 | `kubernetes.io/tls` | HTTPS TLS 证书与私钥 | 固定 **`tls.crt`** + **`tls.key`** | `Gateway.spec.listeners[].tls.certificateRefs` / 存量 Ingress `spec.tls[].secretName` |
 | `kubernetes.io/dockerconfigjson` | 私有镜像仓库认证凭据 | 固定 **`.dockerconfigjson`** | Pod 的 `spec.imagePullSecrets` |
-| `kubernetes.io/service-account-token` | ServiceAccount 令牌（历史长期令牌，v1.24+ 不再默认自动创建） | 自动管理（`token`/`ca.crt`/`namespace`） | 现推荐 Bound ServiceAccount 短期令牌（第 11 章） |
+| `kubernetes.io/service-account-token` | ServiceAccount 令牌（历史长期令牌，v1.24+ 不再默认自动创建） | 自动管理（`token`/`ca.crt`/`namespace`） | 现推荐 Bound ServiceAccount 短期令牌（第 12 章） |
 
 ```bash
 # 创建 TLS 证书 Secret（供 Gateway API / Ingress HTTPS 终止使用）
@@ -288,7 +289,7 @@ flowchart LR
     style l4 fill:#ECFDF5,stroke:#059669,stroke-width:1.5px
 ```
 
-> 读图要点：**四层防线缺一不可**——① Git 仓库泄露即全盘沦陷；② 宽泛 RBAC（如误授 `get secrets`）会让攻击者绕过加密直接读到明文；③ 未配 `EncryptionConfiguration` 时 `etcd` 快照备份里全是可读的 base64 密码（第 13 章展开加固实操）；④ 优先用 `tmpfs` 卷挂载代替 `env`，防止密码泄露至进程调试界面或日志。
+> 读图要点：**四层防线缺一不可**——① Git 仓库泄露即全盘沦陷；② 宽泛 RBAC（如误授 `get secrets`）会让攻击者绕过加密直接读到明文；③ 未配 `EncryptionConfiguration` 时 `etcd` 快照备份里全是可读的 base64 密码（第 14 章展开加固实操）；④ 优先用 `tmpfs` 卷挂载代替 `env`，防止密码泄露至进程调试界面或日志。
 
 ---
 
@@ -444,7 +445,7 @@ flowchart LR
 
 ## 8.7 实验演练指引
 
-本章机制对应 [实验 06“ConfigMap 和 Secret”](../manual/06-configmap-and-secret.md)（5 个 Lab + 2 个补充）：
+本章机制对应 [实验 08“配置管理：ConfigMap 与 Secret”](../manual/08-configmap-and-secret.md)（5 个 Lab + 2 个补充）：
 
 - **Lab 1 文件型 ConfigMap**：`--from-file` 创建、卷挂载进 MySQL（配置外部化实战）
 - **Lab 2 键值对 ConfigMap**：`--from-literal` 创建、观察键变成目录内文件与热更新行为
@@ -466,7 +467,7 @@ flowchart LR
 - **Secret 本质与安全防线**：**base64 只是编码不是加密**；安全依靠 Git 零明文、RBAC 最小权限、`etcd` 静态加密、`tmpfs` 挂载与定期轮换四层防线；四种类型中 `tls`（固定 `tls.crt`/`tls.key`）和 `dockerconfigjson`（固定 `.dockerconfigjson`）直接由系统组件消费。
 - **企业级外部密钥管理**：**ESO** 同步生成原生 Secret 兼容全生态；**Secrets Store CSI Driver** 直挂 `tmpfs` 默认不落盘 `etcd`；无外部密钥库的小团队可用 Sealed Secrets / SOPS。
 
-**衔接下一章**：第 9 章《服务、负载均衡与网络》正式开启集群流量体系——本章创建的 `kubernetes.io/tls` Secret 将直接成为 **Gateway API（Envoy Gateway）** 与 HTTPS 终端加密的原料；第 11 章 RBAC 与第 13 章 `etcd` 静态加密则会为 Secret 的访问安全落地实操。
+**衔接下一章**：第 9 章《集群内部网络、Service 与 CoreDNS》正式开启集群流量体系，紧接着第 10 章会将本章创建的 `kubernetes.io/tls` Secret 直接用于 **Gateway API（Envoy Gateway）** 与 **Traefik Ingress** 的 HTTPS TLS 终止；第 12 章 RBAC 与第 14 章 `etcd` 静态加密则会为 Secret 的访问安全落地实操。
 
 ## 思考题
 

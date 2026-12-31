@@ -1,32 +1,37 @@
-// slide-08.js — 域 1 集群架构、安装与配置（25%）
-const { C, FONT, sectionTitle, calloutBar, slideFooter } = require("./common");
+// slide-08.js — PromQL 极简实战与 ServiceMonitor
+const { C, FONT, sectionTitle, codeBlock, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 8, title: "域 1 集群架构安装配置" },
+  slideConfig: { type: "code", index: 8, title: "PromQL 极简实战与 ServiceMonitor" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "域 1：集群架构、安装与配置（25%）", C.bgLight, "高频重仓");
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11.2 };
-    const cA = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
-    const cB = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.textDark, valign: "middle" };
-    const mF = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.SANS, fontSize: 10.2, color: C.primary, bold: true, valign: "middle" });
-    const mL = (i) => ({ fill: { color: i % 2 ? C.bgCard : C.bgWhite }, fontFace: FONT.MONO, fontSize: 9.6, color: C.accent, valign: "middle" });
-    const rows = [
-      [{ text: "考点", options: hdr }, { text: "关键命令 / 核心机制", options: hdr }, { text: "教材 / 实验", options: hdr }],
-      [{ text: "控制面通信", options: mF(0) }, { text: "apiserver(6443)、etcd(2379)、kubelet(10250)、静态 Pod", options: cA }, { text: "Ch2–3", options: mL(0) }],
-      [{ text: "kubeadm 安装/扩容", options: mF(1) }, { text: "kubeadm init/join、token create --print-join-command", options: cB }, { text: "Ch3 / Lab01", options: mL(1) }],
-      [{ text: "etcd 备份恢复 ★必考", options: mF(2) }, { text: "ETCDCTL_API=3 snapshot save/status/restore（验权限）", options: cA }, { text: "Ch14 / Lab12", options: mL(2) }],
-      [{ text: "集群升级", options: mF(3) }, { text: "v1.37→v1.38：cordon/drain → upgrade plan/apply → worker", options: cB }, { text: "Ch14 / Lab12", options: mL(3) }],
-      [{ text: "证书与安全加密", options: mF(4) }, { text: "kubeadm certs check-expiration/renew；KMS v2 信封加密", options: cA }, { text: "Ch13 / Lab09", options: mL(4) }],
-      [{ text: "RBAC 授权", options: mF(5) }, { text: "create role/clusterrole/rolebinding + auth can-i --as=", options: cB }, { text: "Ch11 / Lab09", options: mL(5) }],
-      [{ text: "Helm / Kustomize / CRD", options: mF(6) }, { text: "Chart 安装升级回滚、apply -k、get crd / explain", options: cA }, { text: "Ch17–18 / Lab13", options: mL(6) }],
-    ];
-    s.addTable(rows, {
-      fontFace: FONT.SANS,
-      x: 0.55, y: 1.15, w: 8.9, colW: [2.15, 5.15, 1.6],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: [0.38, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42],
+    sectionTitle(s, "PromQL 极简实战与 ServiceMonitor", C.bgLight, "高频查询");
+
+    codeBlock(s, 0.55, 1.12, 8.9, 1.56,
+      "# 1. 节点 CPU 使用率（rate 处理 Counter 计数器）\n" +
+      "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)\n\n" +
+      "# 2. 业务 HTTP 5xx 错误率（RED 黄金指标核心公式）\n" +
+      "sum(rate(http_requests_total{app=\"order-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{app=\"order-api\"}[5m]))\n\n" +
+      "# 3. P99 延迟（Histogram 分桶）\n" +
+      "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))",
+      9.1
+    );
+
+    s.addText("Prometheus Operator 声明式抓取：ServiceMonitor 绑定目标 Service", {
+      x: 0.55, y: 2.86, w: 8.9, h: 0.28,
+      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    calloutBar(s, "etcd 恢复后必查：静态 Pod /etc/kubernetes/manifests/etcd.yaml 的数据目录挂载路径与属主权限。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    codeBlock(s, 0.55, 3.18, 8.9, 1.4,
+      "apiVersion: monitoring.coreos.com/v1\n" +
+      "kind: ServiceMonitor\n" +
+      "metadata:\n" +
+      "  name: order-api\n" +
+      "spec:\n" +
+      "  selector: { matchLabels: { app: order-api } }\n" +
+      "  endpoints: [{ port: metrics, path: /metrics, interval: 15s }]",
+      9.5
+    );
+
+    warnBar(s, "高基数陷阱：严禁把 user_id / order_id / 动态 URL 放进指标标签，否则时间序列爆炸打爆 Prometheus 内存！", 4.74);
+    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
   }
 };

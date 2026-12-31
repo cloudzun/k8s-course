@@ -1,7 +1,7 @@
-// slide-01.js — 第 12 章封面（v3.0 现代云原生设计系统）
+// slide-01.js — 第 11 章封面（v3.0 现代云原生设计系统）
 const { C, SHAPE, FONT, topAccentBar, bottomAccentBar, pillTag } = require("./common");
 module.exports = {
-  slideConfig: { type: "cover", index: 1, title: "准入与容器安全" },
+  slideConfig: { type: "cover", index: 1, title: "认证与授权" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.darkBg };
@@ -11,22 +11,22 @@ module.exports = {
     s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 1.4, h: 5.505, fill: { color: "1E3A8A" } });
     s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 0.06, h: 5.505, fill: { color: C.cyan } });
     // 顶部徽章
-    pillTag(s, 0.9, 0.78, 1.55, "CHAPTER 12", "1E3A8A", "93C5FD");
-    pillTag(s, 2.6, 0.78, 2.45, "K8s v1.38 · PSA & CEL", "064E3B", "6EE7B7");
-    pillTag(s, 5.2, 0.78, 1.95, "CKA 域 1 / 域 3", "312E81", "C7D2FE");
+    pillTag(s, 0.9, 0.78, 1.55, "CHAPTER 11", "1E3A8A", "93C5FD");
+    pillTag(s, 2.6, 0.78, 2.25, "K8s v1.38 · RBAC", "064E3B", "6EE7B7");
+    pillTag(s, 5.0, 0.78, 2.0, "CKA 域 1 / 域 3", "312E81", "C7D2FE");
     // 主标题
     s.addShape(SHAPE.RECT, { x: 0.9, y: 1.45, w: 0.07, h: 1.95, fill: { color: C.cyan } });
-    s.addText("准入与容器安全", {
+    s.addText("认证与授权", {
       x: 1.2, y: 1.45, w: 7.1, h: 0.9,
       fontSize: 38, fontFace: FONT.SANS, bold: true, color: C.textLight, margin: 0, valign: "middle"
     });
-    s.addText("准入流水线 · PSA v1.38 · ValidatingAdmissionPolicy (CEL GA) · Cosign 供应链", {
+    s.addText("API Server 三道门 · X.509 / OIDC 结构化认证 · Bound SA Token · RBAC", {
       x: 1.2, y: 2.48, w: 7.1, h: 0.8,
-      fontSize: 14.5, fontFace: FONT.SANS, color: "CBD5E1", margin: 0, lineSpacingMultiple: 1.35
+      fontSize: 15, fontFace: FONT.SANS, color: "CBD5E1", margin: 0, lineSpacingMultiple: 1.35
     });
     // 底部信息条
     s.addShape(SHAPE.RECT, { x: 0.9, y: 4.35, w: 7.3, h: 0.02, fill: { color: "334155" } });
-    s.addText("Kubernetes 容器云原生实战课程 v3.0   |   配套：实验 09（Lab 7/8 容器加固与 PSA）", {
+    s.addText("Kubernetes 容器云原生实战课程 v3.0   |   配套：实验 09（认证与授权 Lab 1-6）", {
       x: 0.9, y: 4.55, w: 7.3, h: 0.4,
       fontSize: 11.5, fontFace: FONT.SANS, color: "94A3B8", margin: 0, valign: "middle"
     });

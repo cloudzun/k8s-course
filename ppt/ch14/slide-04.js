@@ -1,32 +1,67 @@
-// slide-04.js — 运维的四大对象（表格）
-const { C, FONT, sectionTitle, calloutBar, slideFooter } = require("./common");
+// slide-04.js — 三大独立 CA 信任链架构图（archBox + 矢量箭头重绘）
+const { C, SHAPE, FONT, sectionTitle, archBox, arrowDown, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 4, title: "运维的四大对象" },
+  slideConfig: { type: "diagram", index: 4, title: "三大 CA 信任链总览" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "运维思维：从“命令”到“流程”", C.bgWhite, "受控变更");
-    s.addText("前 13 章的每个机制（drain / 备份 / 证书）在运维中都不是孤立命令，而是标准流程的一部分：", {
-      x: 0.6, y: 1.08, w: 8.8, h: 0.36,
-      fontSize: 12.5, fontFace: FONT.SANS, color: C.textBody, margin: 0
-    });
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 12, color: C.primaryDark, bold: true, align: "center", valign: "middle" });
-    const rows = [
-      [{ text: "运维对象", options: hdr }, { text: "例行动作", options: hdr }, { text: "机制来源", options: hdr }],
-      [{ text: "节点", options: mkF(0) }, { text: "维护窗口（cordon / drain / uncordon）、污点隔离", options: celA }, { text: "第 6 章、本章", options: celA }],
-      [{ text: "控制面", options: mkF(1) }, { text: "证书续期、HA 冗余、etcd 快照", options: celB }, { text: "第 13 章、本章", options: celB }],
-      [{ text: "数据", options: mkF(0) }, { text: "备份四要素、Velero 灾备、恢复演练", options: celA }, { text: "第 10 章、本章", options: celA }],
-      [{ text: "版本", options: mkF(1) }, { text: "v1.37 → v1.38 升级、Addons 核对、回滚预案", options: celB }, { text: "本章", options: celB }],
+    sectionTitle(s, "三大独立 CA 信任链架构", C.bgWhite, "核心架构图");
+
+    // 三列独立 CA 边界
+    const cas = [
+      {
+        x: 0.55, w: 3.1, fill: "EFF6FF", line: C.primary, tc: C.primaryDark,
+        title: "① 集群主 CA（10 年）", sub: "ca.crt / ca.key",
+        items: [
+          { t: "apiserver.crt（对外 HTTPS · 1年）", th: "blue" },
+          { t: "apiserver-kubelet-client.crt", th: "blue" },
+          { t: "admin / controller / scheduler.conf", th: "slate" },
+        ]
+      },
+      {
+        x: 3.85, w: 2.8, fill: "FFFBEB", line: C.accentWarm, tc: "92400E",
+        title: "② etcd 专属 CA（10 年）", sub: "etcd/ca.crt / ca.key",
+        items: [
+          { t: "etcd/server.crt（2379 mTLS）", th: "amber" },
+          { t: "etcd/peer.crt（2380 Raft）", th: "amber" },
+          { t: "apiserver-etcd-client.crt", th: "slate" },
+        ]
+      },
+      {
+        x: 6.85, w: 2.6, fill: "F8FAFC", line: C.secondary, tc: C.textDark,
+        title: "③ 聚合代理 CA + SA 密钥", sub: "front-proxy-ca & sa.key",
+        items: [
+          { t: "front-proxy-client.crt（10年根）", th: "cyan" },
+          { t: "Metrics / 扩展聚合 API 代理", th: "slate" },
+          { t: "sa.pub / sa.key（签发 SA JWT）", th: "green" },
+        ]
+      }
     ];
-    s.addTable(rows, {
-      fontFace: FONT.SANS,
-      x: 0.6, y: 1.62, w: 8.8, colW: [1.6, 5.2, 2.0],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.54,
+
+    cas.forEach((c) => {
+      s.addShape(SHAPE.ROUND_RECT, {
+        x: c.x, y: 1.08, w: c.w, h: 2.7,
+        rectRadius: 0.06, fill: { color: c.fill }, line: { color: c.line, width: 1.25 }
+      });
+      s.addText(c.title, {
+        x: c.x + 0.1, y: 1.15, w: c.w - 0.2, h: 0.26,
+        fontSize: 10.2, fontFace: FONT.SANS, bold: true, color: c.tc, align: "center", margin: 0
+      });
+      s.addText(c.sub, {
+        x: c.x + 0.1, y: 1.4, w: c.w - 0.2, h: 0.22,
+        fontSize: 8.8, fontFace: FONT.MONO, color: C.textMid, align: "center", margin: 0
+      });
+      arrowDown(s, c.x + c.w / 2 - 0.11, 1.63, 0.2, "", c.line);
+      c.items.forEach((it, idx) => {
+        archBox(s, c.x + 0.14, 1.88 + idx * 0.58, c.w - 0.28, 0.48, it.t, "", it.th);
+      });
     });
-    calloutBar(s, "运维铁律：先备份再动集群（升级 / 维护 / 恢复前），先演练再上生产——流程的价值在于“出事时有预案”。", 4.65);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+
+    // 底部：两条续期策略框
+    arrowDown(s, 1.98, 3.82, 0.2, "", C.primary);
+    arrowDown(s, 5.14, 3.82, 0.2, "", C.accentWarm);
+    archBox(s, 0.55, 4.06, 5.4, 0.62, "控制面续期：kubeadm certs renew all", "重启控制面静态 Pod，并手动更新 admin.conf / kubeconfig", "blue");
+    archBox(s, 6.15, 4.06, 3.3, 0.62, "Worker 节点 kubelet 自动轮换", "rotateCertificates: true（默认开启）", "green");
+
+    warnBar(s, "核心红线：ca.key / etcd/ca.key / sa.key 是集群最高“印章”——权限必须 600，加密异地备份，严禁上 Git。", 4.82);
   }
 };

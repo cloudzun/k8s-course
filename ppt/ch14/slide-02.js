@@ -1,28 +1,27 @@
-// slide-02.js — 学习目标（v3.0）
-const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
+// slide-02.js — 学习目标
+const { C, sectionTitle, numBadge } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "学习目标", C.bgLight, "K8s v1.38");
+    s.background = { color: C.bgLight };
+    sectionTitle(s, "学习目标", C.bgLight);
     const goals = [
-      "说出运维的四大对象（节点 / 控制面 / 数据 / 版本）与受控流程思维",
-      "执行节点维护窗口四步曲（cordon → drain → 维护 → uncordon），理解 PDB 保护",
-      "掌握 kubeadm v1.37 → v1.38 升级路径、版本偏斜策略与 Addons 核对要点",
-      "执行 etcd 快照备份、校验（etcdctl / etcdutl）与五步离线恢复演练",
-      "对比堆叠 etcd 与外部 etcd 控制面 HA 拓扑，理解 Raft 奇数节点多数派",
-      "区分 etcd 快照与 Velero 应用级灾备，掌握 Cluster Autoscaler vs Karpenter 选型",
-      "落地 SRE 运维日历、命名空间配额巡检与僵尸对象清理治理",
+      "画出集群信任链：CA → 各组件证书 → 双向 TLS，说清“证书过期 = 集群瘫痪”",
+      "执行证书检查与续期（kubeadm certs check-expiration / renew）并知道续期后注意事项",
+      "解释 etcd 静态加密机制（EncryptionConfiguration、aescbc、identity 兜底）与验证方法",
+      "解释 kubelet 的认证授权模式：anonymous 禁用 + Webhook 委托 apiserver",
+      "汇总 Secret 的安全边界：RBAC + 加密存储 + 最小权限（纵深防御）",
+      "说出“数据安全”的两道防线（静态加密 + 网络隔离）及各防什么",
     ];
     goals.forEach((g, i) => {
-      const y = 1.2 + i * 0.56;
-      numBadge(s, 0.7, y + 0.04, i + 1);
+      const y = 1.3 + i * 0.55;
+      numBadge(s, 0.7, y + 0.03, i + 1);
       s.addText(g, {
-        x: 1.32, y, w: 8.05, h: 0.48,
-        fontSize: 13, fontFace: FONT.SANS,
+        x: 1.35, y, w: 8.0, h: 0.5,
+        fontSize: 13, fontFace: "Microsoft YaHei",
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

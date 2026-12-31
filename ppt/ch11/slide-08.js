@@ -1,31 +1,45 @@
-// slide-08.js — 11.2.3 X.509 证书认证机制 与 11.2.5 kubeconfig 多身份
-const { C, sectionTitle, numBadge, codeBlock, calloutBar } = require("./common");
+// slide-08.js — 10.3.1/10.3.2 解耦设计 + PV 货架
+const { C, sectionTitle, card, codeBlock } = require("./common");
 module.exports = {
-  slideConfig: { type: "steps", index: 8, title: "X.509 证书认证机制" },
+  slideConfig: { type: "content", index: 8, title: "为什么两层 + PV" },
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgWhite };
-    sectionTitle(s, "X.509 证书认证的机制（实验 09 Lab 1）");
-    const steps = [
-      "管理员用 CA 签发用户证书：openssl 生成密钥 → 用 ca.key 签发；证书 CN = 用户名（CN=train → 用户 train），O = 用户组",
-      "kubeconfig 里配置三段：cluster（apiserver 地址 + CA）+ user（客户端证书）+ context",
-      "请求时：kubectl 出示客户端证书 → apiserver 用 CA 校验签名 → 通过",
-      "认证结果：用户名 = 证书 CN（如 train），进入授权环节",
-    ];
-    steps.forEach((t, i) => {
-      const y = 1.25 + i * 0.62;
-      numBadge(s, 0.7, y + 0.03, i + 1, C.primary);
-      s.addText(t, {
-        x: 1.35, y, w: 8.1, h: 0.55,
-        fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-      });
+    sectionTitle(s, "为什么需要两层 · PV：存储的“货架”");
+    card(s, 0.6, 1.12, 8.8, 0.62, C.primary);
+    s.addText("直接让应用指定宿主机目录（hostPath）的问题：① yaml 里写死了存储细节（路径/机器）——换存储就要改应用　② 管理员想统一管理存储资源（哪些盘可用/多大/怎么回收）没有抓手", {
+      x: 0.9, y: 1.18, w: 8.2, h: 0.5,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark,
+      lineSpacingMultiple: 1.15, margin: 0
     });
-    s.addText("kubeconfig 多身份：一个 kubeconfig 可装多个 cluster/user/context，用 context 切换身份——“同一台机器上管理员与普通用户身份并存”（实验 09 Lab 1/2 亲手建了多个 context）", {
-      x: 0.6, y: 3.85, w: 8.8, h: 0.35, fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    card(s, 0.6, 1.88, 8.8, 0.55, C.accent);
+    s.addText("解耦设计（与 RBAC 的 Subject/Binding 思想同源）：PV——管理员“提供什么”；PVC——应用“需要什么”，应用不知道也不关心底层是 NFS 还是云盘", {
+      x: 0.9, y: 1.93, w: 8.2, h: 0.45,
+      fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
     });
-    codeBlock(s, 0.6, 4.25, 8.8, 0.75,
-`kubectl config get-contexts                       # 列出（* 当前）
-kubectl config use-context train@kubernetes       # 切到 train 身份`, 11);
-    calloutBar(s, "核心认知：“签发证书”就是“创建用户”——集群没有用户注册表，信任链就是 CA 签名；证书泄露 = 身份泄露（私钥要保管好）。", 5.1);
+    // 左：PV 概念
+    card(s, 0.6, 2.6, 3.9, 2.35, C.primary);
+    s.addText("PV —— 集群级资源", {
+      x: 0.8, y: 2.72, w: 3.5, h: 0.4,
+      fontSize: 14, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    });
+    s.addText("一块“已就绪的存储”\n由管理员创建（或 StorageClass 自动创建）\n描述：容量 · 访问模式 · 回收策略 · 底层实现\n底层实现：hostPath / NFS / 云盘（CSI）", {
+      x: 0.8, y: 3.15, w: 3.5, h: 1.7,
+      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
+      lineSpacingMultiple: 1.3, margin: 0
+    });
+    // 右：PV YAML
+    codeBlock(s, 4.7, 2.6, 4.7, 2.5, `apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mysqldata-pv
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /data/mysql`, 11);
   }
 };

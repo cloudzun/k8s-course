@@ -2,10 +2,11 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（GA）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（含 30min 沙盒）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch01-containers-and-cloud-native/">第 1 章 容器与云原生</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/01-cluster-installation/">实验 01</a> · Killercoda 沙盒</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1 架构（25%）· 排障底座</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value">章内 Killercoda 沙盒（衔接 <a href="../../manual/03-cluster-installation/">实验 03</a>）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 1 架构（25%）· 全证排障底座</span></div>
 </div>
 
 > 本章把 Kubernetes 的核心概念、声明式控制循环与组件通信机制一次讲透——这是整门课的知识起点；动手实验安排在第 3 章起的各章及实验手册中，本章 §2.9 提供 Killercoda 在线沙盒演练，让概念在搭建集群前先落地为直观体验。课程统一基于 **Kubernetes v1.38**（CKA 当前考核 v1.37→v1.38 过渡），涉及版本演进处均显式标注版本号。
@@ -47,10 +48,10 @@
 | 容器崩溃、节点宕机无人接管 | **自愈（Self-healing）**：控制器自动重建、节点故障驱逐 | §2.3 控制循环、第 5 章 |
 | 流量波动需要快速扩缩容 | **弹性伸缩**：手动 `scale` + 自动 HPA / 原地垂直扩缩 | §2.9 演练、第 7 章 |
 | 容器 IP 每次重启都会变化 | **Service**：稳定虚拟 IP（ClusterIP）+ 集群 DNS 名称 | §2.2.4、第 9 章 |
-| 多副本流量如何均衡分发 | **四层/七层流量治理**：Service + Gateway API / Ingress | §2.5.2、第 9 章 |
+| 多副本流量如何均衡分发 | **四层/七层流量治理**：Service + Gateway API / Ingress | §2.5.2、第 9–10 章 |
 | “进程活着”不等于“服务可用” | **健康探针**：`startup` / `readiness` / `liveness` 探针 | 第 4 章 |
-| 容器删除即丢失本地数据 | **持久化存储抽象**：Volume / PV / PVC / StorageClass / CSI | 第 10 章 |
-| 配置与密钥散落、难以热更新 | **外部化配置**：ConfigMap / Secret + 静态加密 | 第 8 章、第 13 章 |
+| 容器删除即丢失本地数据 | **持久化存储抽象**：Volume / PV / PVC / StorageClass / CSI | 第 11 章 |
+| 配置与密钥散落、难以热更新 | **外部化配置**：ConfigMap / Secret + 静态加密 | 第 8 章、第 14 章 |
 | 多团队、多环境混用互相干扰 | **多租户隔离**：Namespace + RBAC + ResourceQuota + NetworkPolicy | §2.2.5、第 7/9/11 章 |
 
 ### 2.1.3 核心承诺（设计宣言）
@@ -78,7 +79,7 @@
 每个节点上都运行着固定的数据面三件套：**`kubelet`**（节点代理）、**`kube-proxy`**（Service 转发规则同步）、**容器运行时**（如 `containerd`）。节点通过 `kubelet` 定期向控制面上报心跳，控制面据此判定节点是否健康（`Ready` / `NotReady`）。
 
 !!! info "排障关联"
-    排查任何集群级问题，第一步往往是 `kubectl get nodes -o wide`，确认所有节点状态均为 `Ready`（第 16 章展开分层排障）。
+    排查任何集群级问题，第一步往往是 `kubectl get nodes -o wide`，确认所有节点状态均为 `Ready`（第 20 章展开分层排障）。
 
 ### 2.2.2 Pod：最小调度单元
 
@@ -127,7 +128,7 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
     - 按标准 Cron 表达式（如 `"0 2 * * *"` 每日凌晨 2 点）定期创建 Job 执行数据备份、报表计算等
 
 !!! tip "选型口诀（第 5 章实操深化）"
-    **无状态用 Deployment、有状态用 StatefulSet、每节点守护用 DaemonSet、一次性批处理用 Job、周期定时用 CronJob**。完整实操见实验手册（实验 03）。
+    **无状态用 Deployment、有状态用 StatefulSet、每节点守护用 DaemonSet、一次性批处理用 Job、周期定时用 CronJob**。完整实操见实验手册（实验 05）。
 
 ### 2.2.4 Service：稳定入口
 
@@ -160,7 +161,7 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 **命名空间（Namespace）** 将一个物理 Kubernetes 集群**逻辑切分**为多个相互隔离的虚拟工作空间：
 
 - **命名唯一性隔离**：Pod、Deployment、Service、ConfigMap 等命名空间级资源在同一 Namespace 内重名会冲突，跨 Namespace 可同名共存
-- **权限边界隔离**：RBAC 权限（Role / RoleBinding）可精准限制在单个 Namespace 内（第 11 章）
+- **权限边界隔离**：RBAC 权限（Role / RoleBinding）可精准限制在单个 Namespace 内（第 12 章）
 - **资源配额隔离**：配合 `ResourceQuota` 与 `LimitRange` 控制各团队/环境的 CPU、内存与对象数量上限（第 7 章）
 - **典型划分**：按环境（`dev` / `staging` / `prod`）或按业务域（`order-prod` / `payment-prod`）划分
 
@@ -176,7 +177,7 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 常用命令：`kubectl get ns` 查看所有命名空间；`-n <ns>` 指定命名空间；`-A`（`--all-namespaces`）查看全集群所有命名空间。
 
 !!! warning "生产避坑：命名空间不隔离网络！"
-    Namespace 隔离的是**对象名称、RBAC 权限和资源配额**，**默认并不隔离网络流量**——`dev` 命名空间的 Pod 默认可以直接 `curl` 到 `prod` 命名空间的数据库 Pod！实现网络隔离必须配置 **NetworkPolicy**（第 9 章详解）。
+    Namespace 隔离的是**对象名称、RBAC 权限和资源配额**，**默认并不隔离网络流量**——`dev` 命名空间的 Pod 默认可以直接 `curl` 到 `prod` 命名空间的数据库 Pod！实现网络隔离必须配置 **NetworkPolicy**（第 10 章详解）。
 
 ### 2.2.6 标签与选择器（Label & Selector）
 
@@ -435,9 +436,9 @@ flowchart TD
 **关键技术特性**：
 
 - **Raft 分布式共识**：生产环境通常部署 **3 或 5 个奇数节点**；Raft 要求超过半数节点（Quorum = `⌊N/2⌋ + 1`）存活才能写入（3 节点容忍挂 1 台，5 节点容忍挂 2 台；4 节点与 3 节点容错能力相同反而增加投票开销，因此绝不部署偶数节点）
-- **数据安全**：`Secret` 在 `etcd` 中默认以未加密的明文（protobuf/base64）落盘，生产必须开启静态加密（`EncryptionConfiguration` / KMS v2，第 13 章详解）
+- **数据安全**：`Secret` 在 `etcd` 中默认以未加密的明文（protobuf/base64）落盘，生产必须开启静态加密（`EncryptionConfiguration` / KMS v2，第 14 章详解）
 - **端口**：`2379`（客户端读写端口，仅 `kube-apiserver` 访问）、`2380`（etcd 集群节点间 Raft 同步端口）
-- **职责边界**：`etcd` 只存**集群元数据与期望状态**，绝不存储业务应用数据（业务数据放在 PV 存储卷中，第 10 章）
+- **职责边界**：`etcd` 只存**集群元数据与期望状态**，绝不存储业务应用数据（业务数据放在 PV 存储卷中，第 11 章）
 
 !!! warning "生产避坑（CKA 必考）"
     **丢了 `etcd` 就等于丢了整个集群的记忆！** 控制面其他组件都是无状态的，崩溃重启后可以从 `etcd` 瞬间恢复；但 `etcd` 一旦损坏且无备份，集群无法从节点反推重建。因此定时快照与恢复演练（第 3/14 章）是管理员最高优先级的保底能力。
@@ -464,7 +465,7 @@ flowchart TD
 > 读图要点：调度器只做“决策并写回 `nodeName`”，并不直接联系节点启动容器——真正拉起容器的是目标节点上的 `kubelet`。
 
 !!! info "排障关联"
-    Pod 长期处于 `Pending` 状态，十有八九卡在过滤阶段——立即执行 `kubectl describe pod <pod名>` 查看 `Events` 中的 `FailedScheduling` 原因（常见：CPU/内存不足、污点未容忍、PVC 未绑定，第 16 章详解）。
+    Pod 长期处于 `Pending` 状态，十有八九卡在过滤阶段——立即执行 `kubectl describe pod <pod名>` 查看 `Events` 中的 `FailedScheduling` 原因（常见：CPU/内存不足、污点未容忍、PVC 未绑定，第 20 章详解）。
 
 ### 2.4.4 kube-controller-manager：控制器集合
 
@@ -841,7 +842,7 @@ kubectl delete svc web-svc
 | 删 Pod 观自愈 | 控制循环（Watch + Reconcile） | §2.3 |
 | Service + `scale` | 稳定虚拟 IP 入口、声明式弹性伸缩 | §2.2.4、§2.3.4 |
 
-> **衔接实验手册**：上述基础命令的完整训练见 [实验 01“Kubectl 基础与公共操作”](../manual/01-cluster-installation.md)；第 3 章搭建完自有 3 节点集群后，欢迎重新跑一遍深化手感。
+> **衔接实验手册**：上述基础命令的完整训练见 [实验 03“Kubectl 基础与公共操作”](../manual/03-cluster-installation.md)；第 3 章搭建完自有 3 节点集群后，欢迎重新跑一遍深化手感。
 
 ---
 

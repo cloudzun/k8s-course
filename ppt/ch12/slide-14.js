@@ -1,40 +1,45 @@
-// slide-14.js — 12.3.3/12.3.4 生效范围 · 自觉 vs 强制
-const { C, sectionTitle, card } = require("./common");
+// slide-14.js — 11.3.4 rules 写法（自定义权限）
+const { C, sectionTitle, card, codeBlock, warnBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "table", index: 14, title: "Pod 级 vs 容器级 · 自觉 vs 强制" },
+  slideConfig: { type: "code", index: 14, title: "rules 三要素写法" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "生效范围 · 自觉 vs 强制", C.bgLight);
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primary }, align: "center", valign: "middle", fontFace: "Microsoft YaHei", fontSize: 12 };
-    const celA = { fill: { color: C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: "Microsoft YaHei", fontSize: 11.5, color: C.primary, bold: true, valign: "middle" });
-    const rows = [
-      [{ text: "对比项", options: hdr }, { text: "Pod 级（spec.securityContext）", options: hdr }, { text: "容器级（containers[].securityContext）", options: hdr }],
-      [{ text: "生效范围", options: mkF(0) }, { text: "Pod 内所有容器", options: celA }, { text: "本容器", options: celB }],
-      [{ text: "典型字段", options: mkF(1) }, { text: "runAsUser / runAsNonRoot / fsGroup", options: celB }, { text: "readOnlyRootFilesystem / capabilities", options: celA }],
-      [{ text: "覆盖关系", options: mkF(0) }, { text: "容器级可以覆盖 Pod 级", options: celA }, { text: "—", options: celB }],
+    s.background = { color: C.bgWhite };
+    sectionTitle(s, "rules 写法（自定义权限）");
+    codeBlock(s, 0.6, 1.2, 5.6, 3.4,
+`apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dev-role
+  namespace: default
+rules:
+- apiGroups: [""]                 # 核心组（Pod/Svc/ConfigMap）
+  resources: ["pods", "pods/log"] # pods/log 是子资源
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]             # apps 组（Deployment 等）
+  resources: ["deployments"]
+  verbs: ["get","list","watch","create","update","patch","delete"]
+- apiGroups: ["batch"]
+  resources: ["jobs"]
+  verbs: ["get", "list", "watch", "create"]`, 10);
+    // 右侧三要素卡片
+    const items = [
+      ["apiGroups", "API 组：核心组用 \"\"（空字符串）；查法：kubectl api-resources 看 APIGROUP 列"],
+      ["resources", "资源名（复数）：pods / services / deployments / nodes…；子资源如 pods/log"],
+      ["verbs", "get / list / watch / create / update / patch / delete；* 表示全部"],
     ];
-    s.addTable(rows, {
-      fontFace: "Microsoft YaHei",
-      x: 0.6, y: 1.3, w: 8.8, colW: [1.6, 3.6, 3.6],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.5,
+    items.forEach((it, i) => {
+      const y = 1.2 + i * 1.12;
+      card(s, 6.35, y, 3.05, 1.0, i === 0 ? C.primary : (i === 1 ? C.accent : C.secondary));
+      s.addText(it[0], {
+        x: 6.5, y: y + 0.07, w: 2.75, h: 0.28,
+        fontSize: 12.5, fontFace: "Consolas", bold: true, color: C.primary, margin: 0
+      });
+      s.addText(it[1], {
+        x: 6.5, y: y + 0.37, w: 2.8, h: 0.56,
+        fontSize: 9, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0, lineSpacingMultiple: 1.08
+      });
     });
-    card(s, 0.6, 3.5, 4.3, 1.0, C.primary);
-    s.addText("SecurityContext：Pod 自己声明安全要求（“我自觉”）——不写就没人管。", {
-      x: 0.8, y: 3.55, w: 3.9, h: 0.9,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-    });
-    card(s, 5.1, 3.5, 4.3, 1.0, C.accent);
-    s.addText("PSA：命名空间强制标准（“你必须安全”）——不达标创建即拒。", {
-      x: 5.3, y: 3.55, w: 3.9, h: 0.9,
-      fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
-    });
-    s.addText("生产配合：PSA 定红线（baseline / restricted 标签）+ SecurityContext 落实细节（非 root / 只读 / 丢能力）——restricted 要求的正是 SecurityContext 那套字段（循环关系：先学 SC 才知道 restricted 要求什么）。", {
-      x: 0.6, y: 4.7, w: 8.8, h: 0.7,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.accent, bold: true, valign: "middle", margin: 0
-    });
+    warnBar(s, "常见错误：apiGroups 写错（核心组写成 core/v1）→ 权限不生效（返回 Forbidden）——先 kubectl api-resources 确认 APIGROUP（CKA 高频考点）。", 4.85);
   }
 };

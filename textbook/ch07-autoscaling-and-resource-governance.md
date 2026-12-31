@@ -2,10 +2,11 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（GA）· 原地扩缩 &amp; Pod 级资源</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA · CKAD</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch04-pod-and-containers/">第 4 章</a> · <a href="../ch06-scheduling-and-pod-placement/">第 6 章</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/05-performance-and-monitoring/">实验 05 资源管理和监控</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 2（15%）· 域 5 排障（30%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/07-autoscaling-and-resources/">实验 07 自动扩缩与资源治理</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%）· 域 5（30%） / CKAD 域 4（25%）</span></div>
 </div>
 
 > 本章解决两个直接决定生产稳定与云账单成本的核心命题：**自动扩缩**（负载波动时，副本数、容器规格与节点池如何自动跟随）与**资源治理**（多团队共享集群时，如何防止“吵闹邻居”吃光整座集群）。课程统一基于 **Kubernetes v1.38**，重点新增已正式转正的 **In-Place Pod Vertical Scaling（Pod 资源原地垂直扩缩，v1.35 GA / v1.38 Pod 级原地扩缩 GA）** 与 **Pod-level resources（Pod 级共享资源预算，v1.38 GA）**。
@@ -386,7 +387,7 @@ spec:
 
 ```mermaid
 flowchart TD
-    req[/"用户提交 Pod\nkubectl apply -f pod.yaml"/] --> auth["认证（AuthN）与授权（AuthZ）\n（第 11 章）"]
+    req[/"用户提交 Pod\nkubectl apply -f pod.yaml"/] --> auth["认证（AuthN）与授权（AuthZ）\n（第 12 章）"]
     auth --> mut{"Mutating 准入控制\nLimitRange 自动填充\n（未写 requests/limits？）"}
     mut -- "缺省" --> fill["注入 defaultRequest /\ndefault 默认值"]
     mut -- "已声明" --> val1
@@ -417,11 +418,11 @@ flowchart TB
     subgraph L4["L4 节点物理隔离（最高强度）"]
         N4["Taint/Toleration + 专用节点池（第 6 章）\n合规 / 金融 / GPU 独享负载"]
         subgraph L3["L3 网络边界隔离"]
-            N3["NetworkPolicy 白名单（第 9 章）\n默认拒绝跨命名空间互访"]
+            N3["NetworkPolicy 白名单（第 10 章）\n默认拒绝跨命名空间互访"]
             subgraph L2["L2 资源配额隔离（本章）"]
                 N2["ResourceQuota + LimitRange\n杜绝 Noisy Neighbor 吵闹邻居"]
                 subgraph L1["L1 逻辑与权限隔离"]
-                    N1["Namespace + RBAC（第 11 章）\n按团队 × 环境划分最小权限边界"]
+                    N1["Namespace + RBAC（第 12 章）\n按团队 × 环境划分最小权限边界"]
                 end
             end
         end
@@ -465,7 +466,7 @@ flowchart TB
 
 ## 7.6 实验演练指引
 
-本章机制对应 [实验 05“资源管理和监控”](../manual/05-performance-and-monitoring.md)（4 个 Lab）：
+本章机制对应 [实验 07“自动扩缩与资源治理”](../manual/07-autoscaling-and-resources.md)（4 个 Lab）：
 
 - **Lab 1 安装 `metrics-server`**：打通指标链路数据源，验证 `kubectl top node/pod` 正常返回实时数据
 - **Lab 2 启用 HPA**：使用 `autoscaling/v2` 配置 CPU/内存目标指标，压测观察副本自动扩张与稳定窗口回缩

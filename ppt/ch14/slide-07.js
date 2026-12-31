@@ -1,49 +1,51 @@
-// slide-07.js — Drain 异常处理与业务保护（含单副本 PDB 反例）
-const { C, FONT, sectionTitle, card, warnBar, slideFooter } = require("./common");
+// slide-07.js — 13.2.3 检查与续期
+const { C, sectionTitle, codeBlock } = require("./common");
 module.exports = {
-  slideConfig: { type: "mixed", index: 7, title: "Drain 异常处理与业务保护" },
+  slideConfig: { type: "code", index: 7, title: "检查与续期" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "Drain 异常处理与 PDB 业务保护", C.bgWhite, "排障微案例");
-    const hdr = { bold: true, color: C.textLight, fill: { color: C.primaryDark }, align: "center", valign: "middle", fontFace: FONT.SANS, fontSize: 11 };
-    const celA = { fill: { color: C.bgCard }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
-    const celB = { fill: { color: C.bgWhite }, fontFace: FONT.SANS, fontSize: 10, color: C.textDark, valign: "middle" };
-    const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.MONO, fontSize: 9.3, color: C.primaryDark, bold: true, valign: "middle" });
-    const rows = [
-      [{ text: "卡住现象 / 安全开关", options: hdr }, { text: "根因 / 精确语义", options: hdr }, { text: "安全处置", options: hdr }],
-      [{ text: "cannot delete DaemonSet", options: mkF(0) }, { text: "DaemonSet 每节点必驻留", options: celA }, { text: "加 --ignore-daemonsets（标准动作）", options: celA }],
-      [{ text: "cannot delete local storage", options: mkF(1) }, { text: "Pod 挂载了 emptyDir 本地卷", options: celB }, { text: "确认数据可丢后加 --delete-emptydir-data", options: celB }],
-      [{ text: "drain 一直等待（PDB 拦）", options: mkF(0) }, { text: "ALLOWED DISRUPTIONS = 0", options: celA }, { text: "先查副本与 PDB；慎用 --disable-eviction", options: celA }],
-      [{ text: "--force", options: mkF(1) }, { text: "跳过无控制器裸 Pod 的删除校验", options: celB }, { text: "裸 Pod 删除后不会自动重建，先确认可丢", options: celB }],
+    s.background = { color: C.bgLight };
+    sectionTitle(s, "检查与续期（例行运维）", C.bgLight);
+    codeBlock(s, 0.6, 1.2, 8.8, 0.85, [
+      "kubeadm certs check-expiration    # 检查：每个证书的到期时间与剩余时间",
+      "kubeadm certs renew all           # 续期全部（到期时间顺延 1 年）",
+    ].join("\n"), 11);
+    // 样例输出
+    s.addShape("rect", { x: 0.6, y: 2.2, w: 8.8, h: 1.0, fill: { color: C.bgCard } });
+    s.addText([
+      "CERTIFICATE                EXPIRES                  RESIDUAL TIME",
+      "admin.conf                 Aug 15, 2027 13:52 UTC   364d",
+      "apiserver                  Aug 15, 2027 13:52 UTC   364d",
+      "kubelet.conf               Aug 15, 2027 13:52 UTC   364d",
+    ].join("\n"), {
+      x: 0.8, y: 2.28, w: 8.4, h: 0.85,
+      fontSize: 9.5, fontFace: "Consolas", color: C.textDark, margin: 0, lineSpacingMultiple: 1.2
+    });
+    s.addText("续期后的注意事项", {
+      x: 0.6, y: 3.4, w: 4.0, h: 0.35,
+      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    });
+    const notes = [
+      "控制面静态 Pod 由 kubelet 自动重建（加载新证书）",
+      "kubeconfig（admin.conf 等）不会自动更新 → kubeadm init phase kubeconfig admin 重新生成",
+      "续期后验证：kubectl get nodes 正常；kubelet 节点证书自动轮换（实验 09 Lab 9）",
     ];
-    s.addTable(rows, {
-      fontFace: FONT.SANS,
-      x: 0.55, y: 1.12, w: 8.9, colW: [2.55, 2.9, 3.45],
-      border: { type: "solid", pt: 0.5, color: C.border },
-      rowH: 0.44,
+    notes.forEach((n, i) => {
+      const y = 3.82 + i * 0.42;
+      s.addShape("ellipse", { x: 0.7, y: y + 0.06, w: 0.26, h: 0.26, fill: { color: C.secondary } });
+      s.addText(String(i + 1), {
+        x: 0.7, y: y + 0.06, w: 0.26, h: 0.26,
+        fontSize: 10, fontFace: "Microsoft YaHei", color: C.textLight, bold: true,
+        align: "center", valign: "middle", margin: 0
+      });
+      s.addText(n, {
+        x: 1.1, y, w: 8.2, h: 0.38,
+        fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+      });
     });
-
-    card(s, 0.55, 3.48, 4.35, 1.18, C.danger);
-    s.addText("真实反例：单副本锁死 drain", {
-      x: 0.8, y: 3.58, w: 3.9, h: 0.28,
-      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
+    s.addText("生产实践：证书续期纳入例行维护（配合实验 12 维护窗口）；剩余 <90 天就安排续期。", {
+      x: 0.6, y: 5.15, w: 8.8, h: 0.35,
+      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
-    s.addText("replicas: 1 却误配 minAvailable: 1 → 永远只剩 0 可驱逐；升级节点卡死超时！修复：单副本禁用 PDB 或先扩容再维护。", {
-      x: 0.8, y: 3.88, w: 3.9, h: 0.68,
-      fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
-    });
-
-    card(s, 5.1, 3.48, 4.35, 1.18, C.accent);
-    s.addText("污点隔离（节点级快速止损）", {
-      x: 5.35, y: 3.58, w: 3.9, h: 0.28,
-      fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0
-    });
-    s.addText("• 故障节点：NoExecute 快速驱逐止损后排查\n• 专用节点：GPU / 高内存打污点防混部\n• 维护前必查：kubectl get pdb -A", {
-      x: 5.35, y: 3.88, w: 3.9, h: 0.68,
-      fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.25, margin: 0
-    });
-
-    warnBar(s, "铁律：PDB 卡住时先“查清原因”而不是习惯性加 --disable-eviction 绕开保护。", 4.8);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
   }
 };

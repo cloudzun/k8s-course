@@ -1,48 +1,32 @@
-// slide-11.js — 13.3.2 静态加密：机制与配置
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-11.js — 违规的后果：读懂 Forbidden 报错（baseline:v1.38）
+const { C, FONT, sectionTitle, codeBlock, card, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 11, title: "静态加密机制与配置" },
+  slideConfig: { type: "code", index: 11, title: "违规的后果：Forbidden 报错" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "静态加密：机制与配置（数据线核心）");
-    s.addText("问题：etcd 里存的 Secret 默认是明文——base64 只是格式（第 8 章）！落盘即密文是目标：", {
-      x: 0.6, y: 1.1, w: 8.8, h: 0.3,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
+    sectionTitle(s, "违规的后果：读懂 Forbidden 报错", C.bgWhite, "排障要点");
+    codeBlock(s, 0.55, 1.2, 8.9, 1.38, [
+      "kubectl -n app-prod run bad --image=busybox --privileged",
+      'Error from server (Forbidden): pods "bad" is forbidden: violates PodSecurity "baseline:v1.38":',
+      'privileged (container "bad" must not set securityContext.privileged=true)',
+    ].join("\n"), 10.5);
+    s.addText("报错三要素：", {
+      x: 0.55, y: 2.74, w: 3.0, h: 0.3,
+      fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    codeBlock(s, 0.6, 1.5, 4.5, 3.5, [
-      "apiVersion: apiserver.config.k8s.io/v1",
-      "kind: EncryptionConfiguration",
-      "resources:",
-      "- resources: [\"secrets\"]",
-      "  providers:",
-      "  - aescbc:",
-      "      keys:",
-      "      - name: key1",
-      "        secret: <32字节随机密钥>",
-      "  - identity: {}   # 兜底：解密旧数据",
-    ].join("\n"), 9.5);
-    card(s, 5.3, 1.5, 4.1, 3.5, C.accent);
-    s.addText("机制要点", {
-      x: 5.55, y: 1.62, w: 3.6, h: 0.35,
-      fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
-    });
-    const pts = [
-      "apiserver 写数据前加密、读数据时解密——落盘即密文",
-      "启用：--encryption-provider-config 参数（改 manifest，静态 Pod 自动重启）",
-      "provider 顺序 = 加密优先级：aescbc 加密写入，identity 兜底解密存量明文（必须放最后）",
-      "只对新写入的数据加密；旧数据下次更新时加密（最终一致）",
+    const items = [
+      { c: C.primary, t: "① 违反的级别与版本 → baseline:v1.38（来自命名空间 enforce 与 enforce-version 标签）" },
+      { c: C.accent, t: "② 违反的具体规则 → privileged（禁止设置 securityContext.privileged=true）" },
+      { c: C.accentWarm, t: "③ 直接修复提示 → must not set…：移除违规字段，或切换合规非 root 镜像" },
     ];
-    pts.forEach((p, i) => {
-      s.addText((i + 1) + ". " + p, {
-        x: 5.55, y: 2.05 + i * 0.72, w: 3.6, h: 0.68,
-        fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark,
-        valign: "top", lineSpacingMultiple: 1.2, margin: 0
+    items.forEach((it, i) => {
+      const y = 3.12 + i * 0.54;
+      card(s, 0.55, y, 8.9, 0.45, it.c);
+      s.addText(it.t, {
+        x: 0.82, y, w: 8.4, h: 0.45,
+        fontSize: 11, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("（实验 09 Lab 9）完整实操：enc.yaml → 改 apiserver manifest → 容器内 etcdctl 验证加密前缀。", {
-      x: 0.6, y: 5.15, w: 8.8, h: 0.35,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
-    });
+    calloutBar(s, "CKA 排障：报错 violates PodSecurity = PSA 准入拦截——核对命名空间标签与 Pod SecurityContext 配置。", 4.82);
   }
 };

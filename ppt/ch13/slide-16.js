@@ -1,48 +1,36 @@
-// slide-16.js — API Server 审计日志：四阶段与合规策略
-const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, warnBar } = require("./common");
+// slide-16.js — ValidatingAdmissionPolicy（CEL 原生准入策略，GA）
+const { C, FONT, sectionTitle, archBox, arrowRight, codeBlock, calloutBar } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 16, title: "API Server 审计日志四阶段" },
+  slideConfig: { type: "content", index: 16, title: "ValidatingAdmissionPolicy（CEL GA）" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "API Server 审计日志：四阶段与合规策略", C.bgLight, "安全合规");
+    sectionTitle(s, "ValidatingAdmissionPolicy (CEL)", C.bgWhite, "v1.30+ GA");
 
-    // 审计四阶段矢量流程
-    archBox(s, 0.55, 1.08, 2.02, 0.88, "① RequestReceived", "刚收到请求尚未处理\n常通过 omitStages 跳过", "slate");
-    arrowRight(s, 2.61, 1.41, 0.25, "", C.secondary);
-    archBox(s, 2.9, 1.08, 2.02, 0.88, "② ResponseStarted", "响应头已发出\n仅 Watch/Logs/Exec 流", "amber");
-    arrowRight(s, 4.96, 1.41, 0.25, "", C.accentWarm);
-    archBox(s, 5.25, 1.08, 2.02, 0.88, "③ ResponseComplete", "响应全部发送完毕\n含最终 HTTP 状态码", "green");
-    arrowRight(s, 7.31, 1.41, 0.25, "异常", C.danger);
-    archBox(s, 7.6, 1.08, 1.85, 0.88, "④ Panic", "发生内部崩溃\n记录严重异常现场", "red");
+    // 顶部双对象分离架构（类比 RBAC）
+    archBox(s, 0.55, 1.08, 3.55, 0.96, "ValidatingAdmissionPolicy（规则）", "matchConstraints · variables\nCEL validations 表达式（无副作用）", "blue");
+    arrowRight(s, 4.16, 1.45, 0.44, "绑定", C.primary);
+    archBox(s, 4.66, 1.08, 3.05, 0.96, "ValidatingAdmissionPolicyBinding", "namespaceSelector 范围\nvalidationActions: Deny/Warn/Audit", "green");
+    arrowRight(s, 7.77, 1.45, 0.34, "", C.accent);
+    archBox(s, 8.17, 1.08, 1.28, 0.96, "进程内\n毫秒级", "零外部网络\n零证书运维", "cyan");
 
-    // 四个级别横条
-    const levels = [
-      { x: 0.55, t: "None（不记录）", th: "slate" },
-      { x: 2.82, t: "Metadata（推荐基线）", th: "green" },
-      { x: 5.09, t: "Request（+请求体）", th: "amber" },
-      { x: 7.36, t: "RequestResponse（最贵）", th: "red" },
-    ];
-    levels.forEach((lv) => {
-      archBox(s, lv.x, 2.12, 2.09, 0.44, lv.t, "", lv.th);
-    });
+    // 实战 YAML 示例
+    codeBlock(s, 0.55, 2.2, 8.9, 2.42,
+`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: { name: prod-workload-guardrails }
+spec:
+  matchConstraints:
+    resourceRules: [{ apiGroups: ["apps"], apiVersions: ["v1"], operations: ["CREATE","UPDATE"], resources: ["deployments"] }]
+  variables:
+  - { name: containers, expression: "object.spec.template.spec.containers" }
+  validations:
+  - expression: "variables.containers.all(c, !c.image.endsWith(':latest') && c.image.contains(':'))"
+    message: "禁止使用 :latest 或无标签镜像"
+  - expression: "variables.containers.all(c, c.image.startsWith('registry.company.internal/'))"
+    message: "生产镜像必须来自受信任私有仓库 registry.company.internal/"
+  - expression: "variables.containers.all(c, has(c.resources.limits) && has(c.resources.limits.memory))"
+    message: "所有容器必须显式设置 resources.limits.memory"`, 8.5);
 
-    // 左：audit-policy.yaml；右：启用与降本技巧
-    codeBlock(s, 0.55, 2.72, 5.25, 1.92,
-`apiVersion: audit.k8s.io/v1
-kind: Policy
-omitStages: ["RequestReceived"]  # 砍掉近 50% 冗余日志！
-rules:
-- level: None                    # 丢弃 /healthz /metrics / watch
-  nonResourceURLs: ["/healthz*", "/readyz*", "/metrics"]
-- level: Metadata                # 【关键】Secret 仅记元数据！
-  resources: [{ group: "", resources: ["secrets", "configmaps"] }]
-- level: Request                 # 高危入侵：exec / portforward
-  resources: [{ group: "", resources: ["pods/exec", "pods/portforward"] }]
-- level: RequestResponse         # RBAC/准入策略变更全量取证`, 8.2);
-
-    archBox(s, 6.02, 2.72, 3.43, 0.9, "Audit vs Events 本质区别", "Events：状态变化流水账（1h TTL）\nAudit：全量 API 请求不可篡改留痕", "blue");
-    archBox(s, 6.02, 3.74, 3.43, 0.9, "日志轮转参数（防打爆磁盘）", "--audit-log-maxage=30  --maxbackup=10\n--audit-log-maxsize=100 (MB)", "cyan");
-
-    warnBar(s, "生产红线：严禁对 secrets 配 Request / RequestResponse！否则明文密码直接泄露进审计日志平台。", 4.82);
+    calloutBar(s, "为什么做进内核？告别外部 Webhook Pod 崩溃导致的控制面锁死风险——纯校验策略首选 CEL 原生引擎。", 4.82);
   }
 };

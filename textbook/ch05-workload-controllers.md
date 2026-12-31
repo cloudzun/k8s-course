@@ -2,10 +2,10 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Gateway API v1</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA · CKAD</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKAD</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a> · <a href="../ch04-pod-and-containers/">第 4 章</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/03-workload-scheduling/">实验 03 工作负载（9 个 Lab）</a> · <a href="../../manual/10-troubleshooting/">实验 10 排障</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/05-workload-controllers/">实验 05 工作负载（9 个 Lab）</a> · <a href="../../manual/20-troubleshooting/">实验 20 排障</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%） / CKAD 域 2（20%）</span></div>
 </div>
 
@@ -192,7 +192,7 @@ spec:
 
 ### 5.2.4 设计指南：蓝绿部署、金丝雀发布（纯 K8s 原语与 Gateway API）
 
-内置的 `RollingUpdate` 足以覆盖大多数常规迭代，但在面对**大版本重构、核心支付链路或高风险变更**时，需要更精细的流量切分策略。在工程与 CKAD 认证中，蓝绿与金丝雀发布有两类常见落地路径：**零依赖的纯 Kubernetes 原语（Service `selector` + 副本比例）**，以及面向生产的 **Gateway API（`HTTPRoute`，第 9 章详解）**（注：社区 `ingress-nginx` 已于 **2026 年 3 月正式归档退役（EOL）**，不应再用于新建生产集群）：
+内置的 `RollingUpdate` 足以覆盖大多数常规迭代，但在面对**大版本重构、核心支付链路或高风险变更**时，需要更精细的流量切分策略。在工程与 CKAD 认证中，蓝绿与金丝雀发布有两类常见落地路径：**零依赖的纯 Kubernetes 原语（Service `selector` + 副本比例）**，以及面向生产的 **Gateway API（`HTTPRoute`，第 10 章详解）**（注：社区 `ingress-nginx` 已于 **2026 年 3 月正式归档退役（EOL）**，不应再用于新建生产集群）：
 
 | 发布策略 | 核心机制 | 回滚速度 | 资源成本 | 常见实现方案 |
 | :--- | :--- | :---: | :---: | :--- |
@@ -275,7 +275,7 @@ flowchart LR
     style v2 fill:#FFF3E0,stroke:#E08A3C
 ```
 
-> 读图要点：相比过去依赖各种非标 `nginx.ingress.kubernetes.io/canary-weight` 注解，**Gateway API 的 `HTTPRoute` 将权重分流与 Header 匹配直接写进标准 API 字段**（第 9 章 §9.4.3 给出完整清单），跨 Envoy Gateway / Cilium / NGINX Gateway Fabric 完全可移植。
+> 读图要点：相比过去依赖各种非标 `nginx.ingress.kubernetes.io/canary-weight` 注解，**Gateway API 的 `HTTPRoute` 将权重分流与 Header 匹配直接写进标准 API 字段**（第 10 章给出完整清单），跨 Envoy Gateway / Cilium / NGINX Gateway Fabric 完全可移植。
 
 ```yaml
 # 精简概念示例：HTTPRoute 原生 90% / 10% 金丝雀切流（无需任何厂商注解）
@@ -334,7 +334,7 @@ MySQL 主从、etcd、Kafka、ZooKeeper、Redis 集群这类有状态系统，�
 
 ### 5.3.2 拓扑全景：稳定标识 + Headless DNS + 独立 PVC
 
-StatefulSet 必须搭配两项关键设计：**Headless Service（`clusterIP: None`，第 9 章）** 与 **`volumeClaimTemplates`（卷声明模板，第 10 章）**。
+StatefulSet 必须搭配两项关键设计：**Headless Service（`clusterIP: None`，第 9 章）** 与 **`volumeClaimTemplates`（卷声明模板，第 11 章）**。
 
 ```mermaid
 flowchart TB
@@ -546,7 +546,7 @@ spec:
 
 ## 5.7 实验演练指引
 
-本章配套实验手册 [实验 03“工作负载”](../manual/03-workload-scheduling.md)（共 9 个 Lab：6 必做 / 3 推荐）及故障演练 [实验 10“故障排查”](../manual/10-troubleshooting.md)：
+本章配套实验手册 [实验 05“工作负载控制器与原生发布策略”](../manual/05-workload-controllers.md)（共 9 个 Lab：6 必做 / 3 推荐）及故障演练 [实验 20“故障排查与可靠性演练”](../manual/20-troubleshooting.md)：
 
 - **Lab 1（必做 · Deployment 副本与自愈）**：`kubectl scale` 调整期望副本数，删除 Pod 亲眼见证控制循环秒级补齐。
 - **Lab 2（必做 · 滚动更新与回滚）**：`kubectl set image` 触发更新 → `kubectl rollout status` / `history` → `kubectl rollout undo` 秒级回滚。
@@ -557,7 +557,7 @@ spec:
 - **Lab 7（必做 · DaemonSet）**：`kubectl get pods -o wide` 验证“每个 Worker 节点恰好 1 个”分布特性。
 - **Lab 8（推荐 · rollout 暂停与恢复）**：使用 `pause`/`resume` 将多次修改合并为一次发布。
 - **Lab 9（推荐 · 原生蓝绿部署与金丝雀发布）**：完整演练 `Service` `selector` 原子切换蓝绿部署，以及共享 `app` 标签的 4:1 副本比金丝雀流量分流与平滑晋升。
-- **拓展进阶**：配合 [实验 07“网络、Gateway API 与服务隔离”](../manual/07-network-and-service.md) 实战演练 `HTTPRoute` 原生 90/10 精准权重分流。
+- **拓展进阶**：配合 [实验 10“南北向流量（Gateway API & Ingress TLS）与微隔离”](../manual/10-gateway-ingress-networkpolicy.md) 实战演练 `HTTPRoute` 原生 90/10 精准权重分流。
 
 ---
 

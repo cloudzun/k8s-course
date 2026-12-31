@@ -1,7 +1,7 @@
 # Kubernetes 容器云原生实战课程 - 文档站点配置（v4.0 三证合一现代云原生版式）
 site_name: Kubernetes 容器云原生实战课程
 site_description: v4.0 · 26 章教材 + 23 组实验 + 一源双出课件 · CKA + CKAD + CKS 三证合一 · 适配 Kubernetes v1.38 / Gateway API / Traefik / Helm v4
-site_url: https://www.cloudzun.com/k8s-course/
+site_url: https://k8s.huaqloud.com/
 repo_url: https://github.com/cloudzun/k8s-course
 repo_name: cloudzun/k8s-course
 edit_uri: ""

@@ -1,14 +1,15 @@
 # 第 9 章 服务、负载均衡与网络
 
 <div class="k8s-chapter-meta">
-  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Gateway API v1</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">6 学时（理论 2.5h + 实验 3.5h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Gateway API v1 · Traefik v3.8</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA · CKAD · CKS</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">6.5 学时（理论 2.5h + 实验 4h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a> · <a href="../ch08-configuration-management/">第 8 章</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/07-network-and-service/">实验 07 网络、Gateway API 与隔离</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 3 服务与网络（20% · 第二高权重）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 3（20%）· CKAD 域 5（20%）· CKS Ingress+TLS（15%）</span></div>
 </div>
 
-> 本章是 **CKA 第二高权重核心域（20%）**，系统打通“外部流量如何进入集群、集群内服务如何发现与均衡、Pod 之间如何隔离”的完整网络链路。随着社区 `ingress-nginx` 于 **2026 年 3 月正式归档退役（EOL）**，本章已全面升级为以 **Gateway API（Envoy Gateway v1.10）** 为现代主线，同时完整覆盖存量 **Ingress 原理与平滑迁移方案**，直接对齐新版 CKA 考纲。
+> 本章是 **CKA（20%）与 CKAD（20%）核心网络域**，并直接支撑 **CKS（15%，Ingress + TLS）** 安全加固考点，系统打通“外部流量如何进入集群、集群内服务如何发现与均衡、Pod 之间如何隔离”的完整网络链路。随着社区 `ingress-nginx` 于 **2026 年 3 月正式归档退役（EOL）**，本章生产与 CKA 主线全面升级为 **Gateway API（Envoy Gateway v1.10）**；同时针对 CKAD 与 CKS 仍实考 `networking.k8s.io/v1` `Ingress` 资源的现实，课程实验选用仍在积极维护的轻量 **Traefik** 作为 Ingress Controller 载体完成真机 TLS 终止与多路径路由实操，兼顾安全基线与双证/三证考纲覆盖。
 
 ## 学习目标
 
@@ -18,9 +19,9 @@
 2. 解释 Service 的底层机制：`EndpointSlice` 动态维护后端 + `kube-proxy` 同步内核转发规则（对比 `iptables` / `IPVS` / `nftables`）
 3. 对比 Service 四种类型与 Headless Service，并能根据场景做出合理选型
 4. 掌握 CoreDNS 的集群内/跨命名空间解析规则与排障方法
-5. 掌握 **Gateway API** 三层角色分离模型（`GatewayClass` / `Gateway` / `HTTPRoute`），完成域名路径路由、TLS 终止与金丝雀权重分流配置，并说清它与传统 Ingress 的关系及从 `ingress-nginx` 迁移的路径
+5. 掌握 **Gateway API** 三层角色分离模型（`GatewayClass` / `Gateway` / `HTTPRoute`）完成域名路径路由、TLS 终止与金丝雀权重分流；同时掌握标准 **`networking.k8s.io/v1` Ingress** 的 `ingressClassName`、`pathType` 与 TLS 终止机制，以及从已退役 `ingress-nginx` 平滑迁移的路径
 6. 设计基于 **NetworkPolicy** 的生产白名单隔离策略，避开 `podSelector`/`namespaceSelector` 逻辑组合与 Egress DNS 放行陷阱
-7. 端到端走查“外部用户 → Gateway → Service → Pod → 数据库”全链路，并能逐层定位网络故障
+7. 端到端走查“外部用户 → Gateway / Ingress → Service → Pod → 数据库”全链路，并能逐层定位网络故障
 
 ---
 
@@ -312,50 +313,126 @@ spec:
 !!! tip "CKA 考点：Gateway API 排障看什么？"
     创建完 `Gateway` 与 `HTTPRoute` 后，务必执行 `kubectl describe gateway <名>` 和 `kubectl describe httproute <名>` 检查 `Status.Conditions`：**`Accepted: True`**（语法与策略通过）与 **`Programmed: True` / `ResolvedRefs: True`**（数据面已下发、后端 Service 引用有效）。若 `ResolvedRefs` 为 `False`，常见原因是后端 Service 名字拼错或跨命名空间缺少 `ReferenceGrant`。
 
-### 9.4.4 Gateway API 控制器选型指南
+### 9.4.4 Gateway API 与 Ingress 控制器选型指南
 
-Gateway API 本身只是一组标准 CRD 规范，必须配合具体控制器实现才能转发流量：
+Gateway API 与传统 `Ingress` 本身都只是标准的 Kubernetes API 规范，必须配合具体控制器实现才能真正转发七层流量：
 
 | 控制器实现 | 数据面引擎 | 特点与优势 | 适用场景 |
 | :--- | :--- | :--- | :--- |
-| **Envoy Gateway（本课程 v1.10）** | Envoy Proxy | CNCF 官方子项目，Gateway API 原生一等公民，配置简洁、金丝雀/限流/OIDC 丰富 | **新建集群与替换 `ingress-nginx` 通用首选** |
+| **Envoy Gateway（本课程 v1.10）** | Envoy Proxy | CNCF 官方子项目，Gateway API 原生一等公民，配置简洁、金丝雀/限流/OIDC 丰富 | **新建集群与替换 `ingress-nginx` 的 Gateway API 通用首选** |
 | **NGINX Gateway Fabric** | NGINX（F5 维护） | 沿用 NGINX 运维心智，轻量高效（注意：与已退役社区 `ingress-nginx` 是不同项目） | 强依赖 NGINX 生态的团队平滑迁移 |
 | **Cilium Gateway API** | eBPF + 内置 Envoy | 若已使用 Cilium CNI，无需额外装独立控制器即可一体化启用 | 已采用 Cilium 的云原生平台 |
+| **Traefik（本课程 Ingress 实验 v3.8）** | Traefik Proxy | 积极维护、部署轻量、原生支持 `networking.k8s.io/v1` `Ingress`（`ingressClassName: traefik`）与 Gateway API | **替代已退役 `ingress-nginx` 承载 Ingress + TLS 实操与轻量集群入口** |
 
-**本课程选用 Envoy Gateway v1.10 的理由**：① 依托 CNCF Envoy 社区，完全中立、无商业绑定；② 完整实现 Gateway API v1 一致性测试；③ 在自建裸机 3 节点集群下部署轻量，支持 NodePort 直接暴露验证。
+**本课程采用“双轨分工、各司其职”的选型理由**：
 
-> **决策逻辑**：**新建集群统一直接采用 Gateway API（首选 Envoy Gateway；已用 Cilium 可直接复用其内置实现）；避免在生产新装已退役的社区 `ingress-nginx`**。
+1. **生产与 CKA 主线选用 Envoy Gateway v1.10**：① 依托 CNCF Envoy 社区，完全中立、无商业绑定；② 完整实现 Gateway API v1 一致性测试；③ 在自建裸机 3 节点集群下部署轻量，支持 NodePort 直接暴露验证。
+2. **CKAD / CKS Ingress 实验选用 Traefik（v3.8）**：社区 `kubernetes/ingress-nginx` 已于 **2026 年 3 月 24 日归档退役（EOL）**，不再发布安全补丁，生产与教学均不应继续新装；但现行 **CKAD（域 5，20%）与 CKS（15%，Ingress + TLS 加固）考纲仍直接实考标准 `networking.k8s.io/v1` `Ingress` 资源**。选用仍在积极维护、单二进制轻量的 Traefik 作为 Ingress Controller 载体，既严守安全基线，又保证学员能在真实集群上完整演练 `ingressClassName`、`pathType` 与 TLS 终止。
 
-### 9.4.5 存量 Ingress 原理与平滑迁移指南
+> **决策逻辑**：**新建生产集群与 CKA 主线统一直接采用 Gateway API（首选 Envoy Gateway；已用 Cilium 可直接复用其内置实现）；存量维护与 CKAD/CKS 的 `Ingress` + TLS 实操选用 Traefik 等积极维护的控制器；严禁在生产环境新装已退役的社区 `ingress-nginx`**。
 
-虽然新项目首选 Gateway API，但大量企业存量集群（以及部分 CKA 题目）仍在使用标准 **`networking.k8s.io/v1` Ingress**，必须掌握其核心结构与迁移方法：
+### 9.4.5 标准 Ingress 核心机制、TLS 终止与平滑迁移指南
+
+虽然新项目首选 Gateway API，但大量企业存量集群以及现行 **CKAD（20%）与 CKS（15%，Ingress + TLS）** 考纲仍直接使用标准 **`networking.k8s.io/v1` Ingress** 资源。下面从核心机制、TLS 终止与迁移路径三层彻底拆解。
+
+#### 1. `ingressClassName` 与 `IngressClass` 绑定机制
+
+集群内可能同时运行多个入口控制器（例如实验 07 同时演示 Envoy Gateway 与按需启停的 Traefik）。`Ingress` 通过 **`spec.ingressClassName`** 显式声明“由哪个控制器接管我”：
+
+- **`IngressClass`（集群级资源）**：通过 `spec.controller` 绑定到具体控制器实现（如 `traefik.io/ingress-controller`）。
+- **淘汰旧注解**：早期 v1beta1 时代使用的 `metadata.annotations["kubernetes.io/ingress.class"]` 已弃用；现代清单统一使用 **`spec.ingressClassName`**。
+- **默认类语义**：若管理员为某个 `IngressClass` 添加注解 `ingressclass.kubernetes.io/is-default-class: "true"`，则未填写 `ingressClassName` 的 `Ingress` 会被该默认控制器接管；生产多控制器并存环境建议始终显式指定 `ingressClassName`，避免路由误接管。
+
+#### 2. `pathType` 三种路径匹配语义
+
+`networking.k8s.io/v1` 要求每条 HTTP 路径规则**必填 `pathType`**，三种枚举语义如下：
+
+| `pathType` | 匹配规则 | 典型边界示例（规则 `path: /v1`） | 适用场景 |
+| :--- | :--- | :--- | :--- |
+| **`Exact`** | 大小写敏感、**逐字符完全相等** | 仅匹配 `/v1`；不匹配 `/v1/`、`/v1/orders`、`/v10` | 健康检查端点（`/healthz`）、精确回调接口 |
+| **`Prefix`** | 基于路径分段 `/` 的**前缀匹配** | 匹配 `/v1`、`/v1/`、`/v1/orders`；**不匹配 `/v10`** | API 版本分组、微服务子路径（最常用） |
+| **`ImplementationSpecific`** | 由具体 Ingress Controller 自行定义解释规则 | 行为随控制器而异，跨控制器不可移植 | 仅在依赖特定控制器正则/专有语法时使用 |
+
+> **关键细节**：`Prefix` 不是简单的字符串前缀！规则 `/v1` 命中 `/v1/orders`（以 `/` 分段），但不会误命中 `/v10`；当同一个 `host` 下多条路径同时命中时，控制器按**最长路径匹配优先**，若长度相同则 `Exact` 优先于 `Prefix`。
+
+#### 3. TLS 终止与 `kubernetes.io/tls` Secret
+
+Ingress 通过引用类型为 **`kubernetes.io/tls`** 的 Secret 完成 HTTPS 接入与 **TLS 终止（TLS Termination）**：
+
+1. **Secret 数据结构固定**：必须包含 `tls.crt`（PEM 公钥证书，可含中间证书链）与 `tls.key`（对应私钥），通常由 `kubectl create secret tls <名> --cert=... --key=...` 创建，或生产环境由 `cert-manager` 自动签发续期。
+2. **`spec.tls` 与 SNI 匹配**：`spec.tls[].hosts` 列出要启用 HTTPS 的域名，并与 `rules[].host` 一一对应。TLS 握手阶段，控制器读取客户端 **SNI（Server Name Indication）** 域名选择对应的 Secret 证书返回给客户端；若客户端域名未在 `spec.tls[].hosts` 命中，控制器会退回默认自签证书，触发浏览器或 `curl` 校验失败。
+3. **证书 SAN 扩展要求**：现代 TLS 客户端（如 Ubuntu 24.04 的 OpenSSL 3 / `curl` 8.x 及 Go 运行时）要求证书包含 **`subjectAltName`（SAN）** 扩展（如 `DNS:ingress.example.com`），仅填写旧式 `CN` 会被拒绝校验证书。
+4. **三种 TLS 模式区分**：标准 `Ingress` 原生面向 **TLS 终止**（外部到控制器为 HTTPS，控制器解密后以 HTTP 转发给后端 Service，降低后端 Pod 证书管理开销）；若需端到端加密（TLS Re-encryption）或 L4 透传（TLS Passthrough），往往需要厂商专有注解，或直接升级到原生支持 `tls.mode` 的 **Gateway API**（§9.4.3）。
+
+#### 4. HTTPS 路由与 TLS 终止工作流
+
+```mermaid
+flowchart LR
+    client["外部客户端\nHTTPS 请求 + SNI 域名"] -->|"① TLS 握手\n校验 SAN 与 CA 信任链"| ic["Ingress Controller\n（Traefik · 443）"]
+    secret["Secret\n（kubernetes.io/tls）\ntls.crt / tls.key"] -. "挂载/热加载证书" .-> ic
+    ic -->|"② TLS 终止（解密 HTTP）\n按 Host + pathType 匹配"| match["路由决策\n/v1 Prefix → api-v1\n/healthz Exact → api-v1\n/ Prefix → web-default"]
+    match -->|"③ 转发内部 HTTP"| svc["Service（ClusterIP）\n四层稳定入口"]
+    svc --> pod["业务 Pod 容器\nHTTP :80"]
+
+    style client fill:#FFF3E0,stroke:#E08A3C
+    style ic fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style secret fill:#FDECEA,stroke:#D94F4F
+    style match fill:#F5F5F5,stroke:#666666
+    style svc fill:#E8F4FD,stroke:#4A90D9
+    style pod fill:#E8F8E8,stroke:#5BA85B
+```
+
+> 读图要点：**TLS 终止发生在七层 Ingress Controller 边界**——控制器从同命名空间的 `kubernetes.io/tls` Secret 加载 `tls.crt` 与 `tls.key` 完成 HTTPS 解密，再按 `rules[].host` 与 `pathType` 将明文 HTTP 请求转发给对应四层 `Service`（而非直接连 Pod IP）。
+
+#### 5. 多路径 + TLS 的标准 `Ingress` 示例
 
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: web-ingress
+  name: demo-ingress
 spec:
-  ingressClassName: nginx        # 必填：指定负责解析该规则的 Ingress 控制器
+  ingressClassName: traefik      # 必填：指定由 Traefik 控制器接管（非已退役 nginx）
   tls:
-  - hosts: [shop.example.com]
-    secretName: shop-tls         # kubernetes.io/tls Secret（包含 tls.crt 与 tls.key）
+  - hosts:
+    - ingress.example.com        # 须与 rules[].host 及证书 SAN 一致
+    secretName: ingress-tls      # 同命名空间 kubernetes.io/tls Secret（tls.crt + tls.key）
   rules:
-  - host: shop.example.com
+  - host: ingress.example.com
     http:
       paths:
-      - path: /
-        pathType: Prefix         # Prefix 前缀匹配 / Exact 精确匹配
+      - path: /healthz
+        pathType: Exact          # 精确匹配：仅命中 /healthz，不命中 /healthz/extra
         backend:
           service:
-            name: shop-svc       # 指向 Service（四层），而非直接指向 Pod
+            name: api-v1
+            port:
+              number: 80
+      - path: /v1
+        pathType: Prefix         # 分段前缀匹配：命中 /v1 与 /v1/orders，不命中 /v10
+        backend:
+          service:
+            name: api-v1
+            port:
+              number: 80
+      - path: /
+        pathType: Prefix         # 兜底前缀匹配
+        backend:
+          service:
+            name: web-default
             port:
               number: 80
 ```
 
 **Ingress 与 Service 的分工**：**七层入口（Gateway API / Ingress）负责域名路径路由与 TLS 终止；四层 Service 负责稳定虚拟 IP 与后端 Pod 负载均衡**。
 
-**从已退役 `ingress-nginx` 迁移至 Gateway API 的四步法**：
+!!! tip "CKAD / CKS 考点：Ingress 命令式速写与 TLS 校验"
+
+    - **考场速写**：用 `kubectl create ingress demo --class=traefik --rule="ingress.example.com/v1=api-v1:80,tls=ingress-tls" --dry-run=client -o yaml > ing.yaml` 快速生成骨架，再按题目补充 `pathType: Exact` 或多路径，可大幅节省手写缩进时间。
+    - **TLS 校验三板斧**：`kubectl create secret tls` 建证 → `curl -k` 快速通断验证 → `curl --cacert <cert> --resolve "<host>:443:<ip>"`（无 `-k`）验证严格信任链与 SAN 匹配，辅以 `openssl s_client` 核对证书 `Subject`/`Issuer`。
+    - **CKS 安全视角**：确保私钥 `tls.key` 仅存在于 Secret 且通过 RBAC 限制读取范围（第 11 章），并避免在集群内继续部署已停止安全修复的社区 `ingress-nginx`。
+
+#### 6. 从已退役 `ingress-nginx` 迁移至 Gateway API 的四步法
 
 1. **清点存量规则与注解**：盘点集群中所有 `Ingress` 对象及依赖的 `nginx.ingress.kubernetes.io/*` 注解（重定向、重写、超时、CORS）。
 2. **并行部署新网关**：在集群中安装 Envoy Gateway 并创建 `Gateway` 实例，与旧 `ingress-nginx` 并行运行（零停机前提）。
@@ -463,12 +540,12 @@ flowchart TD
 
 ## 9.7 实验演练指引
 
-本章配套 [实验 07“网络、Gateway API 与服务隔离”](../manual/07-network-and-service.md)（8 个 Lab + 进阶补充）：
+本章配套 [实验 07“网络、Gateway API 与服务隔离”](../manual/07-network-and-service.md)（8 个 Lab：6 必做 / 2 推荐）：
 
 - **Lab 1–4（必做）**：部署多副本应用 → ClusterIP 负载均衡 → NodePort 外部访问 → Headless Service + CoreDNS 轮询解析
 - **Lab 5（必做 · v3.0 升级）**：部署 **Envoy Gateway v1.10**，实践 Gateway API（`GatewayClass` + `Gateway` + `HTTPRoute` 路由、金丝雀权重分流与 TLS 终止）
 - **Lab 6–7（必做/推荐）**：NetworkPolicy Ingress 白名单隔离 + Egress 出站隔离与 DNS 53/UDP 放行踩坑复现
-- **Lab 8（可选·进阶 · 历史兼容）**：存量 Ingress 规则体验与 `ingress-nginx` 退役迁移对照
+- **Lab 8（推荐 · CKAD/CKS 实操）**：用 Helm v4 安装轻量 **Traefik**，真机实操 `networking.k8s.io/v1` Ingress 多路径路由（`Prefix`/`Exact`）、自签 SAN 证书 + `kubernetes.io/tls` Secret 终止 TLS，并对照 Lab 5 Gateway API 完成 `ingress2gateway` 迁移分析
 
 ---
 
@@ -477,7 +554,7 @@ flowchart TD
 - **四层网络与 CNI**：节点/Pod/Service/外部四网段互不重叠；Calico 提供成熟 BGP/VXLAN 与标准 NetworkPolicy，Cilium 以 eBPF 引领超大规模与可观测融合。
 - **Service 底层原理**：`EndpointSlice` 追踪 Ready Pod + `kube-proxy` 把规则同步进 Linux 内核（`iptables` / `IPVS` / `nftables`），流量不经过 `kube-proxy` 进程；Headless Service（`clusterIP: None`）返回全部 Pod IP 列表，是 StatefulSet 稳定 DNS 的基石。
 - **CoreDNS**：同命名空间可简写服务名，跨命名空间须写 `<svc>.<ns>.svc`；留意 `ndots:5` 对外网查询的影响。
-- **Gateway API 成为现代七层主线**：随着社区 `ingress-nginx` 于 2026-03 归档退役，生产与新版 CKA 全面主推 Gateway API 三层角色分离模型（`GatewayClass` / `Gateway` / `HTTPRoute`），原生支持跨命名空间治理、Header 路由与金丝雀权重分流。
+- **Gateway API 为现代主线，Traefik 承载 Ingress 实操**：随着社区 `ingress-nginx` 于 2026-03 归档退役，生产与新版 CKA 全面主推 Gateway API 三层角色分离模型（`GatewayClass` / `Gateway` / `HTTPRoute`，Envoy Gateway v1.10）；针对仍实考 `Ingress` 的 CKAD（20%）与 CKS（15%），本章以积极维护的轻量 **Traefik** 完成 `ingressClassName`、`pathType`（`Exact`/`Prefix`/`ImplementationSpecific`）与 `kubernetes.io/tls` TLS 终止全链路实操。
 - **NetworkPolicy 微隔离**：默认全通，一旦选中即白名单制；紧盯 `from`/`to` 中 `-` 引发的 AND vs OR 语义，配置 Egress 时绝不可漏放行 DNS（53/UDP+TCP）。
 
 **衔接下一章**：第 10 章深入 Kubernetes 存储体系（Volume / PV / PVC / StorageClass / CSI），解决“网络通了之后，有状态应用的数据怎么安全落盘与动态供应”。
@@ -519,8 +596,14 @@ flowchart TD
     ??? success "查看参考答案"
         按“由内向外”或“由外向内”逐层二分定位（§9.6）：① 在集群内直接 `curl <Pod IP>` 确认业务进程本身正常；② `curl <Service ClusterIP>` 并查 `kubectl get endpointslice` 确认 `selector` 与 `readinessProbe` 正常；③ 用测试 Pod `nslookup` 确认 CoreDNS 正常；④ 查 `kubectl describe gateway/httproute` 确认 `Accepted=True`、`ResolvedRefs=True` 且 TLS Secret 有效；⑤ 确认未被 NetworkPolicy 误拦。
 
-!!! tip "CKA 考点标注（域 3：服务与网络 · 权重 20%，CKA 第二重）"
+8. 为什么本课程实验选用 Traefik 而不是社区 `ingress-nginx` 来实操 `networking.k8s.io/v1` `Ingress`？当一条规则配置 `path: /v1` 时，`pathType: Prefix` 与 `pathType: Exact` 对 `/v1/orders` 和 `/v10` 的匹配结果分别是什么？
 
-    - **必考操作**：`kubectl expose` 创建 ClusterIP/NodePort、编写 **`GatewayClass` / `Gateway` / `HTTPRoute`**（新版 CKA 高频 3–5 题：路径/域名路由、TLS、流量迁移）、编写标准 `Ingress`（`ingressClassName` + `tls`）、编写 `NetworkPolicy`（精准区分 AND vs OR、放行 DNS）
-    - **必考机制**：Service 四类型与 `EndpointSlice`、`kube-proxy` 内核转发、Headless + StatefulSet、CoreDNS 跨命名空间解析、Gateway API 角色分离与状态排查（`Accepted` / `ResolvedRefs`）
-    - **排障联动（域 5，30%）**：EndpointSlice 为空（selector 错/探针失败）、DNS 解析失败、Gateway/HTTPRoute 404/502、NetworkPolicy 误拦超时
+    ??? success "查看参考答案"
+        社区 `kubernetes/ingress-nginx` 已于 2026-03-24 归档退役（EOL），不再提供安全补丁，生产与教学均不应继续新装；但 CKAD（20%）与 CKS（15%）现行考纲仍直接考查 `Ingress` 资源与 TLS 终止，因此实验改用积极维护的轻量 **Traefik** 兼顾安全与考纲覆盖（§9.4.4、§9.4.5）。路径匹配结果：`pathType: Prefix` 按 `/` 分段匹配，**命中 `/v1` 与 `/v1/orders`，但不命中 `/v10`**；`pathType: Exact` 要求逐字符完全相等，**仅命中 `/v1`，既不命中 `/v1/orders` 也不命中 `/v10`**（§9.4.5）。
+
+!!! tip "CKA / CKAD / CKS 考点标注"
+
+    - **CKA 域 3（服务与网络 · 20%）**：`kubectl expose` 创建 ClusterIP/NodePort、编写 **`GatewayClass` / `Gateway` / `HTTPRoute`**（新版 CKA 高频 3–5 题：路径/域名路由、TLS、流量迁移）、`EndpointSlice` 与 CoreDNS 跨命名空间解析、编写 `NetworkPolicy`（区分 AND vs OR、放行 DNS）
+    - **CKAD 域 5（服务与网络 · 20%）**：快速编写 `networking.k8s.io/v1` `Ingress`（`kubectl create ingress` 速写、`ingressClassName`、`pathType: Exact/Prefix` 多路径路由）、Service 四类型选型与 `NetworkPolicy` 隔离
+    - **CKS 考点联动（15%，Ingress + TLS 加固）**：用 `openssl` / `kubectl create secret tls` 创建 `kubernetes.io/tls` Secret（注意 SAN 扩展），配置 `Ingress` `spec.tls` 实现 HTTPS TLS 终止并用 `curl --cacert` / `openssl s_client` 核对证书；生产避用已 EOL 的 `ingress-nginx`
+    - **排障联动（CKA 域 5，30%）**：EndpointSlice 为空（selector 错/探针失败）、DNS 解析失败、Gateway/HTTPRoute 404/502、Ingress `ingressClassName` 不匹配或 TLS 证书 SAN/域名不匹配、NetworkPolicy 误拦超时

@@ -3,18 +3,19 @@
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch14-cluster-maintenance-and-operations/">第 14 章 集群维护与运维</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（升级路径 v1.37 → v1.38）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">4 个 Lab（3 必做 / 1 可选）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1 集群架构、安装与配置（25%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">5 个 Lab（3 必做 / 1 推荐 / 1 可选）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 1（25%）· CKAD 域 3（15%）</span></div>
 </div>
 
 ## 实验准备
 
 - **前置条件**：已完成 [实验 01](01-cluster-installation.md) 部署的 3 节点集群（`node1=master`，`node2/node3=worker`，均 `Ready`），当前 `kubectl` 上下文为 `kubernetes-admin@kubernetes`（在 `node1` 控制面上操作）
-- **自包含说明**：本实验全部命令已内嵌，无需克隆外部仓库
-- **本章定位**：掌握“集群装好之后怎么管”的核心运维技能——**etcd 备份与恢复**（保命技能）、**kubeadm 升级**（`v1.37 → v1.38`）、**节点维护综合演练**（维护窗口全流程）
+- **自包含说明**：本实验全部命令与演示 YAML 已内嵌，无需克隆外部仓库
+- **工作目录**：`~/k8slab/api-deprecation`（仅 Lab 5 使用）
+- **本章定位**：掌握“集群装好之后怎么管”的核心运维技能——**etcd 备份与恢复**（保命技能）、**kubeadm 升级**（`v1.37 → v1.38`）、**节点维护综合演练**（维护窗口全流程）以及 **Kubernetes API 弃用检测与旧清单迁移**（CKAD 域 3 必考）
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际哈希、`REVISION`、`AGE` 与节点日期会因环境不同而异，请重点关注输出**结构与关键字段**。Lab 2 的 `kubeadm` 滚动升级（`v1.37.4 → v1.38.0`）已于 2026-12 在 3 节点集群端到端实测通过并回填真实回显。
+    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际哈希、`REVISION`、`AGE` 与节点日期会因环境不同而异，请重点关注输出**结构与关键字段**。Lab 2 的 `kubeadm` 滚动升级（`v1.37.4 → v1.38.0`）已于 2026-12 在 3 节点集群端到端实测通过并回填真实回显；**新增 Lab 5 参考输出标注为 `⏳ 待 GCP v1.38 集群实测回填`**，仅示意关键报错与字段结构。
 
 **实验分级**：
 
@@ -24,6 +25,7 @@
 | Lab 2 kubeadm 集群升级 | 先控制面后 worker，不能跳版本（v1.37 → v1.38） | 必做 |
 | Lab 3 节点维护综合演练 | cordon/drain/uncordon + PDB | 必做 |
 | Lab 4 证书续期演练（可选·进阶） | `kubeadm certs renew` + 证书检查 | 可选·进阶 |
+| Lab 5 Kubernetes API 弃用检测与旧清单迁移（推荐） | 废弃 API 报错复现、`pluto`/`kubectl-convert` 与 `v1` 迁移 | 推荐 |
 
 ---
 
@@ -390,6 +392,239 @@ kubectl get nodes && kubectl get pods -A | grep -v Running | head
 
 ---
 
+## Lab 5 Kubernetes API 弃用检测与旧清单迁移（推荐）
+
+> **目标**：复现旧版 API 清单在 Kubernetes v1.38 上的报错拦截，并使用 `kubectl api-resources`、`kubectl explain`、`pluto` 与 `kubectl-convert` 完成检测定位、清单迁移与成功应用（CKAD 域 3 必考）。
+> **验证概念**：Beta API 在弃用宽限期（至少 9 个月或 3 个次要版本）结束后会被 API Server 移除，写入旧 `apiVersion` 会直接触发 `no matches for kind ... in version ...` 拒绝；部分资源（如 `Ingress`）在升级至 `v1` 时不仅修改 `apiVersion`，还伴随必填字段与嵌套结构变化（对应教材 §14.3.7）。
+
+**① 准备工作目录与两份含已移除 `apiVersion` 的旧版 YAML**：
+
+```bash
+mkdir -p ~/k8slab/api-deprecation
+kubectl create namespace api-mig-demo
+
+cat <<'EOF' > ~/k8slab/api-deprecation/cronjob-legacy.yaml
+apiVersion: batch/v1beta1
+kind: CronJob
+metadata:
+  name: legacy-echo
+  namespace: api-mig-demo
+spec:
+  schedule: "*/5 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: echo
+            image: busybox:1.36
+            command: ["sh", "-c", "date; echo api-migration-ok"]
+EOF
+
+cat <<'EOF' > ~/k8slab/api-deprecation/ingress-legacy.yaml
+apiVersion: networking.k8s.io/v1beta1
+kind: Ingress
+metadata:
+  name: legacy-web
+  namespace: api-mig-demo
+  annotations:
+    kubernetes.io/ingress.class: "traefik"
+spec:
+  rules:
+  - host: legacy.example.com
+    http:
+      paths:
+      - path: /
+        backend:
+          serviceName: web-svc
+          servicePort: 80
+EOF
+```
+
+!!! note "配置要点"
+    两份清单刻意保留历史常见废弃写法，用于对照检测与迁移：
+
+    - `cronjob-legacy.yaml` 使用 `batch/v1beta1`（已在 Kubernetes `v1.25` 移除），应迁移至 `batch/v1`。
+    - `ingress-legacy.yaml` 使用 `networking.k8s.io/v1beta1`（已在 Kubernetes `v1.22` 移除），除了更新 `apiVersion`，还必须将旧注解改为 `spec.ingressClassName`、补齐必填字段 `pathType`，并把 `serviceName`/`servicePort` 改为 `service.name`/`service.port.number`。
+    - 注意：新项目生产入口仍推荐使用 Gateway API（见 [实验 07](07-network-and-service.md) Lab 5），本 Lab 中 Ingress 仅用于演练 API 版本迁移技能与 CKAD 考纲覆盖。
+
+**② 直接应用旧 YAML，观察 v1.38 API Server 拒绝报错**：
+
+```bash
+kubectl apply -f ~/k8slab/api-deprecation/cronjob-legacy.yaml
+kubectl apply -f ~/k8slab/api-deprecation/ingress-legacy.yaml
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+error: resource mapping not found for name: "legacy-echo" namespace: "api-mig-demo" from ".../cronjob-legacy.yaml": no matches for kind "CronJob" in version "batch/v1beta1"
+ensure CRDs are installed first
+error: resource mapping not found for name: "legacy-web" namespace: "api-mig-demo" from ".../ingress-legacy.yaml": no matches for kind "Ingress" in version "networking.k8s.io/v1beta1"
+ensure CRDs are installed first
+```
+
+!!! info "观察点"
+    `no matches for kind "..." in version "..."` 是 Kubernetes v1.38 拒绝已移除 API 版本的典型报错——**API Server 已经不再提供对应 REST 路由**，绝不是“CRD 没装”。
+
+**③ 使用 `kubectl` 内置命令查明现代 API 版本与字段结构**：
+
+```bash
+# 1. 查询当前集群支持的 CronJob / Ingress 的正确 APIVERSION
+kubectl api-resources | grep -E "NAME|cronjobs|ingresses"
+
+# 2. 查看 batch 与 networking.k8s.io 当前对外提供的全部版本
+kubectl api-versions | grep -E "^(batch|networking\.k8s\.io)/"
+
+# 3. 查询新版 Ingress 的 paths 字段结构（核对必填项与嵌套变更）
+kubectl explain ingress.spec.rules.http.paths --api-version=networking.k8s.io/v1
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+NAME        SHORTNAMES   APIVERSION          NAMESPACED   KIND
+cronjobs    cj           batch/v1            true         CronJob
+ingresses   ing          networking.k8s.io/v1   true      Ingress
+
+batch/v1
+networking.k8s.io/v1
+
+KIND:       Ingress
+VERSION:    networking.k8s.io/v1
+FIELDS:
+  backend <IngressBackend>
+    service <IngressServiceBackend>
+      name <string>
+      port <ServiceBackendPort>
+        number <integer>
+  path <string>
+  pathType <string> -required-
+```
+
+!!! info "观察点"
+    重点盯住 `APIVERSION` 列（`batch/v1`、`networking.k8s.io/v1`）以及 `kubectl explain` 输出中带 `-required-` 标记的 `pathType` 和 `backend.service.name/port.number`——在无外网或考场环境下，这三条命令足以独立完成任意旧清单迁移。
+
+**④ 使用 `pluto` 扫描与 `kubectl-convert` 辅助转换**：
+
+```bash
+# 1. 安装 pluto（Fairwinds Pluto，按需选择对应 CPU 架构，示例为 linux_amd64）
+ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+PLUTO_VER=5.21.1
+curl -sSL "https://github.com/FairwindsOps/pluto/releases/download/v${PLUTO_VER}/pluto_${PLUTO_VER}_linux_${ARCH}.tar.gz" -o /tmp/pluto.tar.gz
+tar -xzf /tmp/pluto.tar.gz -C /tmp pluto && sudo install -m 0755 /tmp/pluto /usr/local/bin/pluto
+
+# 2. 静态扫描本地旧清单目录（指定目标版本 v1.38.0）
+pluto detect-files -d ~/k8slab/api-deprecation --target-versions k8s=v1.38.0
+
+# 3. （可选）在线扫描集群中是否存在带旧注解的存量资源
+pluto detect-api-resources --target-versions k8s=v1.38.0
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+NAME          KIND      VERSION                     REPLACEMENT            REMOVED   DEPRECATED   REPL AVAIL
+legacy-echo   CronJob   batch/v1beta1               batch/v1               true      true         true
+legacy-web    Ingress   networking.k8s.io/v1beta1   networking.k8s.io/v1   true      true         true
+```
+
+> 若环境同时安装了官方 **`kubectl-convert`** 插件（`https://dl.k8s.io/release/v1.38.0/bin/linux/${ARCH}/kubectl-convert` 放入 `/usr/local/bin/`），可直接尝试自动转换并输出到新文件：
+
+```bash
+# （可选）使用 kubectl-convert 自动转换（需先安装该插件）
+kubectl-convert -f ~/k8slab/api-deprecation/cronjob-legacy.yaml --output-version batch/v1 \
+  > ~/k8slab/api-deprecation/cronjob-converted.yaml
+kubectl-convert -f ~/k8slab/api-deprecation/ingress-legacy.yaml --output-version networking.k8s.io/v1 \
+  > ~/k8slab/api-deprecation/ingress-converted.yaml
+```
+
+!!! info "观察点"
+    `pluto` 输出清晰列出 **`REPLACEMENT`**（目标替代版本）、**`REMOVED`**（在目标 `v1.38.0` 是否已移除）和 **`DEPRECATED`**（是否已弃用）。升级生产集群前把 `pluto detect-files` 接进 CI/CD，可以提前把不兼容 YAML 拦在合并前。
+
+**⑤ 编写/应用迁移后的现代 `v1` 清单并验证**：
+
+```bash
+cat <<'EOF' > ~/k8slab/api-deprecation/cronjob-v1.yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: legacy-echo
+  namespace: api-mig-demo
+spec:
+  schedule: "*/5 * * * *"
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: echo
+            image: busybox:1.36
+            command: ["sh", "-c", "date; echo api-migration-ok"]
+EOF
+
+cat <<'EOF' > ~/k8slab/api-deprecation/ingress-v1.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: legacy-web
+  namespace: api-mig-demo
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: legacy.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: web-svc
+            port:
+              number: 80
+EOF
+
+# 先用服务端干跑校验 schema，再正式 apply
+kubectl apply --dry-run=server -f ~/k8slab/api-deprecation/cronjob-v1.yaml -f ~/k8slab/api-deprecation/ingress-v1.yaml
+kubectl apply -f ~/k8slab/api-deprecation/cronjob-v1.yaml -f ~/k8slab/api-deprecation/ingress-v1.yaml
+kubectl get cronjob,ingress -n api-mig-demo
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+cronjob.batch/legacy-echo created (server dry run)
+ingress.networking.k8s.io/legacy-web created (server dry run)
+cronjob.batch/legacy-echo created
+ingress.networking.k8s.io/legacy-web created
+
+NAME                        SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/legacy-echo   */5 * * * *   <none>     False     0        <none>          5s
+
+NAME                                   CLASS     HOSTS                ADDRESS   PORTS   AGE
+ingress.networking.k8s.io/legacy-web   traefik   legacy.example.com             80      5s
+```
+
+!!! info "观察点"
+    1. 迁移后 `--dry-run=server` 不再出现 `Warning: ... is deprecated` 或 `no matches for kind` 报错。
+    2. `kubectl get ingress` 的 `CLASS` 列正确显示 `traefik`（即使集群未安装 Traefik，对象本身仍可通过 Schema 校验并成功创建，仅 `ADDRESS` 为空）。
+    3. 再次运行 `pluto detect-files -d ~/k8slab/api-deprecation` 时，仅会报出保留下来的 `*-legacy.yaml` 旧文件，两份 `*-v1.yaml` 零告警通过。
+
+!!! tip "CKAD 考点"
+    CKAD 考场遇到废弃 API 清单修复题时，直接走“**三板斧**”：① `kubectl api-resources | grep <资源>` → ② `kubectl explain <字段> --api-version=<新版本>` → ③ `kubectl apply --dry-run=server` 校验通过再 `apply`。切忌只改 `apiVersion` 第一行不改内部字段结构（Ingress 与 HPA 最容易踩坑）。
+
+!!! warning "生产避坑"
+    `kubectl-convert` 只负责结构化版本转换，无法自动判断语义变更（例如 `policy/v1` PDB 的空 `selector: {}` 会匹配全部 Pod，而 `policy/v1beta1` 不会）。自动转换结果上线前必须经过 `kubectl diff` 与人工评审。
+
+**清理**
+
+```bash
+kubectl delete namespace api-mig-demo
+rm -rf ~/k8slab/api-deprecation /tmp/pluto.tar.gz /tmp/pluto
+```
+
+---
+
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
@@ -398,16 +633,19 @@ kubectl get nodes && kubectl get pods -A | grep -v Running | head
 | Lab 2 kubeadm 集群升级 | 先控制面后 worker 的固定顺序；`v1.37 → v1.38` | `kubeadm upgrade plan/apply/node`、drain/uncordon | 必做 |
 | Lab 3 节点维护综合演练 | cordon/drain/uncordon 三步曲；PDB 保护 | `kubectl cordon/drain/uncordon`、`ALLOWED DISRUPTIONS` | 必做 |
 | Lab 4 证书续期演练 | 证书体检/续期/重启生效；过期风险防范 | `kubeadm certs check-expiration/renew`、crictl 重启 | 可选·进阶 |
+| Lab 5 Kubernetes API 弃用检测与旧清单迁移 | 废弃 API 报错排查、`pluto`/`kubectl-convert` 扫描与 `v1` 迁移 | `kubectl api-resources/explain`、`pluto`、`--dry-run=server` | 推荐 |
 
 **核心认知**：
 
 1. **etcd 备份是保命技能**：集群全部状态都在 etcd——每日 + 变更前备份、异地存放、定期恢复演练（启用静态加密时别忘单独备份密钥）
 2. **升级铁律**：先备份 → 切源升 `kubeadm` → 控制面 `apply` → worker 逐台 `drain/upgrade node/uncordon`；**严禁跨次要版本跳跃**
-3. **维护三步曲**：`cordon`（隔离）→ `drain`（排空）→ `uncordon`（恢复）——升级/换硬件/重启的标准姿势
-4. **PDB 是业务保险丝**：排空/驱逐时保护最小可用副本数，核心服务必须配置
+3. **升级前清零废弃 API**：用 `pluto` 静态与在线双扫描排查旧 `apiVersion`，迁移时用 `kubectl explain` 逐项核对字段与语义变更
+4. **维护三步曲**：`cordon`（隔离）→ `drain`（排空）→ `uncordon`（恢复）——升级/换硬件/重启的标准姿势
+5. **PDB 是业务保险丝**：排空/驱逐时保护最小可用副本数，核心服务必须配置
 
 **与后续/相关实验的衔接**：
 
 - [实验 04 资源调度](04-resource-scheduling.md)：`drain`/`PDB` 概念来源，本章落地为维护窗口全流程
 - [实验 09 认证与授权](09-authentication-and-authorization.md)：证书体系与 etcd 静态加密密钥管理
 - [实验 10 故障排查](10-troubleshooting.md)：Lab 5 可靠性演练与排空期间业务无损验证
+- [实验 16 CRD 与 Operator 实操](16-crd-operator.md)：扩展 API 资源（`apiextensions.k8s.io/v1`）与自定义控制器调和演练

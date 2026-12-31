@@ -2,13 +2,14 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（GA）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（理论 2h + 实验 2h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">CKA · CKAD · CKS</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4.5 学时（理论 2h + 实验 2.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch06-scheduling-and-pod-placement/">第 6 章</a> · <a href="../ch13-cluster-security-hardening/">第 13 章</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/12-cluster-maintenance/">实验 12 集群维护与运维</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1 架构与配置（25%）· 域 5 排障（30%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 1（25%）/ 域 5（30%）· CKAD 域 3（15%）· CKS 域 6</span></div>
 </div>
 
-> 前 13 章聚焦“集群怎么搭、应用怎么跑、安全怎么守”，本章转向“**集群怎么长期稳健地管**”——从“会敲单条命令”升级为“**掌握工程化运维流程**”。内容覆盖维护窗口、**`kubeadm` v1.37 → v1.38 升级路径与版本偏斜策略**、**etcd 快照备份与灾备恢复五步走查**、**控制面高可用拓扑对比（堆叠 etcd vs 外部 etcd）**、**Velero 应用级灾备**、**Cluster Autoscaler vs Karpenter 节点弹性选型**以及生产运维日历。课程统一基于 **Kubernetes v1.38**（CKA 当前考核 v1.37 → v1.38 过渡），底层证书与静态加密机制见第 13 章。
+> 前 13 章聚焦“集群怎么搭、应用怎么跑、安全怎么守”，本章转向“**集群怎么长期稳健地管**”——从“会敲单条命令”升级为“**掌握工程化运维流程**”。内容覆盖维护窗口、**`kubeadm` v1.37 → v1.38 升级路径与版本偏斜策略**、**Kubernetes API 弃用策略与旧清单迁移**、**etcd 快照备份与灾备恢复五步走查**、**控制面高可用拓扑对比（堆叠 etcd vs 外部 etcd）**、**Velero 应用级灾备**、**Cluster Autoscaler vs Karpenter 节点弹性选型**以及生产运维日历。课程统一基于 **Kubernetes v1.38**（CKA 当前考核 v1.37 → v1.38 过渡），底层证书与静态加密机制见第 13 章。
 
 ## 学习目标
 
@@ -17,10 +18,11 @@
 1. 说出集群运维的四大对象（节点 / 控制面 / 数据 / 版本）与“先备份、先演练”工程铁律
 2. 执行完整的节点维护窗口流程（`cordon` → `drain` → 维护 → `uncordon`），准确处理 `local storage` / PDB 阻塞 / 孤儿 Pod 等异常，并说明 PDB 在其中的保护边界
 3. 完整走查 **`kubeadm` v1.37 → v1.38 升级路径**（控制面 → Worker 逐台 → Addons 核对），解释 Kubernetes **版本偏斜策略**（Version Skew Policy）与不能跳次要版本的底层原因
-4. 设计 etcd 备份策略（频率 / 保留 / 异地 / 加密 / 演练闭环），并独立走查 `etcdctl snapshot save / status / restore` 灾备恢复五步流程，说清“恢复会丢失什么”
-5. 对比**堆叠 etcd**（Stacked etcd）与**外部 etcd**（External etcd）两种控制面高可用拓扑，并解释 Raft 多数派为什么要求奇数节点（3 / 5 / 7）
-6. 区分 etcd 快照与 **Velero** 应用级灾备的职责边界，依据 RTO / RPO 矩阵规划 L1–L4 灾备等级与固定运维日历
-7. 对比 **Cluster Autoscaler vs Karpenter** 的扩缩容机制、适用场景与选型决策逻辑
+4. 说明 Kubernetes **API 弃用生命周期策略**（Alpha / Beta / GA），使用 `kubectl api-resources`、`kubectl explain`、`kubectl-convert` 与 `pluto` 检测并迁移已移除的旧版清单（CKAD 域 3 必考）
+5. 设计 etcd 备份策略（频率 / 保留 / 异地 / 加密 / 演练闭环），并独立走查 `etcdctl snapshot save / status / restore` 灾备恢复五步流程，说清“恢复会丢失什么”
+6. 对比**堆叠 etcd**（Stacked etcd）与**外部 etcd**（External etcd）两种控制面高可用拓扑，并解释 Raft 多数派为什么要求奇数节点（3 / 5 / 7）
+7. 区分 etcd 快照与 **Velero** 应用级灾备的职责边界，依据 RTO / RPO 矩阵规划 L1–L4 灾备等级与固定运维日历
+8. 对比 **Cluster Autoscaler vs Karpenter** 的扩缩容机制、适用场景与选型决策逻辑
 
 ---
 
@@ -148,7 +150,7 @@ Kubernetes 对集群各组件之间的版本差有严格上限，称为**版本�
 在动手升级 `v1.37 → v1.38` 前，必须完成以下检查：
 
 1. **留存 etcd 快照**：刚生成的快照文件已完成 `snapshot status` 校验并拷贝至集群外目录（§14.4）。
-2. **排查已移除 / 弃用 API**：升级前阅读 Kubernetes v1.38 Release Notes 中的 *Urgent Upgrade Notes* 与 *Deprecations and Removals*，可使用 `kubent`（kube-no-trouble）或 `pluto` 扫描集群中是否仍在使用将被移除的 API 版本。
+2. **排查已移除 / 弃用 API**：升级前阅读 Kubernetes v1.38 Release Notes 中的 *Urgent Upgrade Notes* 与 *Deprecations and Removals*，可使用 `pluto`（Fairwinds Pluto）或 `kubent`（kube-no-trouble）扫描集群与 Git 清单中是否仍在使用将被移除的 API 版本（详见 §14.3.7）。
 3. **核对运行时与 Addons 兼容矩阵**：确认 `containerd`（本课程对齐 `2.2.x` + `cgroup v2`）、CNI（`Calico v3.32+`）、`CoreDNS`、网关控制器（`Envoy Gateway`）与 `v1.38` 兼容。
 4. **验证节点与工作负载健康**：确认 `kubectl get nodes` 全为 `Ready`、`kubectl get pdb -A` 无异常死锁，且所有控制面证书剩余有效期充足。
 
@@ -244,6 +246,115 @@ Worker 升级时的三层保障链：
     - 在**其余控制面节点**或 **Worker 节点**误敲 `kubeadm upgrade apply`（除首个控制面外，其余节点一律敲 **`kubeadm upgrade node`**）；
     - 升级完 `kubelet` 包忘记执行 `systemctl daemon-reload && systemctl restart kubelet`；
     - 忘记用 `kubectl get nodes` 检查节点重新回到 `Ready` 且 `VERSION` 已变为目标版本。
+
+    - **排障提醒**：升级前未排查旧版 API 清单会导致 CI/CD 部署报错 `no matches for kind ... in version ...`（详见下节 §14.3.7）。
+
+### 14.3.7 Kubernetes API 弃用（API Deprecations）与清单迁移 ⭐
+
+每次 Kubernetes 次要版本升级，最容易“悄悄咬伤”业务团队的不是控制面二进制，而是**仍在使用旧 `apiVersion` 的历史 YAML、Helm Chart 或内部脚本**。当某个 API 被**弃用（Deprecated）**时，API Server 仍能正常处理请求，但会在 HTTP 响应头（及 `kubectl` 输出）返回 `Warning: ... is deprecated`；一旦进入**移除（Removed）**版本，API Server 会直接拒绝该版本的 REST 路径并返回 `no matches for kind ... in version ...`。
+
+#### 1. API 生命周期与弃用策略（Alpha → Beta → GA）
+
+Kubernetes 官方《Deprecation Policy》按 API 稳定性级别严格规定了“**可运行多久、何时可弃用、何时可移除**”：
+
+```mermaid
+flowchart LR
+    a["Alpha（v1alpha1 等）\n实验阶段 · 默认关闭\n可随时无预警移除"] -->|"验证可行并收窄接口"| b["Beta（v1beta1 等）\n预发布阶段 · 最多 9 个月/3 个次版本后弃用\n弃用后再保留 ≥9 个月或 3 个次版本"]
+    b -->|"成熟稳定 · API 契约锁定"| g["GA / Stable（v1 / v2）\n正式发布阶段\n同一大版本（1.x）内严禁移除"]
+    a -. "不满足预期\n直接撤回" .-> drop["Removed\nAPI Server 停止服务"]
+    b -. "被新版 Beta/GA 取代\n超过宽限期后移除" .-> drop
+    g -. "仅可标记 Deprecated\n（如 v1 Endpoints）\n替代方案须同级或更稳" .-> dep["Deprecated（GA）\n持续可用并告警"]
+
+    style a fill:#F5F5F5,stroke:#666666
+    style b fill:#FFF3E0,stroke:#E08A3C
+    style g fill:#E8F8E8,stroke:#5BA85B
+    style dep fill:#E8F4FD,stroke:#4A90D9
+    style drop fill:#FDECEA,stroke:#D94F4F
+```
+
+> 读图要点：**“弃用 ≠ 立刻报错，移除 = 直接拒绝”**。Beta API 从弃用到停止服务至少有 **9 个月或 3 个次要版本**（取较长者）的缓冲期；GA API 在同一主版本（Kubernetes `1.x`）内**只允许标记弃用、不允许删除**（例如 `v1` `Endpoints` 在 `v1.33` 标记弃用并推荐迁移至 `discovery.k8s.io/v1` `EndpointSlice`，但仍持续提供服务）。此外，**严禁用稳定性更低的 API 取代更稳定的 API**（如不能用 Beta 取代 GA）。
+
+| 稳定性级别 | 版本命名特征 | 弃用与移除规则 | 典型含义与生产建议 |
+|:---|:---|:---|:---|
+| **Alpha** | `v1alpha1`、`v1alpha2` | **无需提前弃用通知，可在任意次版本直接移除** | 仅适合测试集群评估新特性，严禁写入生产核心流水线 |
+| **Beta** | `v1beta1`、`v2beta2` | 引入后最多 9 个月/3 个次版本进入弃用；**弃用后再支持至少 9 个月或 3 个次版本**（取较长者） | 可谨慎试用，但必须纳入季度 API 弃用巡检并在 GA 后及时迁移 |
+| **GA（Stable）** | `v1`、`v2` | **可标记 Deprecated，但同一主版本（`1.x`）内不得移除**；只能被更新的 GA 版本取代 | 生产清单唯一推荐基线 |
+
+> **关键机制补充（Round-trip 往返无损）**：在同一个版本内，Kubernetes 存储的对象会在新旧 API 版本间自动双向转换（Round-trip）且不丢信息——因此**升级前已存入 etcd 的存量对象，升级后通常可以直接用新 `apiVersion` 读写**；真正会报错失效的是**外部 Git 仓库里写死旧 `apiVersion` 的 YAML 清单、旧版 Helm Chart 以及第三方客户端工具**。
+
+#### 2. 常见已移除 / 弃用 GVK 速查迁移表
+
+| 资源对象（Kind） | 已弃用 / 已移除 GVK（`apiVersion`） | 目标现代 GVK | 关键变更 / 移除版本说明 |
+|:---|:---|:---|:---|
+| **Ingress** | `extensions/v1beta1`、`networking.k8s.io/v1beta1` | `networking.k8s.io/v1` | **v1.22 移除**；`paths[].pathType` 变为必填，`serviceName/servicePort` 改为 `service.name` / `service.port.number`；另注意 `ingress-nginx` 已于 2026-03 归档 EOL，新项目主推 Gateway API（第 9 章） |
+| **IngressClass** | `networking.k8s.io/v1beta1` | `networking.k8s.io/v1` | **v1.22 移除**；字段结构基本一致 |
+| **CronJob** | `batch/v1beta1` | `batch/v1` | **v1.25 移除**；核心 `spec.schedule` 与 `jobTemplate` 兼容，主要调整 `apiVersion` |
+| **PodDisruptionBudget** | `policy/v1beta1` | `policy/v1` | **v1.25 移除**；空 `selector: {}` 在 `v1` 中匹配全部 Pod（与 `v1beta1` 语义不同，务必核对） |
+| **PodSecurityPolicy** | `policy/v1beta1` | **已彻底废除**（改用 PSA / VAP） | **v1.25 移除**；无同 Kind 替代，统一迁移至内置 **Pod Security Admission** 或 **ValidatingAdmissionPolicy**（第 13 章） |
+| **HorizontalPodAutoscaler** | `autoscaling/v2beta1`、`autoscaling/v2beta2` | `autoscaling/v2` | **`v2beta1` v1.25 移除、`v2beta2` v1.26 移除**；迁移后核对 `metrics[].resource.target` 与 `behavior` 字段 |
+| **Deployment / DaemonSet / StatefulSet / ReplicaSet** | `extensions/v1beta1`、`apps/v1beta1`、`apps/v1beta2` | `apps/v1` | **v1.16 移除**；`spec.selector` 变为必填且创建后不可变 |
+| **CustomResourceDefinition** | `apiextensions.k8s.io/v1beta1` | `apiextensions.k8s.io/v1` | **v1.22 移除**；必须提供结构化 `versions[].schema.openAPIV3Schema`（见第 18 章） |
+| **Role / ClusterRole / Binding** | `rbac.authorization.k8s.io/v1beta1` | `rbac.authorization.k8s.io/v1` | **v1.22 移除**；直接更新 `apiVersion` |
+| **Mutating / ValidatingWebhookConfiguration** | `admissionregistration.k8s.io/v1beta1` | `admissionregistration.k8s.io/v1` | **v1.22 移除**；`sideEffects` 与 `admissionReviewVersions` 成为必填 |
+| **FlowSchema / PriorityLevelConfiguration** | `flowcontrol.apiserver.k8s.io/v1beta3` | `flowcontrol.apiserver.k8s.io/v1` | **v1.32 移除**；`spec.limited.assuredConcurrencyShares` 更名为 `nominalConcurrencyShares` |
+| **Endpoints** | `v1`（`Endpoints`） | `discovery.k8s.io/v1`（`EndpointSlice`） | **v1.33 标记弃用**（GA 资源暂仍提供服务）；新控制器与排障脚本统一改用 `EndpointSlice` |
+
+**典型字段变更对照示例（Ingress `v1beta1` → `v1`）**：
+
+```yaml
+# 旧版（v1.22+ 直接报错拒绝）
+apiVersion: networking.k8s.io/v1beta1
+kind: Ingress
+metadata:
+  name: web-ingress
+spec:
+  rules:
+  - host: app.example.com
+    http:
+      paths:
+      - path: /
+        backend:
+          serviceName: web-svc
+          servicePort: 80
+---
+# 现代版（v1.38 标准写法）
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-ingress
+spec:
+  ingressClassName: traefik          # 替代旧版 kubernetes.io/ingress.class 注解
+  rules:
+  - host: app.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix             # v1 必填：Prefix / Exact / ImplementationSpecific
+        backend:
+          service:
+            name: web-svc            # 由 serviceName 改为 service.name
+            port:
+              number: 80             # 由 servicePort 改为 service.port.number
+```
+
+#### 3. 排查与自动化迁移工具链
+
+| 工具 | 定位与核心用途 | 典型命令示例 |
+|:---|:---|:---|
+| **`kubectl api-resources`** | 实时查询当前集群**支持的所有资源 Kind、所属 `APIVERSION`、短名与作用域** | `kubectl api-resources \| grep -i cronjob` |
+| **`kubectl api-versions`** | 列出 API Server 当前**对外提供服务的全部 `group/version`** | `kubectl api-versions \| grep -E "batch\|networking\|autoscaling"` |
+| **`kubectl explain`** | 读取 API Server OpenAPI Schema，**逐字段核对新版必填项与类型**（考试离线救急神器） | `kubectl explain ingress.spec.rules.http.paths --api-version=networking.k8s.io/v1` |
+| **`kubectl-convert` 插件** | 官方清单版本转换插件，将旧 `apiVersion` YAML 自动转换为指定目标版本 | `kubectl convert -f old.yaml --output-version batch/v1` |
+| **`pluto`（Fairwinds Pluto）** | 开源 API 弃用扫描器：同时支持**静态扫描本地 YAML/Helm 目录**与**在线扫描集群存量资源 / Helm Release** | `pluto detect-files -d ./manifests --target-versions k8s=v1.38.0` / `pluto detect-api-resources` |
+
+> **选型建议**：**日常 CI/CD 门禁与升级前预检用 `pluto`**（零侵入、输出表格清晰标注 `DEPRECATED IN` 与 `REMOVED IN` 版本，并支持 Helm 历史 Release 扫描；也可搭配 `kubent` 互相印证）；**考场或无外网环境改写单份 YAML 时，优先靠 `kubectl api-resources` + `kubectl explain` + `kubectl-convert`**。
+
+!!! warning "生产避坑：不要无脑依赖 `kubectl-convert` 直接上线"
+    `kubectl-convert` 能自动完成字段重命名与 `apiVersion` 升级，但它**不会替你修正语义变化**（例如 `policy/v1` PDB 的空 `selector: {}` 行为差异、`Ingress` 的 `ingressClassName` 选择、以及 `PodSecurityPolicy` 被彻底废除等），转换后**务必执行 `kubectl apply --dry-run=server -f new.yaml`**，并逐项用 `kubectl diff` 核对变更。
+
+!!! tip "CKAD 考点标注（域 3 应用可观测与维护 15%）"
+    - 考场高频题型：给你一份含 `batch/v1beta1` CronJob 或 `networking.k8s.io/v1beta1` Ingress 的旧 YAML，`kubectl apply` 报错后要求**修复为当前集群支持的 `apiVersion` 并成功创建资源**。
+    - 三步解题法：① `kubectl api-resources | grep <kind>` 查现代 `APIVERSION` → ② `kubectl explain <kind>.spec...` 核对改名或新增必填字段（尤其是 Ingress 的 `pathType` 和 `service.name`/`service.port.number`）→ ③ 用 `kubectl apply --dry-run=server` 校验通过后再正式 `apply`。
 
 ---
 
@@ -484,14 +595,15 @@ flowchart LR
 
 ## 14.8 实验演练指引
 
-本章配套 [实验 12“集群维护与运维”](../manual/12-cluster-maintenance.md)（共 4 个 Lab）：
+本章配套 [实验 12“集群维护与运维”](../manual/12-cluster-maintenance.md)（共 5 个 Lab）：
 
 - **Lab 1 etcd 备份与恢复（必做）**：完整实操 `snapshot save` / `status` / `restore` 五步流程与恢复后验证（§14.4）
 - **Lab 2 `kubeadm` 集群升级（必做）**：先升 `kubeadm` → 控制面 `upgrade apply` → Worker 逐台 `drain` / `upgrade node` / `uncordon`（§14.3）
 - **Lab 3 节点维护综合演练（必做）**：完整执行 `cordon` → `drain` → 维护 → `uncordon`，验证 PDB 保护效果（§14.2）
 - **Lab 4 证书续期演练（可选·进阶）**：`kubeadm certs check-expiration` 体检、`renew all` 续期、重启控制面静态容器加载新证书与更新 `admin.conf`（§14.6）
+- **Lab 5 Kubernetes API 弃用检测与旧清单迁移（推荐）**：复现 `batch/v1beta1` CronJob 与 `networking.k8s.io/v1beta1` Ingress 在 v1.38 下的拒绝报错，使用 `kubectl api-resources` / `explain` / `pluto` / `kubectl-convert` 完成检测、迁移与 `v1` 应用验证（§14.3.7）
 
-> 教学建议：Lab 1–3 直接对应 CKA 高频实操题（备份恢复、集群升级、节点排空），务必亲手敲通一遍并养成先校验、先备份的习惯。
+> 教学建议：Lab 1–3 直接对应 CKA 高频实操题（备份恢复、集群升级、节点排空），Lab 5 直接对应 CKAD 域 3 必考题（废弃 API 识别与清单迁移），建议按需全部亲手敲通。
 
 ---
 
@@ -500,6 +612,7 @@ flowchart LR
 - **运维 = 受控流程**：牢记“先备份再动集群、先演练再上生产”两条铁律，把维护、升级、备份与治理固定进制度化流程。
 - **节点维护**：`cordon`（挡新）→ `drain`（Eviction 排空，PDB 保护 + 优雅终止）→ 维护 → `uncordon`；理解 `--ignore-daemonsets`、`--delete-emptydir-data`、`--force` 与 `--disable-eviction` 的精确语义，避免误操作。
 - **集群升级（`v1.37 → v1.38`）**：严格遵守“升级前备份 → `kubeadm` 先升 → 首控制面 `apply` → 其余控制面/Worker `upgrade node` → Addons 同步核对”顺序；严守版本偏斜策略，**绝不跳次要版本升级**。
+- **API 弃用与清单迁移**：区分 Alpha / Beta / GA 的生命周期边界，掌握常见移除 GVK 对照表（Ingress / CronJob / PDB / HPA / CRD / FlowControl），升级前常态化用 `pluto` 扫描并结合 `kubectl api-resources` / `explain` / `kubectl-convert` 安全迁移。
 - **etcd 灾备与 HA**：落实“备份 + `status` 校验 + 定期 `restore` 演练”三件套；掌握**堆叠 etcd vs 外部 etcd** 拓扑选型与 Raft 奇数节点原理（`3 / 5 / 7`，容错 `(N-1)/2`）；**etcd 保集群状态，Velero 保业务应用**。
 - **弹性与治理**：结合 Cluster Autoscaler / Karpenter 选型、运维日历与配额巡检，形成长期稳健运营闭环。
 
@@ -542,9 +655,13 @@ flowchart LR
     ??? success "查看参考答案"
         Cluster Autoscaler 绑定云厂商预定义的**节点组**（ASG/MIG）进行扩缩，多云兼容性最成熟，适合节点规格规整的通用托管集群；Karpenter 采用**无节点组**（Group-less）设计，直接根据 Pending Pod 需求实时挑选最优机型与 Spot 实例，扩容更快且内置碎片整合（Consolidation）降本能力，适合流量剧烈波动、重度使用 Spot 或异构 GPU 混部的集群（§14.7.1）。
 
-!!! tip "CKA 考点标注（域 1 架构与配置 25% · 域 5 排障 30%）"
+8. 某业务升级至 Kubernetes v1.38 后，原本存放在集群里的旧版 Ingress 对象仍能正常转发流量，但 CI/CD 流水线执行 `kubectl apply -f ingress.yaml` 却报错 `no matches for kind "Ingress" in version "networking.k8s.io/v1beta1"`。原因是什么？该如何安全排查与迁移？
 
-    - **必考命令**：`etcdctl snapshot save / status / restore`、`kubeadm upgrade plan / apply / node`、`kubectl cordon / drain / uncordon`、`kubectl get pdb -A`
-    - **必考流程**：etcd 备份恢复五步（CKA 极高频实操题）、`kubeadm` 控制面与 Worker 升级顺序（**记住只有首控制面用 `apply`，其余一律用 `node`**）、节点维护窗口四步曲
-    - **必考概念**：版本偏斜策略（`±1` 次版本升级禁止跳级）、堆叠 vs 外部 etcd、Raft 奇数节点与 `--control-plane-endpoint`
-    - **排障关联（域 5）**：`drain` 卡在 `local storage` / PDB / 裸 Pod、`kubelet` 升级后未重启导致节点版本不更新或 `NotReady`、升级后 Addons（CNI / CoreDNS）不兼容
+    ??? success "查看参考答案"
+        原因在于 Kubernetes 的 **Round-trip 往返转换机制**与 API 移除规则（§14.3.7）：存量对象在升级前已写入 etcd，升级后集群会通过存储版本转换继续对外提供 `networking.k8s.io/v1` 视图，因此业务流量不受影响；而外部 Git 仓库中的 YAML 写死了已在 `v1.22` 移除的 `networking.k8s.io/v1beta1`，API Server 不再提供该 REST 路径，所以直接拒绝写入。排查与迁移步骤：① 用 `pluto detect-files` 扫描全部待发布清单与 Helm Chart，定位所有废弃/已移除 GVK；② 用 `kubectl api-resources | grep ingress` 与 `kubectl explain ingress.spec.rules.http.paths --api-version=networking.k8s.io/v1` 核对目标版本及必填字段变更（如新增 `pathType`、`serviceName/servicePort` 改为 `service.name`/`service.port.number`、`ingressClassName` 替代旧注解）；③ 可先用 `kubectl-convert` 辅助转换，再逐项人工复核语义差异，最后执行 `kubectl apply --dry-run=server` 与 `kubectl diff` 验证无误后再正式上线。
+
+!!! tip "CKA / CKAD / CKS 考点标注"
+
+    - **CKA（域 1 架构与配置 25% · 域 5 排障 30%）**：`etcdctl snapshot save / status / restore`、`kubeadm upgrade plan / apply / node`（**只有首控制面用 `apply`，其余一律用 `node`**）、`kubectl cordon / drain / uncordon`、`kubectl get pdb -A`、版本偏斜策略、堆叠 vs 外部 etcd、Raft 奇数节点与 `drain` 阻塞排障
+    - **CKAD（域 3 应用可观测与维护 15%）**：识别并修复废弃/已移除 `apiVersion` 的旧清单（`batch/v1beta1` CronJob、`networking.k8s.io/v1beta1` Ingress、`policy/v1beta1` PDB、`autoscaling/v2beta2` HPA 等），熟练组合 `kubectl api-resources`、`kubectl api-versions`、`kubectl explain`、`kubectl-convert` 与 `pluto`
+    - **CKS（域 6 监控、日志与运行时安全）**：定期执行集群升级（及时修补控制面 CVE 漏洞）与 API 弃用清零，将 `pluto` 等静态检测纳入 CI/CD 安全门禁

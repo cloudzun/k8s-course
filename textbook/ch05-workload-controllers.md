@@ -2,13 +2,14 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Gateway API v1</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA · CKAD</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a> · <a href="../ch04-pod-and-containers/">第 4 章</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/03-workload-scheduling/">实验 03 工作负载</a> · <a href="../../manual/10-troubleshooting/">实验 10 排障</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 2 工作负载与调度（15% · 核心主干）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/03-workload-scheduling/">实验 03 工作负载（9 个 Lab）</a> · <a href="../../manual/10-troubleshooting/">实验 10 排障</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%） / CKAD 域 2（20%）</span></div>
 </div>
 
-> 第 4 章把单个 Pod 的机制彻底拆解开了，本章回答下一个生产必答题：**如何让一群 Pod 自动维持数量、零中断更新、一键回滚、有序持久化，或按计划跑批？** 我们将完整剖析 Deployment / ReplicaSet、StatefulSet、DaemonSet、Job 与 CronJob 五大内置控制器，并结合现代 **Gateway API（Envoy Gateway v1.10）** 落地蓝绿与金丝雀发布实践，配套真实生产排障微案例。
+> 第 4 章把单个 Pod 的机制彻底拆解开了，本章回答下一个生产必答题：**如何让一群 Pod 自动维持数量、零中断更新、一键回滚、有序持久化，或按计划跑批？** 我们将完整剖析 Deployment / ReplicaSet、StatefulSet、DaemonSet、Job 与 CronJob 五大内置控制器，并同时讲透 **纯 K8s 原语（Service `selector` / 副本比）** 与现代 **Gateway API（Envoy Gateway v1.10）** 两种蓝绿与金丝雀发布实践，配套真实生产排障微案例。
 
 ## 学习目标
 
@@ -17,7 +18,7 @@
 1. 说出裸 Pod 的三大致命局限，解释工作负载控制器的共同骨架与控制循环职责边界
 2. 使用**控制器选型决策树**为无状态、有状态、守护进程、一次性/定时任务做出准确选型
 3. 完整走查 **Deployment → ReplicaSet → Pod** 三层架构、滚动更新节奏（`maxUnavailable` / `maxSurge` 取整规则）与一键回滚原理
-4. 掌握基于 **Gateway API（`HTTPRoute`）** 的金丝雀权重分流与蓝绿部署设计，替代已退役的 `ingress-nginx` 注解方案
+4. 掌握纯 K8s 原语（`Service` `selector` 原子切换蓝绿 + 共享标签副本比例金丝雀）与 **Gateway API（`HTTPRoute`）** 精准权重分流的实现及选型取舍，替代已退役的 `ingress-nginx` 注解方案
 5. 解释 **StatefulSet** 如何通过稳定标识、Headless DNS、独立 PVC（`volumeClaimTemplates`）及有序启停/`partition` 更新管理有状态集群
 6. 区分 **DaemonSet** 与 Deployment 的本质差异，理解节点污点与守护进程部署规则
 7. 掌握 **Job / CronJob** 的成功语义、`backoffLimit`、并发策略（`Allow`/`Forbid`/`Replace`）与防 `etcd` 膨胀清理基线
@@ -189,16 +190,76 @@ spec:
             exec: { command: ["/bin/sh", "-c", "sleep 8"] }
 ```
 
-### 5.2.4 设计指南：蓝绿部署、金丝雀发布与 Gateway API 衔接
+### 5.2.4 设计指南：蓝绿部署、金丝雀发布（纯 K8s 原语与 Gateway API）
 
-内置的 `RollingUpdate` 足以覆盖大多数常规迭代，但在面对**大版本重构、核心支付链路或高风险变更**时，需要更精细的流量切分策略。随着社区 `ingress-nginx` 已于 **2026 年 3 月正式归档退役（EOL）**，现代 Kubernetes 统一借助 **Gateway API（`HTTPRoute`，第 9 章详解）** 实现零注解原生灰度与秒级切流：
+内置的 `RollingUpdate` 足以覆盖大多数常规迭代，但在面对**大版本重构、核心支付链路或高风险变更**时，需要更精细的流量切分策略。在工程与 CKAD 认证中，蓝绿与金丝雀发布有两类常见落地路径：**零依赖的纯 Kubernetes 原语（Service `selector` + 副本比例）**，以及面向生产的 **Gateway API（`HTTPRoute`，第 9 章详解）**（注：社区 `ingress-nginx` 已于 **2026 年 3 月正式归档退役（EOL）**，不应再用于新建生产集群）：
 
-| 发布策略 | 核心机制 | 回滚速度 | 资源成本 | 现代 K8s 标准实现 |
+| 发布策略 | 核心机制 | 回滚速度 | 资源成本 | 常见实现方案 |
 | :--- | :--- | :---: | :---: | :--- |
 | **滚动更新** | 分批新旧交替（§5.2.2） | 中（需反向滚动） | 低（仅多 `+maxSurge`） | Deployment 原生 `RollingUpdate` |
-| **蓝绿部署（Blue/Green）** | 同时部署两套完整环境，瞬间全量切流 | **极快（毫秒级改指向）** | 高（`2×` 集群资源） | 两个 Deployment + 切换 Service `selector` 或 `HTTPRoute` 后端 |
-| **金丝雀发布（Canary）** | 仅切 5%–10% 真实流量验证，稳妥后逐步放量至 100% | **极快（权重调回 0）** | 中（主版本 + 少量灰度副本） | 两个 Deployment + **Gateway API `HTTPRoute` 原生 `weight` 权重**（或 Argo Rollouts） |
+| **蓝绿部署（Blue/Green）** | 同时部署两套完整环境，瞬间全量切流 | **极快（毫秒级改指向）** | 高（`2×` 集群资源） | 同命名空间双 Deployment + **切换 Service `selector`**（纯 K8s）或切换 `HTTPRoute` 后端 |
+| **金丝雀发布（Canary）** | 小比例真实流量先验证，稳妥后逐步放量至 100% | **极快（缩容或权重归 0）** | 中（主版本 + 少量灰度副本） | 共享 `app` 标签 + **双 Deployment 副本比例**（纯 K8s）或 **Gateway API `HTTPRoute` `weight`** |
 | **A/B 测试 / 影子灰度** | 按特定 HTTP Header / Cookie / Path 精准导流 | 极快 | 中 | **Gateway API `HTTPRoute` `matches.headers`** |
+
+#### 一、纯 K8s 原语实现（CKAD 高频考点 · 零额外组件）
+
+在未安装服务网格或 Gateway 控制器的轻量集群及 CKAD 考场中，仅凭 `Deployment` + `Service` 的标签匹配机制即可完成蓝绿与金丝雀发布：
+
+```mermaid
+flowchart TB
+    subgraph BG["纯 K8s 蓝绿部署（Service selector 原子切换）"]
+        direction LR
+        SVC1["Service: bg-svc\nselector: app=web, version=blue\n（一键改为 version=green）"] -->|"100% 流量"| B1["Deployment: web-blue\nversion=blue"]
+        SVC1 -. "切换前无流量 / 随时热备" .-> G1["Deployment: web-green\nversion=green"]
+    end
+
+    subgraph CN["纯 K8s 金丝雀发布（共享标签 + 4:1 副本比例）"]
+        direction LR
+        SVC2["Service: canary-svc\nselector: app=web\n（不区分 track 标签）"] -->|"4/5 ≈ 80%"| ST["Deployment: web-stable\nreplicas: 4（app=web, track=stable）"]
+        SVC2 -->|"1/5 ≈ 20%"| CA["Deployment: web-canary\nreplicas: 1（app=web, track=canary）"]
+    end
+
+    style SVC1 fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style B1 fill:#E8F8E8,stroke:#5BA85B
+    style G1 fill:#F5F5F5,stroke:#666666
+    style SVC2 fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style ST fill:#E8F8E8,stroke:#5BA85B
+    style CA fill:#FFF3E0,stroke:#E08A3C
+```
+
+> 读图要点：**蓝绿靠 `Service` 选择器“改标签值”做 0/100 原子切换；金丝雀靠 `Service` 选择器“忽略版本标签”将两套 Deployment 的就绪 Pod 放进同一个 `EndpointSlice`，按副本数比例近似分流**。
+
+1. **蓝绿部署（双 Deployment + `Service` `selector` 切换）**：
+    - 在同一命名空间下维护 `web-blue`（标签 `app: web, version: blue`）与 `web-green`（标签 `app: web, version: green`）。
+    - `Service` 最初指向 `selector: { app: web, version: blue }`；待 `web-green` 所有副本通过 `readinessProbe` 并完成冒烟测试后，执行一次原子 Patch 完成 100% 切流（出错时将 `version` 改回 `blue` 即可秒级回滚）：
+
+    ```bash
+    # 切换至绿环境（回滚只需把 green 改回 blue）
+    kubectl patch svc bg-svc -p '{"spec":{"selector":{"app":"web","version":"green"}}}'
+    ```
+
+2. **金丝雀发布（共享 `app` 标签 + 副本比例控制）**：
+    - `web-stable`（`replicas: 4`，标签 `app: web, track: stable`）与 `web-canary`（`replicas: 1`，标签 `app: web, track: canary`）共享同一个 **`app: web`** 标签。
+    - `Service` 的 `selector` **仅写 `app: web`**（不写 `track`），因此 `EndpointSlice` 会同时收录 5 个就绪 Pod——`kube-proxy` 按近似均匀负载均衡转发请求，流量自然呈 **4:1 = 80% / 20%** 分布：
+
+    ```yaml
+    # 精简示例：共享 app 标签，靠 replicas 4:1 实现约 80% / 20% 分流
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: canary-svc
+    spec:
+      selector:
+        app: web                    # 关键：不写 track 标签，同时选中 stable 与 canary
+      ports:
+      - port: 80
+    ```
+
+    - 灰度验证通过后，逐步调大 `web-canary` 并缩容 `web-stable`（或将 `web-stable` 镜像升级至新版本后删除 `web-canary`）完成平滑晋升。
+
+#### 二、生产级精准分流：Gateway API `HTTPRoute`
+
+当业务需要**精细百分比权重（如 1%–5% 金丝雀而不想为此启动 99 个稳定版副本）**或**按 HTTP Header / Cookie 精准匹配**时，应切换至 **Gateway API（`HTTPRoute`）**：
 
 ```mermaid
 flowchart LR
@@ -241,6 +302,18 @@ spec:
       port: 80
       weight: 10                    # 金丝雀承接 10% 观察错误率与延迟
 ```
+
+#### 三、选型取舍：原生副本比金丝雀 vs Gateway API 权重分流
+
+| 对比维度 | 纯 K8s 原语（副本比例 + Service） | Gateway API（`HTTPRoute` `weight`） |
+| :--- | :--- | :--- |
+| **流量控制精度** | 粗粒度（受整数副本数限制，如 4:1 = 80%/20%） | **细粒度（任意整数权重，如 99:1、95:5）** |
+| **小比例灰度成本** | 高（切 5% 流量需 19 稳定 + 1 金丝雀 = 20 副本） | **低（只需 1 稳定 + 1 金丝雀即可实现 95%/5%）** |
+| **七层匹配能力** | 不支持（仅 L4 近似均衡，受长连接粘性影响） | **原生支持 Header / Cookie / Path / Method** |
+| **额外组件依赖** | **零依赖**（任何 K8s 集群开箱即用） | 需部署 Gateway 控制器（如 Envoy Gateway） |
+| **适用场景** | 内部服务、轻量集群、**CKAD 无网关考试环境** | **生产公网入口、核心微服务精细灰度与 A/B 测试** |
+
+> **选型逻辑**：**“无网关依赖、快速切换、粗粒度灰度”用纯 K8s 原语（Service `selector` + 副本比例）；“低副本成本切 1%–5% 流量、或按 Header/Cookie 灰度”一律选 Gateway API `HTTPRoute`**。
 
 !!! failure "真实生产排障微案例：滚动更新配了 maxUnavailable: 0，新版本探针写错导致发布永久卡死"
     **现象**：某核心订单服务执行 `kubectl set image` 发布 v2.3 后，执行 `kubectl rollout status` 提示 `Waiting for deployment rollout to finish: 1 out of 3 new replicas have been updated...`，10 分钟后直接报错 **`error: deployment "order" exceeded its progress deadline`**，好在线上用户流量没有报错。
@@ -473,15 +546,18 @@ spec:
 
 ## 5.7 实验演练指引
 
-本章配套实验手册 [实验 03“工作负载”](../manual/03-workload-scheduling.md)（6 个核心 Lab）及故障演练 [实验 10“故障排查”](../manual/10-troubleshooting.md)：
+本章配套实验手册 [实验 03“工作负载”](../manual/03-workload-scheduling.md)（共 9 个 Lab：6 必做 / 3 推荐）及故障演练 [实验 10“故障排查”](../manual/10-troubleshooting.md)：
 
-- **Lab 1（Deployment 副本与自愈）**：`kubectl scale` 调整期望副本数，删除 Pod 亲眼见证控制循环秒级补齐。
-- **Lab 2（滚动更新与回滚）**：`kubectl set image` 触发更新 → `kubectl rollout status` / `history` → `kubectl rollout undo` 秒级回滚。
-- **Lab 3（StatefulSet）**：验证 `webserver-0/1/2` 有序启停、独立 PVC 绑定与 Headless DNS 独立解析。
-- **Lab 4（Job）**：观察 `Completed` 状态、失败重试与 `kubectl logs` 查看批处理输出。
-- **Lab 5（CronJob）**：配置 `*/1 * * * *` 每分钟触发，用 `kubectl get jobs` 观察并发与历史保留策略。
-- **Lab 6（DaemonSet）**：`kubectl get pods -o wide` 验证“每个 Worker 节点恰好 1 个”分布特性。
-- **拓展进阶**：配合 [实验 07“网络、Gateway API 与服务隔离”](../manual/07-network-and-service.md) 实战演练 `HTTPRoute` 原生 90/10 金丝雀分流。
+- **Lab 1（必做 · Deployment 副本与自愈）**：`kubectl scale` 调整期望副本数，删除 Pod 亲眼见证控制循环秒级补齐。
+- **Lab 2（必做 · 滚动更新与回滚）**：`kubectl set image` 触发更新 → `kubectl rollout status` / `history` → `kubectl rollout undo` 秒级回滚。
+- **Lab 3（必做 · StatefulSet）**：验证 `webserver-0/1/2` 有序启停与逆序更新。
+- **Lab 4（推荐 · StatefulSet 独立 PVC）**：验证 `volumeClaimTemplates` 为每副本分配专属 PVC，删 Pod 重建数据不丢。
+- **Lab 5（必做 · Job）**：观察 `Completed` 状态、失败重试与 `kubectl logs` 查看批处理输出。
+- **Lab 6（必做 · CronJob）**：配置 `*/1 * * * *` 每分钟触发，用 `kubectl get jobs` 观察并发与历史保留策略。
+- **Lab 7（必做 · DaemonSet）**：`kubectl get pods -o wide` 验证“每个 Worker 节点恰好 1 个”分布特性。
+- **Lab 8（推荐 · rollout 暂停与恢复）**：使用 `pause`/`resume` 将多次修改合并为一次发布。
+- **Lab 9（推荐 · 原生蓝绿部署与金丝雀发布）**：完整演练 `Service` `selector` 原子切换蓝绿部署，以及共享 `app` 标签的 4:1 副本比金丝雀流量分流与平滑晋升。
+- **拓展进阶**：配合 [实验 07“网络、Gateway API 与服务隔离”](../manual/07-network-and-service.md) 实战演练 `HTTPRoute` 原生 90/10 精准权重分流。
 
 ---
 
@@ -489,7 +565,7 @@ spec:
 
 - **控制器共性**：弥补裸 Pod 不自愈、不扩缩、不平滑更新的致命缺陷；统一由 `selector` + `template` + 控制循环驱动。
 - **Deployment / ReplicaSet**：中间层 RS 保存版本模板以支持一键 `rollout undo`；零中断标配 `maxUnavailable: 0, maxSurge: 1` + **`readinessProbe`**；牢记 `rollout undo` 不会自动回滚原地修改的 ConfigMap/Secret。
-- **现代发布策略**：蓝绿、金丝雀与 A/B 测试全面衔接 **Gateway API（`HTTPRoute` `weight` 与 `headers`）**，告别已退役 `ingress-nginx` 注解地狱。
+- **发布策略双轨**：无额外网关时用 **纯 K8s 原语**（蓝绿：双 Deployment + `Service` `selector` 原子切换；金丝雀：共享 `app` 标签 + 副本比例分流如 4:1 = 80%/20%）；需低副本成本精准权重或按 Header/Cookie 灰度时衔接 **Gateway API（`HTTPRoute`）**，告别已退役 `ingress-nginx` 注解地狱。
 - **StatefulSet**：通过稳定编号、Headless DNS、独立 `volumeClaimTemplates` PVC 与默认有序启停守护有状态系统；支持 `Parallel` 提速与 `partition` 分段灰度；**严禁盲目强删失联节点上的有状态 Pod**。
 - **DaemonSet / Job / CronJob**：DaemonSet 按节点覆盖（注意控制面污点）；Job 要求 `exit 0` 完成并禁止 `restartPolicy: Always`；CronJob 必配 `concurrencyPolicy`、`timeZone`、历史限制与 `ttlSecondsAfterFinished` 防止 `etcd` 膨胀。
 
@@ -527,9 +603,14 @@ spec:
     ??? success "查看参考答案"
         ① 每节点采集指标 → **DaemonSet**（按节点分布，新节点自动补齐，如 `node-exporter`）；② 每天凌晨定时归档 → **CronJob**（周期一次性任务，`schedule: "0 2 * * *"`）；③ 主从 PostgreSQL → **StatefulSet**（稳定身份 + Headless DNS + 专属 PVC + 有序启停）（§5.1.3、§5.6）。
 
-!!! tip "CKA 考点标注（域 2：工作负载与调度 · 权重 15%）"
+7. 想把 **5%** 的真实流量切给金丝雀新版本，分别用“纯 K8s 副本比例”和“Gateway API `HTTPRoute`”各需要最少几个 Pod？该如何选型？
 
-    - **必考操作**：`kubectl scale`、`kubectl set image`、`kubectl rollout status / history / undo / pause / resume`、`kubectl create job` / `cronjob`
+    ??? success "查看参考答案"
+        纯 K8s 副本比例受整数副本数制约，要实现 95%/5% 至少需要 **19 个稳定版 + 1 个金丝雀 = 20 个 Pod**，且受 L4 连接粘性影响无法做到绝对精准；而 **Gateway API `HTTPRoute`** 只需 **1 个稳定版 + 1 个金丝雀 = 2 个 Pod** 配合 `weight: 95` / `weight: 5` 即可完成精准切流（§5.2.4）。选型原则：无网关依赖、快速粗粒度灰度或 CKAD 考场场景用纯 K8s 原语（Service `selector` + 副本比例）；生产小比例灰度或 Header/Cookie A/B 测试一律选 Gateway API。
+
+!!! tip "CKA / CKAD 考点标注（CKA 域 2 15% / CKAD 域 2 20%）"
+
+    - **必考操作**：`kubectl scale`、`kubectl set image`、`kubectl rollout status / history / undo / pause / resume`、`kubectl create job` / `cronjob`、`kubectl patch svc`
     - **必考机制**：Deployment 三层结构与 `maxUnavailable`/`maxSurge`、`revisionHistoryLimit`、StatefulSet 稳定标识 + Headless DNS + `volumeClaimTemplates` + `partition` 更新、Job `Completed`/`backoffLimit`/`ttlSecondsAfterFinished`、CronJob `concurrencyPolicy`/`timeZone`
-    - **高频选型与衔接**：五大控制器选型决策树、**Gateway API `HTTPRoute` 金丝雀权重切流**（替代退役 `ingress-nginx`）
-    - **排障联动（域 5，30%）**：更新后 `CrashLoopBackOff` 首要动作 `rollout undo`；卡在 `ProgressDeadlineExceeded` 查新 RS 探针/镜像；StatefulSet 节点失联卡 `Terminating` 理解脑裂防护与 Fencing。
+    - **CKAD 发布策略高频考点**：① **蓝绿部署**（双 Deployment + `Service` `selector` 原子切换 `version: blue/green`）；② **金丝雀发布**（共享 `app` 标签 + 双 Deployment 副本比例分流如 `4:1 = 80%/20%`）；③ 生产精细切流衔接 **Gateway API `HTTPRoute` `weight`**（替代退役 `ingress-nginx`）
+    - **排障联动（CKA 域 5，30%）**：更新后 `CrashLoopBackOff` 首要动作 `rollout undo`；卡在 `ProgressDeadlineExceeded` 查新 RS 探针/镜像；StatefulSet 节点失联卡 `Terminating` 理解脑裂防护与 Fencing。

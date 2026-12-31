@@ -3,8 +3,8 @@
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch05-workload-controllers/">第 5 章 工作负载控制器</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · apps/v1 · batch/v1</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">8 个 Lab（6 必做 / 2 推荐 / 0 可选）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 2 工作负载与调度（15%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">9 个 Lab（6 必做 / 3 推荐 / 0 可选）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%） / CKAD 域 2（20%）</span></div>
 </div>
 
 ## 实验准备
@@ -14,7 +14,7 @@
 - **工作目录**：本章实验在 `~/k8slab/deployment` 下进行（如不存在先 `mkdir -p ~/k8slab/deployment && cd ~/k8slab/deployment`）
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。
+    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。**新增的 Lab 9 参考输出暂标 `⏳ 待 GCP v1.38 集群实测回填`**。
 
 **实验分级**：
 
@@ -28,6 +28,7 @@
 | Lab 6 使用 CronJob 实现定时作业 | 定时触发 | 必做 |
 | Lab 7 使用 DaemonSet 运行守护进程应用 | 每节点一个 | 必做 |
 | Lab 8 rollout 暂停与恢复（推荐） | `pause`/`resume` 合并修改 | 推荐 |
+| Lab 9 原生蓝绿部署与金丝雀发布（推荐） | Service selector 切换与 4:1 副本比金丝雀分流 | 推荐 |
 
 ---
 
@@ -1074,9 +1075,302 @@ kubectl delete deployment pause-demo
 
 ---
 
+## Lab 9 原生蓝绿部署与金丝雀发布（推荐）
+
+> **目标**：在不依赖 Gateway API 或服务网格的前提下，仅使用 Kubernetes 原生 `Deployment` + `Service` 完成**蓝绿部署（Service `selector` 原子切换）**与**金丝雀发布（共享 `app` 标签 + 4:1 副本比例分流）**，并验证流量比例与平滑升级。
+> **验证概念**：教材 §5.2.4——① **蓝绿**：双 Deployment（`version: blue` / `version: green`）+ `Service` `selector` 切换实现 0/100 原子切流与秒级回滚；② **金丝雀**：共享 `app` 标签且 `Service` `selector` 忽略 `track` 标签，由 `EndpointSlice` 汇集所有就绪副本，按 `4:1` 副本比近似实现 `80% / 20%` 流量分发。
+
+### 步骤 A：蓝绿部署（Service `selector` 原子切换）
+
+创建两套完整环境 `bg-blue`（`nginx:1.25`，返回 `version=blue`）与 `bg-green`（`nginx:1.26`，返回 `version=green`），以及默认指向 `version: blue` 的 `bg-svc`：
+
+```bash
+nano bg-demo.yaml
+```
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bg-blue
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bg-web
+      version: blue
+  template:
+    metadata:
+      labels:
+        app: bg-web
+        version: blue
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.25
+        command:
+        - sh
+        - -c
+        - "echo 'version=blue' > /usr/share/nginx/html/index.html && exec nginx -g 'daemon off;'"
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet: { path: /, port: 80 }
+          periodSeconds: 3
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bg-green
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bg-web
+      version: green
+  template:
+    metadata:
+      labels:
+        app: bg-web
+        version: green
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.26
+        command:
+        - sh
+        - -c
+        - "echo 'version=green' > /usr/share/nginx/html/index.html && exec nginx -g 'daemon off;'"
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet: { path: /, port: 80 }
+          periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bg-svc
+spec:
+  selector:
+    app: bg-web
+    version: blue                      # 初始 100% 流量指向蓝环境
+  ports:
+  - port: 80
+    targetPort: 80
+```
+
+!!! note "配置要点"
+
+    - `bg-blue` 与 `bg-green` 拥有相同的业务标签 `app: bg-web`，但用 **`version: blue/green`** 严格区分版本。
+    - `bg-svc` 的 `spec.selector` 同时锁定 `app` 与 `version`，因此同一时刻仅有一套环境接收业务流量。
+    - 两个 Deployment 均配置了 `readinessProbe`，生产中务必等待绿环境 `READY 2/2` 且冒烟测试通过后再切流。
+
+部署蓝绿双环境并验证切流前后响应：
+
+```bash
+kubectl apply -f bg-demo.yaml
+kubectl rollout status deployment/bg-blue deployment/bg-green
+kubectl get endpointslices -l kubernetes.io/service-name=bg-svc
+kubectl run bg-client --rm -i --restart=Never --image=busybox -- sh -c 'for i in $(seq 1 5); do wget -qO- http://bg-svc; done'
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+deployment.apps/bg-blue created
+deployment.apps/bg-green created
+service/bg-svc created
+deployment "bg-blue" successfully rolled out
+deployment "bg-green" successfully rolled out
+
+# 切换前：EndpointSlice 仅包含 bg-blue 的 2 个 Pod IP
+NAME           ADDRESSTYPE   PORTS   ENDPOINTS                   AGE
+bg-svc-xxxxx   IPv4          80      10.244.104.x,10.244.135.x   15s
+
+# 连续请求 5 次全部命中蓝环境
+version=blue
+version=blue
+version=blue
+version=blue
+version=blue
+```
+
+执行原子切流将 `bg-svc` 指向 `green` 并再次验证：
+
+```bash
+kubectl patch svc bg-svc -p '{"spec":{"selector":{"app":"bg-web","version":"green"}}}'
+kubectl run bg-client --rm -i --restart=Never --image=busybox -- sh -c 'for i in $(seq 1 5); do wget -qO- http://bg-svc; done'
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+service/bg-svc patched
+version=green
+version=green
+version=green
+version=green
+version=green
+```
+
+!!! info "观察点"
+    `kubectl patch svc` 执行后无需重建任何 Pod，流量在秒级内 **100% 从 `version=blue` 切至 `version=green`**。若上线后发现缺陷，只需把 patch 参数里的 `green` 改回 `blue` 即可瞬间回滚。
+
+清理步骤 A 资源：
+
+```bash
+kubectl delete -f bg-demo.yaml
+```
+
+### 步骤 B：金丝雀发布（共享 `app` 标签 + 4:1 副本比例分流）
+
+创建 `canary-stable`（`replicas: 4`，标签 `app: canary-web, track: stable`）、`canary-new`（`replicas: 1`，标签 `app: canary-web, track: canary`），以及仅选择 **`app: canary-web`** 的 `canary-svc`：
+
+```bash
+nano canary-demo.yaml
+```
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: canary-stable
+spec:
+  replicas: 4                          # 稳定版 4 副本（约 80% 流量）
+  selector:
+    matchLabels:
+      app: canary-web
+      track: stable
+  template:
+    metadata:
+      labels:
+        app: canary-web
+        track: stable
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.25
+        command:
+        - sh
+        - -c
+        - "echo 'track=stable' > /usr/share/nginx/html/index.html && exec nginx -g 'daemon off;'"
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet: { path: /, port: 80 }
+          periodSeconds: 3
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: canary-new
+spec:
+  replicas: 1                          # 金丝雀 1 副本（约 20% 流量）
+  selector:
+    matchLabels:
+      app: canary-web
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: canary-web
+        track: canary
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.26
+        command:
+        - sh
+        - -c
+        - "echo 'track=canary' > /usr/share/nginx/html/index.html && exec nginx -g 'daemon off;'"
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet: { path: /, port: 80 }
+          periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: canary-svc
+spec:
+  selector:
+    app: canary-web                    # 关键：不写 track 标签，同时汇聚 stable 与 canary
+  ports:
+  - port: 80
+    targetPort: 80
+```
+
+!!! note "配置要点"
+
+    - `canary-stable` 与 `canary-new` 的 `selector.matchLabels` 必须包含 `track`，确保两个 Deployment 互不抢管对方的 Pod。
+    - `canary-svc` 的 `selector` **故意省略 `track` 标签**，只写共同的 `app: canary-web`，使 4 + 1 = 5 个就绪 Pod 全部注册进同一个 `EndpointSlice`。
+    - 相比 [实验 07](07-network-and-service.md) 的 Gateway API `HTTPRoute` `weight` 精准分流，纯副本比模式零组件依赖，但存在粒度受限（想切 5% 流量需要 19:1 副本）与长连接粘性偏差。
+
+部署并连续发起 20 次独立短连接请求统计分流比例：
+
+```bash
+kubectl apply -f canary-demo.yaml
+kubectl rollout status deployment/canary-stable deployment/canary-new
+kubectl get endpointslices -l kubernetes.io/service-name=canary-svc
+kubectl run canary-client --rm -i --restart=Never --image=busybox -- sh -c 'for i in $(seq 1 20); do wget -qO- http://canary-svc; done' | sort | uniq -c
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+deployment.apps/canary-stable created
+deployment.apps/canary-new created
+service/canary-svc created
+deployment "canary-stable" successfully rolled out
+deployment "canary-new" successfully rolled out
+
+# EndpointSlice 中汇聚 5 个 Pod IP（4 stable + 1 canary）
+NAME               ADDRESSTYPE   PORTS   ENDPOINTS                                     AGE
+canary-svc-xxxxx   IPv4          80      10.244.104.a,10.244.104.b,10.244.135.c,...    20s
+
+# 20 次独立短连接统计结果（受随机负载均衡影响，通常在 14~18 stable / 2~6 canary 附近波动）
+      4 track=canary
+     16 track=stable
+```
+
+验证金丝雀指标无异常后，平滑放量晋升至 100% 新版本并复核：
+
+```bash
+kubectl scale deployment canary-new --replicas=4
+kubectl scale deployment canary-stable --replicas=0
+kubectl rollout status deployment/canary-new
+kubectl run canary-client --rm -i --restart=Never --image=busybox -- sh -c 'for i in $(seq 1 5); do wget -qO- http://canary-svc; done'
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+deployment.apps/canary-new scaled
+deployment.apps/canary-stable scaled
+deployment "canary-new" successfully rolled out
+track=canary
+track=canary
+track=canary
+track=canary
+track=canary
+```
+
+!!! info "观察点"
+    1. 4:1 副本配置下，20 次短连接请求中 `track=canary` 占比约 **20%**（小样本会围绕理论值随机波动，真实高并发下趋近 80%/20%）。
+    2. 晋升时先扩容 `canary-new` 到 4、再缩容 `canary-stable` 到 0，全程可用容量不跌破 4 副本；完成后 100% 请求命中 `track=canary`。
+
+!!! tip "CKAD 考点"
+    CKAD 域 2（20%）常考“在不改现有 Service 名的前提下切流至新 Deployment（蓝绿）”或“按指定比例（如 80/20、75/25）将流量分给稳定版与金丝雀版（共享标签 + 调整 `replicas`）”。考场中先确认总副本数预算，再核对 `Service` `selector` 与两边 Pod `labels` 是否精准匹配。
+
+**清理**
+
+```bash
+kubectl delete -f canary-demo.yaml
+```
+
+---
+
 ## 本章小结
 
-本章通过 8 个实验，掌握了 Kubernetes 的工作负载类型（探针/钩子/资源限制见 [实验 02](02-pod.md) Lab 8–10）：
+本章通过 9 个实验，掌握了 Kubernetes 的工作负载类型与发布策略（探针/钩子/资源限制见 [实验 02](02-pod.md) Lab 8–10）：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
 |:---|:---|:---|:---:|
@@ -1088,6 +1382,7 @@ kubectl delete deployment pause-demo
 | Lab 6 使用 CronJob 实现定时作业 | CronJob 按 cron 表达式定时触发 Job | `schedule: */1 * * * *` | 必做 |
 | Lab 7 使用 DaemonSet 运行守护进程应用 | 每个节点恰好运行一个 Pod | `kind: DaemonSet`、按节点分布而非副本数 | 必做 |
 | Lab 8 rollout 暂停与恢复 | `pause` 期间修改挂起；`resume` 一次性生效 | `kubectl rollout pause`/`resume`、`REVISION` 合并 | 推荐 |
+| Lab 9 原生蓝绿部署与金丝雀发布 | Service `selector` 原子切换蓝绿；共享标签 4:1 副本比金丝雀 | `kubectl patch svc`、`EndpointSlice`、平滑扩缩晋升 | 推荐 |
 
 **核心认知**：
 
@@ -1096,6 +1391,7 @@ kubectl delete deployment pause-demo
 3. **共同机制**：都通过 **label selector** 管理自己的 Pod（`template` 定义要管理的 Pod 长什么样）
 4. **滚动更新的保障**：`readinessProbe`（[实验 02](02-pod.md) Lab 8）是滚动更新“无损切换”的前提
 5. **优雅下线**：`preStop` 钩子 + `terminationGracePeriodSeconds`（[实验 02](02-pod.md) Lab 9）保证发布/排空时不丢请求——与 [实验 04](04-resource-scheduling.md) `drain` 同一条链路
+6. **发布策略双轨**：无额外网关时用纯 K8s 原语（Lab 9：Service `selector` 蓝绿 + 副本比金丝雀）；需精细权重/Header 灰度时升级至 Gateway API `HTTPRoute`（[实验 07](07-network-and-service.md)）
 
 **与后续章节的衔接**：
 

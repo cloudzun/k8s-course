@@ -2,20 +2,21 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（原生 Sidecar GA · Pod 级 resources GA）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA · CKAD</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a> · <a href="../ch03-cluster-installation-and-configuration/">第 3 章</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/02-pod/">实验 02 解析 Pod（10 个 Lab）</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 2 工作负载与调度（15%）· 域 5 排障（30%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/02-pod/">实验 02 解析 Pod（14 个 Lab）</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%）· 域 5（30%） / CKAD 域 1（20%）· 域 3（15%）</span></div>
 </div>
 
-> 本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、10 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 **Kubernetes v1.38** 最新生产能力：完整讲透**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 与 **Pod 级 `resources`（v1.38 GA）**，彻底消除多容器编排的历史痛点。
+> 本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、10 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 **Kubernetes v1.38** 最新生产能力：完整讲透**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 与 **Pod 级 `resources`（v1.38 GA）**，并系统覆盖 CKAD 高频考察的 **Sidecar / 原生 Sidecar / Adapter / Ambassador 四大多容器协作模式**。
 
 ## 学习目标
 
 学完本章，你应该能够：
 
 1. 解释“Pod 为什么是调度的最小单元”，说清 Pod 内多个容器共享与隔离的内核边界
-2. 区分多容器 Pod 的三种经典协作模式（Sidecar / 适配器 / 大使）
+2. 掌握多容器 Pod 的四大协作形态（传统 Sidecar / 原生 Sidecar / Adapter / Ambassador），说清各自架构边界、共享机制与典型场景
 3. 解释 `imagePullPolicy` 三种取值行为，以及默认策略如何由镜像 tag 决定
 4. 准确掌握 `command` / `args` 与 Dockerfile `ENTRYPOINT` / `CMD` 的覆盖规则
 5. 完整说明 **Init 容器**与**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 的生命周期差异，以及原生 Sidecar 如何终结传统 Sidecar 的四大痛点
@@ -56,15 +57,120 @@
 !!! abstract "核心认知"
     因为 **Pod IP 属于 `pause` 沙箱容器**，所以只要 `pause` 沙箱还在，即使主业务容器崩溃重启十次，**Pod IP 也纹丝不动**；反过来，一旦删除整个 Pod，沙箱销毁，所有内部容器一并消亡。
 
-### 4.1.3 多容器协作的三种经典模式
+### 4.1.3 多容器协作的四大模式：Sidecar、原生 Sidecar、Adapter 与 Ambassador
 
-大多数情况下，**一个 Pod 只放一个容器**（运维最简单、扩缩容粒度最清晰）。仅当进程必须共享本地网络/文件并同生共死时，才采用以下三种模式：
+大多数情况下，**一个 Pod 只放一个容器**（运维最简单、扩缩容粒度最清晰）。仅当进程必须共享本地网络（`localhost`）或共享卷（如 `emptyDir`）且同生共死时，才采用多容器协作设计。围绕 **CKAD 多容器设计模式**与 **Kubernetes v1.38 原生能力**，常见形态分为四类：
 
-- **Sidecar（边车）**：辅助主容器并增强其能力，如日志转发（Fluent Bit）、服务网格代理（Envoy）、备份/同步代理。
-- **Adapter（适配器）**：将主容器的异构输出转换为平台统一标准格式，如把旧应用私有文本日志转成标准 JSON，或把业务指标转为 Prometheus 格式暴露。
-- **Ambassador（大使）**：代表主容器连接外部世界，对主容器屏蔽复杂的拓扑与鉴权细节，如本地数据库连接池代理（Cloud SQL Proxy / PgBouncer）。
+```mermaid
+flowchart TB
+    subgraph P1["模式一/二：Sidecar / 原生 Sidecar"]
+        direction LR
+        A1["主容器\nweb-app"] -->|"写原始日志 / 共享卷"| S1["边车容器\nFluent Bit / Envoy"]
+        S1 -->|"采集转发 / 流量拦截"| E1(["外部日志/网格平台"])
+    end
 
-> **决策逻辑**：“**能一个容器搞定绝不拆两个**”；一旦拆分为多容器，优先评估是否使用**原生 Sidecar（§4.3.3）** 来获得确定的启动与终止顺序。
+    subgraph P2["模式三：Adapter（适配器）"]
+        direction LR
+        A2["主容器\n旧应用（私有格式）"] -->|"写私有文本日志"| V2[("emptyDir\n共享卷")]
+        V2 -->|"读取并转换格式"| S2["Adapter 容器\n转 JSON / Prometheus 指标"]
+        S2 -->|"标准输出 / 统一接口"| E2(["平台采集器"])
+    end
+
+    subgraph P3["模式四：Ambassador（大使/代理）"]
+        direction LR
+        A3["主容器\napp（只连 localhost:8080）"] -->|"127.0.0.1:8080"| S3["Ambassador 容器\n本地代理 / TLS / 分片"]
+        S3 -->|"屏蔽拓扑/鉴权/主从"| E3(["后端 DB / 外部服务"])
+    end
+
+    style A1 fill:#E8F8E8,stroke:#5BA85B
+    style A2 fill:#E8F8E8,stroke:#5BA85B
+    style A3 fill:#E8F8E8,stroke:#5BA85B
+    style S1 fill:#E8F4FD,stroke:#4A90D9
+    style S2 fill:#FFF3E0,stroke:#E08A3C
+    style S3 fill:#E8F4FD,stroke:#4A90D9
+    style V2 fill:#F5F5F5,stroke:#666666
+    style E1 fill:#F5F5F5,stroke:#666666
+    style E2 fill:#F5F5F5,stroke:#666666
+    style E3 fill:#F5F5F5,stroke:#666666
+```
+
+> 读图要点：三类经典辅助容器都与主容器共处于同一个 Pod 沙箱内——**Sidecar 侧重“能力增强”，Adapter 侧重“向外输出标准化”，Ambassador 侧重“对外连接透明代理”**；而在 Kubernetes v1.38 中，上述三类常驻辅助容器都可以进一步声明为**原生 Sidecar**（`initContainers[].restartPolicy: Always`，见 §4.3.3），以获得确定的“先启后退”生命周期保障。
+
+- **Sidecar（传统边车）**：辅助主容器并增强其能力，如日志转发（Fluent Bit）、配置热刷新器、文件同步代理。通常写在 `spec.containers[]` 中，与主容器并发启停。
+- **原生 Sidecar（Native Sidecar，v1.33+ GA）**：将辅助容器移至 `spec.initContainers[]` 并显式声明 `restartPolicy: Always`。确保先于主容器启动并就绪、在 Job 场景主容器完成后自动退出、在 Pod 终止时最后关闭（§4.3.3 详述）。
+
+#### Adapter（适配器模式）：异构输出标准化
+
+- **架构原理**：平台监控/日志系统通常要求统一接口（如 JSON 结构化日志或 Prometheus `/metrics` 格式），但遗留业务应用可能输出私有文本格式。Adapter 容器挂载同一个 `emptyDir` 共享卷（或访问 `localhost`），负责**在 Pod 内部完成“格式翻译”**，避免为了迎合平台规范而侵入式改造主业务代码。
+- **典型场景**：① 将旧应用管道符/空格分隔的原始日志实时转换为标准 JSON 写入 `stdout` 或新文件；② 读取业务内部私有状态接口并暴露标准 Prometheus exporter 端口（如 `mysqld-exporter`、`redis-exporter`）。
+- **精简核心 YAML 片段**：
+
+```yaml
+spec:
+  containers:
+  - name: legacy-app                         # 主容器：仅输出原始非结构化日志
+    image: busybox
+    command: ["sh", "-c", "while true; do echo 'INFO|order-api|ok' >> /var/log/app/raw.log; sleep 5; done"]
+    volumeMounts:
+    - name: shared-logs
+      mountPath: /var/log/app
+  - name: log-adapter                        # Adapter 容器：实时将私有日志转为 JSON
+    image: busybox
+    command:
+    - sh
+    - -c
+    - |
+      tail -n +1 -F /var/log/app/raw.log 2>/dev/null | while IFS='|' read -r lvl svc msg; do
+        printf '{"level":"%s","service":"%s","msg":"%s"}\n' "$lvl" "$svc" "$msg"
+      done
+    volumeMounts:
+    - name: shared-logs
+      mountPath: /var/log/app
+  volumes:
+  - name: shared-logs
+    emptyDir: {}
+```
+
+#### Ambassador（大使/代理转发模式）：外部连接解耦
+
+- **架构原理**：主容器**永远只连接固定的 `127.0.0.1:<本地端口>`**，把复杂的外部拓扑感知、连接池复用、TLS/mTLS 终止、云厂商鉴权、主从读写分离或后端分片路由全部下沉给同 Pod 内的 Ambassador 代理容器处理。环境从开发（直连单机）切到生产（高可用集群/加密隧道）时，**主应用镜像与代码零改动**。
+- **典型场景**：① Cloud SQL Auth Proxy / Vault Agent（自动处理 mTLS 与短期凭据续期）；② PgBouncer / Twemproxy（本地数据库连接池与分片代理）；③ 轻量 Nginx/HAProxy/Envoy 作为本地反向代理，将 `127.0.0.1:8080` 转发至真实后端 Service。
+- **精简核心 YAML 片段**：
+
+```yaml
+spec:
+  initContainers:
+  - name: ambassador-proxy                   # 推荐以原生 Sidecar 部署，确保先于主容器监听端口
+    image: nginx
+    restartPolicy: Always
+    ports:
+    - containerPort: 8080
+    startupProbe:
+      tcpSocket: { port: 8080 }
+      periodSeconds: 2
+    volumeMounts:
+    - name: proxy-conf
+      mountPath: /etc/nginx/conf.d           # 将 127.0.0.1:8080 代理转发至真实后端 Service
+  containers:
+  - name: web-app                            # 主容器：仅需访问 http://127.0.0.1:8080
+    image: busybox
+    command: ["sh", "-c", "sleep 3600"]
+  volumes:
+  - name: proxy-conf
+    configMap:
+      name: ambassador-nginx-conf
+```
+
+#### 四大多容器协作模式速查与选型
+
+| 模式 | 协作方向与共享介质 | 核心职责 | 典型代表 |
+| :--- | :--- | :--- | :--- |
+| **传统 Sidecar** | 伴随主容器（共享卷/网络，`containers[]`） | 增强主容器能力（历史写法，无启停顺序保证） | Fluent Bit 日志收集、配置同步脚本 |
+| **原生 Sidecar** | 伴随主容器（`initContainers[].restartPolicy: Always`） | **先启后退、支持探针、兼容 Job 自动退出** | Envoy 代理、Cloud SQL Proxy、日志采集器 |
+| **Adapter** | **主 → 辅 → 平台**（`emptyDir` 或 `localhost`） | 将异构日志/指标翻译为平台统一标准格式 | 日志转 JSON 适配器、`mysqld-exporter` |
+| **Ambassador** | **主 → 辅 → 外部**（共享 Network，`127.0.0.1`） | 代表主容器连接外部服务，屏蔽拓扑/TLS/分片 | PgBouncer、Cloud SQL Auth Proxy、Nginx 本地代理 |
+
+> **选型逻辑**：“**能一个容器搞定绝不拆两个**”；确实需要辅助容器时，按**职责边界**区分 Sidecar（增强）/ Adapter（格式转换）/ Ambassador（外部代理），并在 Kubernetes v1.38 上优先使用**原生 Sidecar 写法（§4.3.3）** 落地，彻底避开启动竞态与 Job 卡死问题。
 
 ---
 
@@ -471,20 +577,24 @@ stateDiagram-v2
 
 ## 4.7 实验演练指引
 
-本章全部机制均在 [实验 02“解析 Pod”](../manual/02-pod.md)（共 10 个 Lab）中配有对应实操：
+本章全部机制均在 [实验 02“解析 Pod”](../manual/02-pod.md)（共 14 个 Lab：10 必做 / 4 推荐）中配有对应实操：
 
-- **Lab 1–7（基础与配置）**：极简 Pod → 多容器共享网络/卷 → Init 容器顺序执行 → `imagePullPolicy` 验证 → 环境变量 → `command`/`args` 覆盖规则 → 标签与注解。
+- **Lab 1–7（必做 · 基础与配置）**：极简 Pod → 多容器共享网络/卷 → Init 容器顺序执行 → `imagePullPolicy` 验证 → 环境变量 → `command`/`args` 覆盖规则 → 标签与注解。
 - **Lab 8（必做 · 探针）**：验证 `readinessProbe` 失败只摘流不重启、`livenessProbe` 失败触发容器重启。
 - **Lab 9（必做 · 钩子与优雅终止）**：实测 `preStop` 阻塞排空、`SIGTERM` 退出与宽限期控制。
 - **Lab 10（必做 · 资源限制）**：压测 CPU 节流与内存超限触发 `OOMKilled`（Exit Code `137`）。
+- **Lab 11（推荐 · 传统 Sidecar）**：主容器与日志采集边车共享 `emptyDir` 卷透传日志。
+- **Lab 12（推荐 · QoS 等级观察）**：对比 `Guaranteed` / `Burstable` / `BestEffort` 判定与驱逐优先级。
+- **Lab 13（推荐 · 原生 Sidecar）**：实测 `initContainers[].restartPolicy: Always` 的先启后退顺序与 Job 自动完成。
+- **Lab 14（推荐 · Ambassador 与 Adapter）**：通过 `emptyDir` 共享卷演示 Adapter 容器转换日志格式为 JSON，并演示 Ambassador 容器作为本地代理转发至后端 Service。
 
-> 拓展建议：在 v1.38 集群上，可亲手把 Lab 2/Lab 3 改写为 **`initContainers[].restartPolicy: Always`**（原生 Sidecar）与 **`spec.resources`**（Pod 级资源池），直观验证启动顺序、Job 自动退出与共享内存配额效果。
+> 拓展建议：在 v1.38 集群上，可亲手把 Lab 14 的 Adapter 也改写为原生 Sidecar，并为多容器 Pod 叠加 **`spec.resources`**（Pod 级资源池），直观验证启动顺序与共享内存配额效果。
 
 ---
 
 ## 本章小结
 
-- **Pod 共享边界**：`pause` 沙箱持有 Net/UTS/IPC 命名空间与 Pod IP，内部容器共享卷与生命周期、默认隔离 Mount 与 PID；多容器常用 Sidecar / Adapter / Ambassador 三模式。
+- **Pod 共享边界**：`pause` 沙箱持有 Net/UTS/IPC 命名空间与 Pod IP，内部容器共享卷与生命周期、默认隔离 Mount 与 PID；多容器常用 **Sidecar / 原生 Sidecar / Adapter / Ambassador** 四大模式。
 - **容器关键配置**：生产用固定版本号 + `IfNotPresent`（避免 `:latest`）；`command` 覆盖 `ENTRYPOINT`、`args` 覆盖 `CMD`；养成非 root、只读根分区、`drop ALL` 安全基线。
 - **Init 与原生 Sidecar**：普通 Init 串行执行、做完即退、失败重跑；**原生 Sidecar（`initContainers[].restartPolicy: Always`）** 保障“先于主容器启动并过探针、Job 结束自动退出、终止时逆序最后关闭”，全面替代传统 Sidecar。
 - **探针与优雅终止**：`startup` 护慢启动、`readiness` 摘流量、`liveness` 触发重启；`preStop: sleep` 为异步摘除 `EndpointSlice` 赢得收敛窗口，根治滚动更新 502 竞态。
@@ -529,8 +639,14 @@ stateDiagram-v2
     ??? success "查看参考答案"
         默认使用 **`Always`**（每次启动都连接镜像仓库校验 digest）（§4.2.1）。风险有二：① `:latest` 是移动靶，不同时间重启或扩出的 Pod 可能跑着不同代码版本，难以复现与回滚；② 仓库抖动或凭据失效会导致新 Pod 即使本地有缓存也卡在 `ImagePullBackOff`。规避原则：生产永远使用不可变明确版本号 tag + `IfNotPresent`。
 
-!!! tip "CKA 考点标注（域 2：工作负载与调度 15% · 域 5：排障 30%）"
+8. 业务容器只输出自定义格式的文本日志，同时需要连接后端多地加密数据库，在不修改主应用代码的前提下，应该分别引入哪种多容器模式？为什么？
+
+    ??? success "查看参考答案"
+        ① 转换自定义文本日志为平台统一 JSON/指标格式 → **Adapter（适配器模式）**，通过共享 `emptyDir` 读取主容器输出并完成格式标准化（§4.1.3）；② 代理后端加密数据库 → **Ambassador（大使模式）**，主容器仅连接 `127.0.0.1:<本地端口>`，由代理容器屏蔽拓扑、TLS/mTLS 与鉴权细节。两者在 Kubernetes v1.38 中均可声明为**原生 Sidecar（`initContainers[].restartPolicy: Always`）** 以保障先启后退。
+
+!!! tip "CKA / CKAD 考点标注（CKA 域 2 15% · 域 5 30% / CKAD 域 1 20% · 域 3 15%）"
 
     - **必考配置**：三探针（`startup`/`readiness`/`liveness`）参数与区别、`requests`/`limits` 与 **Pod 级 `resources`（v1.38 GA）**、**原生 Sidecar（`initContainers[].restartPolicy: Always`）**、`imagePullPolicy`、`command`/`args` 覆盖、`restartPolicy`
+    - **CKAD 多容器设计模式**：**Sidecar / 原生 Sidecar / Adapter / Ambassador** 选型与实现（共享 `emptyDir` 卷做日志收集与格式转换、`localhost` 本地端口代理、`kubectl logs <pod> -c <container>`）
     - **必考命令**：`kubectl run --command -- <cmd>`、`kubectl logs <pod> -c <container> -p`（查看上次崩溃日志）、`kubectl describe pod`（查 `Events` / `Exit Code` / `OOMKilled`）
     - **高频排障**：`CrashLoopBackOff`（退出码 `137` OOM vs 探针误杀）、`ImagePullBackOff`（镜像名/tag/`imagePullSecrets`）、`PodInitializing`（Init 容器失败或原生 Sidecar 探针未过）、滚动更新瞬间 502（缺 `preStop`）。

@@ -3,8 +3,8 @@
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch04-pod-and-containers/">第 4 章 Pod 与容器</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Native Sidecar GA</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">13 个 Lab（10 必做 / 3 推荐 / 0 可选）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 2 工作负载与调度（15%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">14 个 Lab（10 必做 / 4 推荐 / 0 可选）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%） / CKAD 域 1（20%）</span></div>
 </div>
 
 ## 实验准备
@@ -14,7 +14,7 @@
 - **自包含说明**：本手册所有 YAML 文件已内嵌在对应 Lab 中，**无需克隆任何外部仓库**；按 Lab 中的 `nano xxx.yaml` 步骤创建文件即可
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。新增的 Lab 13 原生 Sidecar 已于 2026-12 在 3 节点 Kubernetes v1.38.0 集群实测通过并回填真实回显。
+    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。新增的 Lab 13 原生 Sidecar 已于 2026-12 在 3 节点 Kubernetes v1.38.0 集群实测通过并回填真实回显；**新增的 Lab 14 参考输出暂标 `⏳ 待 GCP v1.38 集群实测回填`**。
 
 **实验分级**：
 
@@ -33,6 +33,7 @@
 | Lab 11 sidecar 模式实战 | 传统边车容器扩展主容器 | 推荐 |
 | Lab 12 QoS 等级观察 | `Guaranteed`/`Burstable`/`BestEffort` | 推荐 |
 | Lab 13 使用原生 Sidecar 容器 | `initContainers[].restartPolicy: Always` 启停顺序 | 推荐 |
+| Lab 14 多容器协作模式：Ambassador 与 Adapter | `emptyDir` 日志格式适配与本地代理转发 | 推荐 |
 
 ---
 
@@ -1345,9 +1346,226 @@ kubectl delete -f native-sidecar-job.yaml
 
 ---
 
+## Lab 14 多容器协作模式：Ambassador 与 Adapter（推荐）
+
+> **目标**：动手实现 CKAD 高频考察的另外两种多容器协作模式——**Adapter（日志格式适配）** 与 **Ambassador（本地代理转发）**，并与 Lab 11/13 的 Sidecar / 原生 Sidecar 形成完整四模式闭环。
+> **验证概念**：教材 §4.1.3——① **Adapter**：主容器向共享 `emptyDir` 卷写入非结构化原始日志，Adapter 容器实时将其转换为平台统一的 JSON 格式；② **Ambassador**：主容器仅访问固定本地地址 `127.0.0.1:8080`，由同 Pod 内的代理容器负责转发至真实后端 Service（`backend-svc:80`），对主应用屏蔽后端拓扑与端口变化。
+
+### 步骤 A：Adapter 模式（`emptyDir` 日志格式适配）
+
+创建一个包含 `legacy-app`（写出管道符分隔原始日志）与 `log-adapter`（转换并输出 JSON 格式到 `stdout` 和 `/var/log/app/structured.json`）的 Pod：
+
+```bash
+nano adapter-demo.yaml
+```
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: adapter-demo
+spec:
+  containers:
+  - name: legacy-app                   # 主容器：输出非结构化私有格式日志
+    image: busybox
+    command:
+    - sh
+    - -c
+    - |
+      i=1
+      while true; do
+        echo "INFO|$(date -u +%Y-%m-%dT%H:%M:%SZ)|order-api|req_${i}_ok" >> /var/log/app/raw.log
+        i=$((i + 1))
+        sleep 3
+      done
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log/app
+  - name: log-adapter                  # Adapter 容器：读取 raw.log 并转为标准 JSON
+    image: busybox
+    command:
+    - sh
+    - -c
+    - |
+      touch /var/log/app/raw.log
+      tail -n +1 -F /var/log/app/raw.log 2>/dev/null | while IFS='|' read -r lvl ts svc msg; do
+        [ -n "$lvl" ] && printf '{"level":"%s","ts":"%s","service":"%s","msg":"%s"}\n' "$lvl" "$ts" "$svc" "$msg" | tee -a /var/log/app/structured.json
+      done
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log/app
+  volumes:
+  - name: logs
+    emptyDir: {}                       # Pod 级共享卷：连接主容器与 Adapter
+```
+
+!!! note "配置要点"
+
+    - `legacy-app` 与 `log-adapter` 挂载同一个 `emptyDir` 卷 `logs` 到 `/var/log/app`，零网络开销共享本地文件。
+    - `log-adapter` 启动时先执行 `touch /var/log/app/raw.log`，再用 `tail -n +1 -F` 持续跟踪并按 `|` 拆分字段，通过 `printf` 输出标准 JSON 并 `tee -a` 写入 `structured.json` 与容器 `stdout`。
+    - 对比 Lab 11 的普通日志透传 Sidecar，**Adapter 的核心价值在于“改变输出格式以适配平台统一标准”**，无需修改主应用代码。
+
+部署 Pod 并对比原始日志与适配后的 JSON 输出：
+
+```bash
+kubectl apply -f adapter-demo.yaml
+kubectl wait --for=condition=Ready pod/adapter-demo --timeout=60s
+sleep 7
+kubectl exec adapter-demo -c legacy-app -- cat /var/log/app/raw.log
+kubectl logs adapter-demo -c log-adapter --tail=5
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+pod/adapter-demo created
+pod/adapter-demo condition met
+
+# raw.log（主容器原始非结构化日志）
+INFO|2026-12-31T01:00:01Z|order-api|req_1_ok
+INFO|2026-12-31T01:00:04Z|order-api|req_2_ok
+
+# kubectl logs adapter-demo -c log-adapter（Adapter 适配后的标准 JSON）
+{"level":"INFO","ts":"2026-12-31T01:00:01Z","service":"order-api","msg":"req_1_ok"}
+{"level":"INFO","ts":"2026-12-31T01:00:04Z","service":"order-api","msg":"req_2_ok"}
+```
+
+!!! info "观察点"
+    主容器 `raw.log` 仍保留原有管道符格式，而 `kubectl logs adapter-demo -c log-adapter`（及共享卷中的 `structured.json`）已变为可直接被日志平台解析的标准 JSON 行——验证了 **Adapter 对主业务零侵入完成格式转换**。
+
+### 步骤 B：Ambassador 模式（本地端口代理转发）
+
+先创建一个模拟后端服务 `backend-svc`（`nginx` 监听 `80` 端口），再部署 `ambassador-demo` Pod，其中 `ambassador` 代理容器使用 `nginx`（推荐原生 Sidecar 写法）监听 `127.0.0.1:8080` 并反向代理至 `backend-svc:80`：
+
+```bash
+nano ambassador-demo.yaml
+```
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend-demo
+  labels:
+    app: backend-demo
+spec:
+  containers:
+  - name: nginx
+    image: nginx
+    command:
+    - sh
+    - -c
+    - "echo 'hello from backend-svc (port 80)' > /usr/share/nginx/html/index.html && exec nginx -g 'daemon off;'"
+    ports:
+    - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc
+spec:
+  selector:
+    app: backend-demo
+  ports:
+  - port: 80
+    targetPort: 80
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ambassador-nginx-conf
+data:
+  default.conf: |
+    server {
+      listen 127.0.0.1:8080;
+      location / {
+        proxy_pass http://backend-svc.default.svc.cluster.local:80;
+        add_header X-Via "ambassador-proxy" always;
+      }
+    }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ambassador-demo
+spec:
+  initContainers:
+  - name: ambassador                   # 原生 Sidecar 写法：先监听 127.0.0.1:8080 再启动主容器
+    image: nginx
+    restartPolicy: Always
+    startupProbe:
+      tcpSocket:
+        port: 8080
+      periodSeconds: 2
+      failureThreshold: 15
+    volumeMounts:
+    - name: proxy-conf
+      mountPath: /etc/nginx/conf.d
+  containers:
+  - name: app                          # 主容器：仅知道 127.0.0.1:8080，不感知后端域名/端口
+    image: busybox
+    command: ["sh", "-c", "sleep 3600"]
+  volumes:
+  - name: proxy-conf
+    configMap:
+      name: ambassador-nginx-conf
+```
+
+!!! note "配置要点"
+
+    - `ambassador` 与 `app` 共享同一个 Pod Network 命名空间，`app` 访问 `http://127.0.0.1:8080` 直接走本地回环到达 `ambassador`。
+    - `ambassador` 将请求转发至真实后端 `backend-svc.default.svc.cluster.local:80`，并在响应头附加 `X-Via: ambassador-proxy` 便于验证流量路径。
+    - 采用 `initContainers[].restartPolicy: Always`（原生 Sidecar）确保 `ambassador` 先通过 `startupProbe` 监听 `8080` 后主容器才启动，消除启动期 `Connection Refused` 竞态。
+    - 后续若需切换为 HTTPS/mTLS、添加认证头或更换后端地址，只需更新 `ConfigMap`，**主容器代码与地址零改动**。
+
+应用清单并从 `app` 容器内请求 `127.0.0.1:8080` 验证代理转发：
+
+```bash
+kubectl apply -f ambassador-demo.yaml
+kubectl wait --for=condition=Ready pod/backend-demo pod/ambassador-demo --timeout=60s
+kubectl exec ambassador-demo -c app -- wget -S -qO- http://127.0.0.1:8080 2>&1
+kubectl logs ambassador-demo -c ambassador --tail=3
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+pod/backend-demo created
+service/backend-svc created
+configmap/ambassador-nginx-conf created
+pod/ambassador-demo created
+pod/backend-demo condition met
+pod/ambassador-demo condition met
+
+# kubectl exec ambassador-demo -c app -- wget -S -qO- http://127.0.0.1:8080 2>&1
+  HTTP/1.1 200 OK
+  Server: nginx/...
+  X-Via: ambassador-proxy
+  ...
+hello from backend-svc (port 80)
+
+# kubectl logs ambassador-demo -c ambassador --tail=3
+127.0.0.1 - - [31/Dec/2026:01:05:00 +0000] "GET / HTTP/1.1" 200 33 "-" "Wget"
+```
+
+!!! info "观察点"
+    1. 主容器 `app` 访问的是本地回环 `127.0.0.1:8080`，却收到了来自后端 `backend-svc`（`80` 端口）的响应体 `hello from backend-svc (port 80)`。
+    2. 响应头出现 `X-Via: ambassador-proxy`，且 `ambassador` 容器访问日志记录了来自 `127.0.0.1` 的请求，证明流量确实经由本地 Ambassador 代理转发。
+    3. `kubectl get pod ambassador-demo` 显示 `READY 2/2`（原生 Sidecar 计入 Ready 容器数）。
+
+!!! tip "CKAD 考点"
+    CKAD 域 1（20%）常以“在既有 Pod 中新增一个辅助容器共享 `emptyDir` 处理/转换日志，或通过 `localhost` 代理访问外部服务”出题。记住速查口诀：**增强能力用 Sidecar、转换格式用 Adapter、代理外部用 Ambassador**；需要保证启停顺序时统一加 `initContainers[].restartPolicy: Always`。
+
+**清理**
+
+```bash
+kubectl delete -f ambassador-demo.yaml
+kubectl delete -f adapter-demo.yaml
+```
+
+---
+
 ## 本章小结
 
-本章通过 13 个实验，掌握了 Pod 的核心概念与操作：
+本章通过 14 个实验，掌握了 Pod 的核心概念与操作：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
 |:---|:---|:---|:---:|
@@ -1364,13 +1582,14 @@ kubectl delete -f native-sidecar-job.yaml
 | Lab 11 sidecar 模式实战 | 主容器 + 日志采集 sidecar 共享卷；统一日志出口 | 多容器共享 `emptyDir`、sidecar 转发 `stdout` | 推荐 |
 | Lab 12 QoS 等级观察 | `Guaranteed`/`Burstable`/`BestEffort` 判定与驱逐优先级 | `status.qosClass`、`jsonpath` 提取 | 推荐 |
 | Lab 13 使用原生 Sidecar 容器 | 先启后退保障；不阻塞 Job 完成 | `initContainers[].restartPolicy: Always`、`startupProbe` | 推荐 |
+| Lab 14 多容器协作模式：Ambassador 与 Adapter | 日志格式标准化适配与本地端口代理转发 | `emptyDir` + 格式转换、`127.0.0.1:8080` + Nginx 反向代理 | 推荐 |
 
 **核心认知**：
 
 1. **Pod 是 K8s 的最小调度单元**——一个或多个容器共享网络/存储/生命周期，是后续所有工作负载（Deployment/Job/DaemonSet）的基础
 2. **声明式 API**：YAML 声明“要什么”（期望状态），系统补齐默认值并维护实际状态（`status`）
 3. **排查思路**：`get -o wide` 看调度/IP → `describe` 看状态/事件 → `logs` 看日志 → `exec` 进容器
-4. **多容器四形态**：普通多容器（Lab 2）→ Init 容器（Lab 3，先跑后退）→ 传统 sidecar（Lab 11）→ **原生 Sidecar（Lab 13，`initContainers[].restartPolicy: Always`）**
+4. **多容器协作体系**：普通多容器（Lab 2）→ Init 容器（Lab 3，先跑后退）→ 传统 Sidecar（Lab 11）→ **原生 Sidecar（Lab 13，`initContainers[].restartPolicy: Always`）** → **Adapter 格式适配与 Ambassador 本地代理（Lab 14）**
 5. **探针三兄弟**（Lab 8）：`readiness` 摘流量、`liveness` 重启、`startup` 保护慢启动——是“自愈”和“无损发布”的感知层
 6. **优雅终止**（Lab 9）：`preStop` + 宽限期保证下线不丢请求——滚动更新、节点 `drain` 都依赖它
 7. **资源声明**（Lab 10）：`requests` 是调度承诺、`limits` 是运行时上限——内存 `limits` 是生产底线（超限 OOM 被 `SIGKILL`）

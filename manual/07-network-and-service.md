@@ -2,19 +2,19 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch09-services-load-balancing-networking/">第 9 章 服务、负载均衡与网络</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Envoy Gateway v1.10</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">8 个 Lab（6 必做 / 1 推荐 / 1 可选）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 3 服务与网络（20%）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Envoy Gateway v1.10 · Traefik v3.8</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">8 个 Lab（6 必做 / 2 推荐 / 0 可选）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 3（20%）· CKAD 域 5（20%）· CKS Ingress+TLS（15%）</span></div>
 </div>
 
 ## 实验准备
 
-- **前置条件**：已完成 [实验 01](01-cluster-installation.md) 部署的 3 节点集群（`node1=master`，`node2/node3=worker`，均 `Ready`，CNI 为 Calico），当前 `kubectl` 上下文为 `kubernetes-admin@kubernetes`
+- **前置条件**：已完成 [实验 01](01-cluster-installation.md) 部署的 3 节点集群（`node1=master`，`node2/node3=worker`，均 `Ready`，CNI 为 Calico），当前 `kubectl` 上下文为 `kubernetes-admin@kubernetes`；Lab 5 与 Lab 8 需提前安装 **Helm v4**（`helm version` 确认）
 - **自包含说明**：本实验所有 YAML 已内嵌在各 Lab 中，按步骤创建即可，无需克隆外部仓库
 - **工作目录**：本章实验在 `~/k8slab/svc` 下进行（`mkdir -p ~/k8slab/svc && cd ~/k8slab/svc`）
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际 Pod IP、节点分布与 `AGE` 会因环境不同而异，请重点关注输出**结构与关键字段**。标有“待集群实测回填”的新增步骤（Lab 5 Gateway API）将在 GCP v1.38 3 节点集群实测后同步真实输出。
+    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际 Pod IP、节点分布与 `AGE` 会因环境不同而异，请重点关注输出**结构与关键字段**。Lab 5 Envoy Gateway 输出已于 GCP v1.38.0 集群实测验证；新增的 Lab 8 Traefik Ingress + TLS 参考输出已显式标注 `⏳ 待 GCP v1.38 集群实测回填`。
 
 **实验分级**：
 
@@ -27,7 +27,7 @@
 | Lab 5 使用 Gateway API（Envoy Gateway）发布服务 | `GatewayClass`/`Gateway`/`HTTPRoute`、金丝雀分流与 TLS（CKA 必考） | 必做 |
 | Lab 6 NetworkPolicy 入站白名单隔离 | 默认全通 → Ingress 白名单防火墙 | 必做 |
 | Lab 7 NetworkPolicy Egress 出站隔离（推荐） | 出站白名单 + 放行 CoreDNS（53/UDP） | 推荐 |
-| Lab 8 传统 Ingress 规则与迁移对照（可选·进阶） | 兼容老集群维护与 `ingress-nginx` 退役迁移对照 | 可选·进阶 |
+| Lab 8 Ingress 多路径路由与 TLS 终止实战（Traefik）（推荐） | Helm 部署 Traefik、自签 SAN 证书、`Prefix`/`Exact` 路由与迁移对照 | 推荐 |
 
 ---
 
@@ -654,41 +654,268 @@ kubectl delete svc echo-svc other-svc
 
 ---
 
-## Lab 8 传统 Ingress 规则与迁移对照（可选·进阶）
+## Lab 8 Ingress 多路径路由与 TLS 终止实战（Traefik）（推荐）
 
-> **目标**：了解企业存量集群仍在运行的 `networking.k8s.io/v1` Ingress 对象写法，掌握将其翻译为 Gateway API `HTTPRoute` 的迁移对照思路。
-> **验证概念**：教材 §9.4.5——Ingress 对象与控制器解耦、`spec.ingressClassName` 写法以及与 Gateway API 的字段对应关系。
+> **目标**：使用 Helm v4 在集群中部署仍在积极维护的轻量 **Traefik（v3.8）** Ingress Controller，自签含 SAN 扩展的 TLS 证书并存入 `kubernetes.io/tls` Secret，部署多路径（`/` `Prefix`、`/v1` `Prefix`、`/healthz` `Exact`）+ `spec.tls` 的 `networking.k8s.io/v1` `Ingress`，通过 `curl -k` / `--cacert` + `--resolve` 验证 HTTPS 路由与 TLS 终止，并完成与 Lab 5 Gateway API 的迁移对照。
+> **验证概念**：教材 §9.4.4–§9.4.5——`ingressClassName` 与 `IngressClass` 绑定、`pathType`（`Exact` vs `Prefix` 分段匹配）差异、`kubernetes.io/tls` Secret 终止 TLS 以及从 `ingress-nginx` 迁移至 Gateway API 的映射关系。
 
-!!! danger "安全与退役警示（2026-03）"
-    社区 `kubernetes/ingress-nginx` 已于 **2026 年 3 月 24 日正式归档退役（EOL）**，不再发布任何 CVE 安全补丁。**生产环境严禁新部署社区 `ingress-nginx`**；本 Lab 仅用于学习维护老集群与对照迁移至 Lab 5 的 Gateway API。
+!!! danger "安全基线与退役警示（2026-03）"
+    社区 `kubernetes/ingress-nginx` 已于 **2026 年 3 月 24 日正式归档退役（EOL）**，不再发布任何 CVE 安全补丁，**生产与教学均严禁新部署社区 `ingress-nginx`**。由于现行 **CKAD（域 5，20%）与 CKS（15%，Ingress + TLS 加固）考纲仍直接考查 `networking.k8s.io/v1` `Ingress` 资源**，本 Lab 选用仍在积极维护的轻量 **Traefik** 承载真机实操，同时保留与 Lab 5 Gateway API 的完整迁移对照。
 
-标准 `networking.k8s.io/v1` Ingress 清单示例（对比 Lab 5 的 `HTTPRoute`）：
+**① 使用 Helm v4 安装轻量 Traefik Ingress Controller**：
+
+```bash
+# 使用 Helm v4 直接从 OCI 仓库安装 Traefik Chart 43.4.0（默认镜像 traefik:v3.8.3）
+# 若处于无 OCI 代理环境，可改用经典仓库：
+#   helm repo add traefik https://traefik.github.io/charts && helm repo update
+#   helm install traefik traefik/traefik --version 43.4.0 ...
+helm install traefik oci://ghcr.io/traefik/helm/traefik \
+  --version 43.4.0 \
+  -n traefik --create-namespace \
+  --set service.spec.type=NodePort \
+  --set ingressClass.enabled=true \
+  --set ingressClass.isDefaultClass=false \
+  --set providers.kubernetesIngress.enabled=true
+
+# 等待控制器 Deployment 就绪并检查 Service 与 IngressClass
+kubectl wait --timeout=3m -n traefik deployment/traefik --for=condition=Available
+kubectl get pods,svc -n traefik
+kubectl get ingressclass traefik
+```
+
+!!! warning "生产避坑：Traefik Helm Chart v40+ 的 `service.spec.type` 变更"
+    Traefik Chart 从 v40.0.0 起将 Service 类型参数从 `service.type` 迁至 **`service.spec.type`**；若沿用旧写法 `service.type=NodePort`，Chart 会静默忽略并回退为 `LoadBalancer`。本 Lab 不固定 `nodePort` 号段，交由集群自动分配，避免与 Lab 3（`30080`）或 Lab 5 Envoy Gateway 冲突。
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意，实际 Pod 哈希/IP/NodePort 因环境而异）
+NAME                           READY   STATUS    RESTARTS   AGE
+pod/traefik-xxxxxxxxxx-xxxxx   1/1     Running   0          25s
+
+NAME              TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+service/traefik   NodePort   10.98.xxx.xxx   <none>        80:3xxxx/TCP,443:3xxxx/TCP   25s
+
+NAME                                     CONTROLLER                     PARAMETERS   AGE
+ingressclass.networking.k8s.io/traefik   traefik.io/ingress-controller  <none>       25s
+```
+
+!!! info "观察点"
+    确认 `deployment/traefik` 达到 `1/1 Running`、`service/traefik` 类型为 `NodePort`（而非卡在 `LoadBalancer <pending>`），且集群级 `IngressClass` `traefik` 已注册（`CONTROLLER` 为 `traefik.io/ingress-controller`）。`ingressClass.isDefaultClass=false` 确保它不会误接管其他未指定 `ingressClassName` 的 Ingress 对象。
+
+**② 准备两个独立的后端演示服务（自包含，不依赖 Lab 1 是否已清理）**：
+
+```bash
+kubectl create deployment web-default --image=nginx:1.27 --replicas=1
+kubectl expose deployment web-default --port=80 --target-port=80
+
+kubectl create deployment api-v1 --image=katacoda/docker-http-server --replicas=1
+kubectl expose deployment api-v1 --port=80 --target-port=80
+
+kubectl rollout status deployment/web-default deployment/api-v1
+kubectl get svc web-default api-v1
+```
+
+**③ 使用 `openssl` 生成含 SAN 扩展的自签证书并创建 TLS Secret**：
+
+```bash
+# 生成自签 RSA 2048 证书（必须包含 subjectAltName 与 basicConstraints，供 OpenSSL 3 / curl 8.x 严格校验）
+openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout ingress.key -out ingress.crt -days 365 \
+  -subj "/CN=ingress.example.com/O=K8sLab" \
+  -addext "subjectAltName=DNS:ingress.example.com" \
+  -addext "basicConstraints=critical,CA:TRUE"
+
+# 存入同命名空间（default）的 kubernetes.io/tls Secret
+kubectl create secret tls ingress-tls --cert=ingress.crt --key=ingress.key -n default
+kubectl describe secret ingress-tls -n default
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填
+Name:         ingress-tls
+Namespace:    default
+Labels:       <none>
+Annotations:  <none>
+
+Type:  kubernetes.io/tls
+
+Data
+====
+tls.crt:  12xx bytes
+tls.key:  17xx bytes
+```
+
+!!! info "观察点"
+    `Type` 必须为 **`kubernetes.io/tls`**，且 `Data` 下固定包含 `tls.crt` 与 `tls.key` 两个键；若误用 `--from-file` 随意命名键名，Ingress Controller 将无法识别证书并退回默认自签证书。现代客户端（Ubuntu 24.04 自带 `curl` 8.x / OpenSSL 3）在 `--cacert` 校验模式下强制检查 **`subjectAltName`（SAN）**，缺少 SAN 会直接报证书主机名不匹配错误。
+
+**④ 部署多路径 + TLS 终止的 `networking.k8s.io/v1` Ingress（`demo-ingress.yaml`）**：
 
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: katacoda-ingress
+  name: demo-ingress
+  namespace: default
 spec:
-  ingressClassName: nginx          # 对应 Gateway API 的 GatewayClass / Gateway
+  ingressClassName: traefik
   tls:
   - hosts:
-    - hello.example.com
-    secretName: hello-tls          # 对应 Gateway listeners[].tls.certificateRefs
+    - ingress.example.com
+    secretName: ingress-tls
   rules:
-  - host: hello.example.com        # 对应 HTTPRoute spec.hostnames
+  - host: ingress.example.com
     http:
       paths:
-      - path: /                    # 对应 HTTPRoute rules[].matches[].path
+      - path: /healthz
+        pathType: Exact
+        backend:
+          service:
+            name: api-v1
+            port:
+              number: 80
+      - path: /v1
         pathType: Prefix
         backend:
           service:
-            name: katacoda         # 对应 HTTPRoute rules[].backendRefs
+            name: api-v1
+            port:
+              number: 80
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: web-default
             port:
               number: 80
 ```
 
-> **迁移提效工具**：在存量集群执行 `ingress2gateway print --providers=ingress-nginx` 可将现有 Ingress 与常见注解自动转换为标准 `Gateway` + `HTTPRoute` YAML 草案，大幅降低迁移人工成本。（本 Lab 为对照阅读与按需演练，无集群残留资源。）
+!!! note "配置要点"
+
+    - `spec.ingressClassName: traefik`：显式绑定步骤 ① 创建的 Traefik 控制器（弃用旧注解 `kubernetes.io/ingress.class`）
+    - `spec.tls`：`hosts` 列出启用 HTTPS 的域名（须与 `rules[].host` 及证书 SAN 匹配），`secretName` 指向同命名空间的 `kubernetes.io/tls` Secret，由 Traefik 在 443 入口完成 TLS 终止
+    - `pathType: Exact`（`/healthz`）：仅逐字符精确命中 `/healthz`；`/healthz/extra` 不会命中该条，而是回落到 `/`（`web-default` nginx 返回 404）
+    - `pathType: Prefix`（`/v1`）：按 `/` 分段前缀匹配，命中 `/v1` 与 `/v1/orders`，但不会误命中 `/v10`（回落到 `/` 返回 404）
+    - 后端统一指向四层 Service（`api-v1` / `web-default`）端口 `80`，由 `katacoda/docker-http-server` 对任意子路径返回 `200` 与 Pod 主机名，无需任何厂商私有重写注解即可直观区分路由结果
+
+!!! tip "CKAD / CKS 考点：`kubectl create ingress` 命令式速写"
+    考场可用以下命令秒速生成基础骨架，再补充 `pathType: Exact` 与多路径：
+    `kubectl create ingress demo-ingress --class=traefik --rule="ingress.example.com/v1=api-v1:80,tls=ingress-tls" --dry-run=client -o yaml > demo-ingress.yaml`
+
+应用清单并查看 Ingress 状态与规则摘要：
+
+```bash
+kubectl apply -f demo-ingress.yaml
+kubectl get ingress demo-ingress
+kubectl describe ingress demo-ingress
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填
+NAME           CLASS     HOSTS                 ADDRESS   PORTS     AGE
+demo-ingress   traefik   ingress.example.com             80, 443   10s
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填
+Name:             demo-ingress
+Labels:           <none>
+Namespace:        default
+Ingress Class:    traefik
+Default backend:  <default>
+TLS:
+  ingress-tls terminates ingress.example.com
+Rules:
+  Host                 Path  Backends
+  ----                 ----  --------
+  ingress.example.com
+                       /healthz   api-v1:80 (<pod-ip>:80)
+                       /v1        api-v1:80 (<pod-ip>:80)
+                       /          web-default:80 (<pod-ip>:80)
+```
+
+!!! info "观察点"
+    `describe` 输出中重点核对三项：① `Ingress Class: traefik`；② `TLS: ingress-tls terminates ingress.example.com`（确认 Secret 绑定正确）；③ `Rules` 下每个后端均已解析出真实 `<pod-ip>:80` 而非 `<error>` 或 `<none>`。裸机/无云 LB 环境下 `ADDRESS` 列可能暂时为空，属于正常现象，直接通过 `service/traefik` 的 `ClusterIP` 或 `NodePort` 即可验证流量。
+
+**⑤ 使用 `curl -k` / `--cacert` + `--resolve` 验证多路径路由与 TLS 终止**：
+
+```bash
+# 获取 Traefik Service 的 ClusterIP 与自动分配的 HTTPS NodePort
+TRAEFIK_IP=$(kubectl get svc traefik -n traefik -o jsonpath='{.spec.clusterIP}')
+TRAEFIK_HTTPS_NP=$(kubectl get svc traefik -n traefik -o jsonpath='{.spec.ports[?(@.name=="websecure")].nodePort}')
+echo "Traefik ClusterIP: ${TRAEFIK_IP}, HTTPS NodePort: ${TRAEFIK_HTTPS_NP}"
+
+# 1. 快速跳过证书校验验证 HTTPS 路由（-k）
+curl -sk --resolve "ingress.example.com:443:${TRAEFIK_IP}" "https://ingress.example.com/" | grep -o "Welcome to nginx!"
+
+# 2. 使用自签证书严格校验 TLS 信任链与 SAN（不加 -k！）
+curl -s --cacert ingress.crt --resolve "ingress.example.com:443:${TRAEFIK_IP}" "https://ingress.example.com/v1"
+curl -s --cacert ingress.crt --resolve "ingress.example.com:443:${TRAEFIK_IP}" "https://ingress.example.com/v1/orders"
+
+# 3. 验证 Prefix 分段边界（/v10 不匹配 /v1，回落 / 命中 nginx 返回 404）
+curl -s -o /dev/null -w "GET /v10 -> HTTP %{http_code}\n" \
+  --cacert ingress.crt --resolve "ingress.example.com:443:${TRAEFIK_IP}" "https://ingress.example.com/v10"
+
+# 4. 验证 Exact 精确匹配边界（/healthz 命中 api-v1 返回 200；/healthz/extra 回落 nginx 返回 404）
+curl -s -o /dev/null -w "GET /healthz -> HTTP %{http_code}\n" \
+  --cacert ingress.crt --resolve "ingress.example.com:443:${TRAEFIK_IP}" "https://ingress.example.com/healthz"
+curl -s -o /dev/null -w "GET /healthz/extra -> HTTP %{http_code}\n" \
+  --cacert ingress.crt --resolve "ingress.example.com:443:${TRAEFIK_IP}" "https://ingress.example.com/healthz/extra"
+
+# 5. 检查 Traefik 实际出示的 TLS 证书主题、颁发者与 SAN
+echo | openssl s_client -servername ingress.example.com -connect "${TRAEFIK_IP}:443" 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -ext subjectAltName
+
+# 6.（可选）通过节点 NodePort 访问验证
+curl -s --cacert ingress.crt --resolve "ingress.example.com:${TRAEFIK_HTTPS_NP}:192.168.0.11" \
+  "https://ingress.example.com:${TRAEFIK_HTTPS_NP}/v1"
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填
+Traefik ClusterIP: 10.98.xxx.xxx, HTTPS NodePort: 3xxxx
+Welcome to nginx!
+<h1>This request was processed by host: api-v1-xxxxxxxxxx-xxxxx</h1>
+<h1>This request was processed by host: api-v1-xxxxxxxxxx-xxxxx</h1>
+GET /v10 -> HTTP 404
+GET /healthz -> HTTP 200
+GET /healthz/extra -> HTTP 404
+subject=CN = ingress.example.com, O = K8sLab
+issuer=CN = ingress.example.com, O = K8sLab
+X509v3 Subject Alternative Name:
+    DNS:ingress.example.com
+<h1>This request was processed by host: api-v1-xxxxxxxxxx-xxxxx</h1>
+```
+
+!!! info "观察点"
+    逐项核对四个核心现象：① `--cacert ingress.crt`（**不加 `-k`**）验证通过，证明证书链与 SAN 均严格有效；② `/v1` 与 `/v1/orders` 均命中 `api-v1`，而 `/v10` 返回 `404`（证明 `Prefix` 按 `/` 分段匹配）；③ `/healthz` 返回 `200` 而 `/healthz/extra` 返回 `404`（证明 `Exact` 逐字符匹配）；④ `openssl s_client` 打印的 `subject` 与 `DNS:ingress.example.com` 正是步骤 ③ 创建的 `ingress-tls` Secret 证书，证明 **Traefik 已在 443 入口成功终止 TLS**。
+
+**⑥ 与 Lab 5 Gateway API 的迁移对照（`ingress2gateway`）**：
+
+| Ingress 字段（本 Lab） | Gateway API 对等字段（Lab 5） | 角色归属变化 |
+|:---|:---|:---|
+| `spec.ingressClassName` | `GatewayClass` + `Gateway.spec.gatewayClassName` | 基础设施团队独立管理 |
+| `spec.tls[].secretName` / `hosts` | `Gateway.spec.listeners[].tls.certificateRefs` / `hostname` | 平台运维统一治理证书 |
+| `spec.rules[].host` | `HTTPRoute.spec.hostnames` | 业务开发仅管自身路由 |
+| `http.paths[].path` / `pathType` | `HTTPRoute.spec.rules[].matches[].path`（`PathPrefix`/`Exact`） | 无需厂商私有注解 |
+| `http.paths[].backend.service` | `HTTPRoute.spec.rules[].backendRefs`（原生支持 `weight`） | 原生金丝雀流量切分 |
+
+> **迁移提效工具**：在存量集群执行 `ingress2gateway print --providers=ingress-nginx`（若迁移 Traefik 存量则视版本指定对应 provider）可将现有 Ingress 与常见注解自动转换为标准 `Gateway` + `HTTPRoute` YAML 草案，大幅降低从已退役 `ingress-nginx` 迁往 Lab 5 Envoy Gateway 的人工成本。
+
+**清理（卸载 Traefik 并删除全部实验资源，避免与后续实验端口或控制器冲突）**
+
+```bash
+kubectl delete -f demo-ingress.yaml
+kubectl delete secret ingress-tls -n default
+kubectl delete deployment web-default api-v1 -n default
+kubectl delete svc web-default api-v1 -n default
+rm -f ingress.crt ingress.key demo-ingress.yaml
+
+# 卸载 Traefik Helm Release 并清理命名空间与残留 IngressClass
+helm uninstall traefik -n traefik
+kubectl delete namespace traefik
+kubectl get ingressclass
+```
+
+> **提示**：Helm 默认不会在 `uninstall` 时删除 CRD（如 `ingressroutes.traefik.io`、`middlewares.traefik.io`）；它们不影响后续标准 `Ingress` 或 Lab 5 Envoy Gateway 实验。若需彻底清理集群内 Traefik CRD，可按需执行 `kubectl get crd -o name | grep traefik.io | xargs -r kubectl delete`。
 
 ---
 
@@ -703,7 +930,7 @@ spec:
 | Lab 5 使用 Gateway API 发布服务 | 角色分离路由、金丝雀权重与 TLS | `GatewayClass`、`Gateway`、`HTTPRoute`、Envoy Gateway | 必做 |
 | Lab 6 NetworkPolicy 入站隔离 | 默认全通 → 白名单防火墙 | `podSelector`、`policyTypes: [Ingress]` | 必做 |
 | Lab 7 NetworkPolicy Egress | 出站隔离与精准放行 DNS | `Egress`、AND 语义、53/UDP+TCP | 推荐 |
-| Lab 8 传统 Ingress 与迁移对照 | 存量 Ingress 结构与迁移映射 | `ingressClassName`、`ingress2gateway` | 可选·进阶 |
+| Lab 8 Ingress 多路径路由与 TLS 终止实战（Traefik） | Traefik 部署、自签 TLS、`Prefix`/`Exact` 多路径与迁移对照 | `ingressClassName`、`pathType`、`kubernetes.io/tls`、`ingress2gateway` | 推荐 |
 
 **与后续实验的衔接**：
 

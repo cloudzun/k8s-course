@@ -1,25 +1,27 @@
 # 第 1 章 容器与云原生基础
 
 <div class="k8s-chapter-meta">
-  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">OCI v1.1 · cgroup v2 · containerd 2.2</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">3 学时（理论 2.5h + 热身 0.5h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">OCI v1.1 · cgroup v2 · containerd 2.4.x</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKAD · CKS</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（理论 2.5h + 镜像构建实验 1.5h）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value">无（课程起点，建议熟悉 Linux 基础命令）</span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value">无强制实验 · 可选热身衔接 <a href="../../manual/01-cluster-installation/">实验 01</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">前置底座（支撑运行时与排障）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/15-container-image-build/">实验 15 容器镜像构建与瘦身</a>（衔接 <a href="../../manual/01-cluster-installation/">实验 01</a>）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKAD 域 1（20%）/ CKS 域 5（最小化镜像）· CKA 前置底座</span></div>
 </div>
 
-> 本章是整门课程的技术地基：在进入 Kubernetes（第 2 章）之前，先把“容器到底是什么、它靠 Linux 内核哪些机制隔离与限额、OCI 运行时链路如何分层解耦、为什么单机容器扛不住生产规模、以及云原生生态为何收敛到 Kubernetes”一次讲透。全文统一对齐现代 Linux **cgroup v2**、**containerd 2.2** 与 **Kubernetes v1.38** 基线。
+> 本章是整门课程的技术地基：在进入 Kubernetes（第 2 章）之前，先把“容器到底是什么、它靠 Linux 内核哪些机制隔离与限额、OCI 运行时链路如何分层解耦、如何按生产与安全标准构建极简 OCI 镜像、为什么单机容器扛不住生产规模、以及云原生生态为何收敛到 Kubernetes”一次讲透。全文统一对齐现代 Linux **cgroup v2**、**containerd 2.4.x** 与 **Kubernetes v1.38** 基线。
 
 ## 学习目标
 
 学完本章，你应该能够：
 
 1. 准确说明虚拟机与容器的本质差异，并解释 Linux **Namespaces（隔离）** 与 **cgroups v2（限额）** 的底层协作原理
-2. 解释镜像分层与 **OverlayFS（写时复制）** 机制，说清“容器为什么默认无持久化”及多阶段构建瘦身原则
+2. 解释镜像分层与 **OverlayFS（写时复制）** 机制，说清“容器为什么默认无持久化”及指令分层缓存优化原则
 3. 完整画出 **OCI 运行时调用链路**（`kubelet` → CRI → `containerd` → `containerd-shim-runc-v2` → `runc` → Linux 内核），并说明每一层的解耦价值
-4. 区分 Docker 的镜像/容器/仓库三要素，以及 Docker 与 `containerd` 在 OCI 标准下的分工关系
-5. 分析容器化应用在**单机场景**下的七大生产痛点，说明“为什么必须引入编排器”
-6. 阐述云原生定义、现代 CNCF 全景核心层次，并对比 Kubernetes / Docker Swarm / Apache Mesos / HashiCorp Nomad，给出编排器选型逻辑
+4. 掌握 **独立守护进程构建路线**（`nerdctl` + `buildkitd` 为主线，`docker` / `dockerd` 等价对照），并能清晰区分 `docker` / `nerdctl` / `crictl` / `ctr` 的职责与命名空间边界
+5. 按 **CKAD 域 1** 与 **CKS 域 5** 要求编写与优化 Dockerfile：利用指令缓存与 `.dockerignore`、实施**多阶段构建（Multi-stage Build）**、坚持**非 root 数字 UID 运行**与 **Distroless / Alpine 极简镜像**原则，并完成 OCI 镜像归档导出（tar）与导入 `containerd`（`k8s.io` 命名空间）
+6. 分析容器化应用在**单机场景**下的七大生产痛点，说明“为什么必须引入编排器”
+7. 阐述云原生定义、现代 CNCF 全景核心层次，并对比 Kubernetes / Docker Swarm / Apache Mesos / HashiCorp Nomad，给出编排器选型逻辑
 
 ---
 
@@ -191,7 +193,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    KL["kubelet\n（节点代理）"] -->|"CRI（gRPC）\nRunPodSandbox\nCreateContainer"| CTD["containerd 2.2\n（高层运行时\n管理镜像/存储/快照）"]
+    KL["kubelet\n（节点代理）"] -->|"CRI（gRPC）\nRunPodSandbox\nCreateContainer"| CTD["containerd 2.4.x\n（高层运行时\n管理镜像/存储/快照）"]
     CTD -->|"fork/exec\n每 Pod 一个"| SHIM["containerd-shim-runc-v2\n（垫片守护进程\n托管容器生命期）"]
     SHIM -->|"调用 OCI Runtime Spec\n（config.json）"| RUNC["runc\n（低层 OCI 运行时\n用完即退）"]
     RUNC -->|"clone / pivot_root\n写入 cgroup v2"| KERN["Linux 内核\n（容器进程 PID 1）"]
@@ -221,9 +223,9 @@ flowchart LR
 
 ---
 
-## 1.2 Docker 快速回顾与 OCI 工具链
+## 1.2 OCI 镜像构建、优化与工具链
 
-> 本课程生产与实验环境统一使用 `containerd 2.2` 作为 Kubernetes 运行时，不强求精通 Docker；但理解镜像/容器/仓库三要素，有助于快速上手构建与调试。
+> 本节直接对应 **CKAD 域 1（Define, build and modify container images，权重 20%）** 与 **CKS 域 5（Minimize base image footprint，最小化镜像攻击面）**。本课程生产与实验环境统一使用 `containerd 2.4.x` 作为 Kubernetes 运行时；在镜像构建路线上，采用**“独立守护进程”模式**：以 **`nerdctl` + `buildkitd`** 为主线，并同步给出 **`docker`（`dockerd`）** 100% 等价命令对照。
 
 ### 1.2.1 三大核心概念
 
@@ -233,21 +235,40 @@ flowchart LR
 | **容器（Container）** | 运行中的应用程序实例 | 镜像叠加可写层 + Namespaces + cgroups v2 启动后的受控进程组 |
 | **仓库（Registry）** | 企业应用商店 | 符合 OCI Distribution Spec 的镜像存储与分发服务（Docker Hub / Harbor / ACR 等） |
 
-### 1.2.2 常用命令速查（附 `nerdctl` / `ctr` 对应认知）
+### 1.2.2 独立守护进程构建路线：`nerdctl + buildkitd` 与 `docker` 对照
 
-```bash
-docker build -t myapp:v1.0 .          # 构建 OCI 镜像（推荐用具体版本 tag，避免 :latest）
-docker images                         # 查看本地镜像列表
-docker pull nginx:1.27                # 从仓库拉取指定版本镜像
-docker run -d -p 8080:80 nginx:1.27   # 后台启动容器并映射宿主机端口
-docker ps                             # 查看运行中容器
-docker exec -it <容器> /bin/sh        # 进入容器命名空间执行交互调试
-docker logs -f <容器>                 # 实时查看容器标准输出日志
-docker rm -f <容器>                   # 强制删除容器（可写层随之消失）
-docker rmi <镜像>                     # 删除本地镜像（若无容器引用）
-```
+在已经部署了 `containerd 2.4.x` 的 Kubernetes 节点上构建镜像，存在三种常见架构选型：
 
-> **衔接 Kubernetes 工具链**：在没有安装 Docker 的 `containerd` 节点上，排查运行时容器与镜像通常使用 CRI 官方调试工具 **`crictl`**（`crictl ps`、`crictl images`、`crictl logs`），或兼容 Docker CLI 体验的 **`nerdctl`**（第 3 章与实验 01 实操）。
+| 构建方案 | 守护进程与存储 | 特点与适用场景 | 选型决策 |
+| :--- | :--- | :--- | :--- |
+| **`nerdctl` + `buildkitd`（`containerd` worker）** | 独立 `buildkitd` 进程，直接复用节点 `containerd 2.4.x` 存储 | 无需再装第二套重型 `dockerd`，与 Docker CLI 高度兼容，支持完整 BuildKit 缓存与多阶段构建 | **本课程 K8s 节点主线推荐** |
+| **`docker` + `dockerd`** | 独立 `dockerd` 守护进程（内置 BuildKit/Buildx），自管镜像存储 | 开发者笔记本/独立 CI 机体验最成熟，但与节点 `containerd` 镜像库互不可见 | **开发机 100% 等价对照** |
+| **`buildkitd`（`oci` worker）** | 独立 `buildkitd` 进程，自管 OCI 快照与 `runc` | 不依赖 `containerd`，但无法复用节点本地已有 `containerd` 镜像作为 `FROM` 基础层 | 仅适用于无 `containerd` 的纯构建容器 |
+
+**为什么选择“独立守护进程”而非把构建器塞进业务节点运行时？**
+
+1. **职责解耦与安全边界**：`containerd` 只专注按 CRI 拉取镜像与托管 Pod；`buildkitd`（或独立构建机上的 `dockerd`）以独立 systemd 守护进程按需启停，构建阶段的高 CPU/磁盘 I/O 与临时缓存可通过 `gckeepstorage` 单独限额回收。
+2. **命名空间隔离**：通过将 `buildkitd` 的 `containerd` worker 配置在 `default` 命名空间，构建过程产生的中间层与临时 tag 不会污染 Kubernetes 专用的 `k8s.io` 命名空间；只有显式导出/导入（§1.2.6）或推送仓库后，集群才会消费该镜像。
+
+下表给出 **`nerdctl`（+ `buildkitd`）与 `docker`（`dockerd`）100% 等价命令速查**：
+
+| 操作意图 | 主线：`nerdctl` + `buildkitd` | 等价对照：`docker`（`dockerd`） |
+| :--- | :--- | :--- |
+| 构建镜像（指定文件/tag） | `nerdctl build -t myapp:v1.0 -f Dockerfile .` | `docker build -t myapp:v1.0 -f Dockerfile .` |
+| 不走缓存强制重构建 | `nerdctl build --no-cache -t myapp:v1.0 .` | `docker build --no-cache -t myapp:v1.0 .` |
+| 查看本地镜像列表 | `nerdctl images` | `docker images` |
+| 重打版本标签 | `nerdctl tag myapp:v1.0 reg.local/myapp:v1.0` | `docker tag myapp:v1.0 reg.local/myapp:v1.0` |
+| 审计镜像分层与构建指令 | `nerdctl history myapp:v1.0` | `docker history myapp:v1.0` |
+| 检查镜像元数据（`User`/`Env`） | `nerdctl image inspect myapp:v1.0` | `docker image inspect myapp:v1.0` |
+| 拉取 / 推送镜像 | `nerdctl pull nginx:1.27` / `nerdctl push ...` | `docker pull nginx:1.27` / `docker push ...` |
+| 后台运行容器 | `nerdctl run -d -p 8080:80 nginx:1.27` | `docker run -d -p 8080:80 nginx:1.27` |
+| 查看运行中容器 / 日志 | `nerdctl ps` / `nerdctl logs -f <容器>` | `docker ps` / `docker logs -f <容器>` |
+| 进入容器交互调试 | `nerdctl exec -it <容器> /bin/sh` | `docker exec -it <容器> /bin/sh` |
+| 强制删除容器 / 删除镜像 | `nerdctl rm -f <容器>` / `nerdctl rmi <镜像>` | `docker rm -f <容器>` / `docker rmi <镜像>` |
+| 导出 OCI tar 归档 | `nerdctl save -o myapp.tar myapp:v1.0` | `docker save -o myapp.tar myapp:v1.0` |
+| 从 tar 归档加载镜像 | `nerdctl load -i myapp.tar` | `docker load -i myapp.tar` |
+
+> **命名空间提示**：在 Kubernetes 节点上，`nerdctl` 默认操作 `default` 命名空间；若要查看或加载到 Kubernetes 使用的镜像库，必须显式加上 `-n k8s.io`（例如 `nerdctl -n k8s.io images`）。
 
 ### 1.2.3 运行时 CLI 工具对照：`docker` / `nerdctl` / `crictl` / `ctr`
 
@@ -255,36 +276,134 @@ docker rmi <镜像>                     # 删除本地镜像（若无容器引�
 
 | 工具 | 定位与协议 | 是否兼容 Docker 参数 | 可见 K8s 容器（`k8s.io` 命名空间） | 典型适用场景 |
 | :--- | :--- | :---: | :---: | :--- |
-| **`docker`** | Docker Engine 专属 CLI | 原生 | **否**（走 `dockerd` 独立管理） | 开发机本地构建镜像与调试 |
+| **`docker`** | Docker Engine 专属 CLI | 原生 | **否**（走 `dockerd` 独立管理） | 开发机/CI 构建机本地构建镜像与调试 |
 | **`crictl`** | **Kubernetes CRI 官方调试 CLI** | 接近 Docker | **是**（原生面向 Pod/容器排障） | **K8s 节点排障首选**（控制面失联时查日志/沙箱） |
-| **`nerdctl`** | `containerd` 社区全功能 CLI | 高度兼容 | 需加 `-n k8s.io` | 替代 Docker 在 `containerd` 节点构建/运行镜像 |
-| **`ctr`** | `containerd` 内置底层测试 CLI | 差异较大 | 需加 `-n k8s.io` | 底层镜像 `tag`、导入离线包（如国内注入 `pause` 镜像） |
+| **`nerdctl`** | `containerd` 社区全功能 CLI | 高度兼容 | 需加 `-n k8s.io` | 配合 `buildkitd` 在 `containerd` 节点构建/运行/导入镜像 |
+| **`ctr`** | `containerd` 内置底层测试 CLI | 差异较大 | 需加 `-n k8s.io` | 底层镜像 `tag`、离线导入 `images import`（如注入 `pause` 或离线镜像包） |
 
 !!! info "排障关联"
     当 `kube-apiserver` 宕机导致 `kubectl logs` 完全不可用时，登录问题节点执行 `crictl ps -a` 与 `crictl logs <容器ID>`，是定位控制面静态 Pod 启动失败的**保命命令**（第 3、16 章深化）。
 
-### 1.2.4 工程实战：多阶段构建与镜像瘦身原理
+### 1.2.4 Dockerfile 核心编写要点与指令缓存优化
 
-结合 §1.1.4 的 OverlayFS 分层原理，生产镜像应严守“**构建环境与运行环境分离**”的原则。以下 Go 应用 Dockerfile 对比直观展示了为什么多阶段构建是云原生标配：
+Dockerfile 是构建 OCI 镜像的声明式蓝图。写好一份**快、小、稳、安全**的 Dockerfile，核心在于理解每条指令对镜像层、缓存与进程信号的影响：
+
+**1. 关键指令设计要点**
+
+| 指令 | 核心语义与最佳实践 |
+| :--- | :--- |
+| `FROM` | 选定基础镜像；**生产严禁裸用 `:latest`**，应锁定主/次版本甚至 `@sha256:...` 摘要，保证构建可复现 |
+| `WORKDIR` | 声明工作目录（不存在会自动创建），替代易出错的 `RUN cd /app` |
+| `COPY` vs `ADD` | **默认首选 `COPY`**（语义透明、仅做本地拷贝）；`ADD` 会自动解压 tar 甚至拉取远程 URL，易引入不可预期风险 |
+| `RUN` | 在镜像层内执行命令；同一逻辑（如 `apt-get update && apt-get install -y ... && rm -rf /var/lib/apt/lists/*`）须**合并为单条 `RUN`**，防止删除文件却仍占体积 |
+| `ENV` vs `ARG` | `ARG` 仅在**构建期**有效，`ENV` 会持久化进容器**运行期**环境变量；两者**均严禁存放密码/Token**（会被写入镜像元数据与 `history`） |
+| `EXPOSE` | 仅是**文档化声明**容器预期监听的端口，并不会自动发布到宿主机，也不强制限制应用实际绑定端口 |
+| `USER` | 切换构建或运行身份；生产最终镜像应显式指定**非 root 数字 UID/GID**（如 `USER 65532:65532`） |
+| `ENTRYPOINT` / `CMD` | **强制使用 exec JSON 数组形式**（如 `ENTRYPOINT ["/app"]`），避免 shell 形式（`/bin/sh -c /app`）导致 PID 1 变成 Shell、吞掉 Kubernetes 的 `SIGTERM` 优雅停机信号 |
+
+**2. 指令缓存与分层排序黄金法则**
+
+BuildKit 自顶向下逐条计算指令缓存键：一旦某一层的文件内容或指令参数发生变化，**该层及其之后的所有层缓存全部失效**。因此应严格遵循“**变更频率从低到高**”的排序原则：
+
+- **最底层（极少变）**：`FROM` 基础镜像、系统级依赖包安装。
+- **中间层（偶尔变）**：仅拷贝依赖清单文件（如 `go.mod`/`go.sum`、`package.json`/`package-lock.json`、`requirements.txt`），随后执行依赖下载/安装。
+- **最顶层（高频变）**：最后才执行 `COPY . .` 拷贝业务源码并编译打包——这样改一行代码时，耗时的依赖下载层会直接命中 **`CACHED`**。
+- **`.dockerignore` 必备**：将 `.git`、测试产物、文档、本地 `.env` 与 `*.tar` 写入 `.dockerignore`，大幅减少发送给 `buildkitd` 的构建上下文体积，同时杜绝敏感凭据被误打入镜像层。
+
+!!! warning "生产避坑"
+    **三个高频 Dockerfile 踩坑点**：
+    1. **凭据泄露**：通过 `ARG TOKEN=xxx` 或 `ENV API_KEY=xxx` 传入构建密钥，任何人都可用 `nerdctl image inspect` / `docker history --no-trunc` 一眼看穿；需要私有仓库鉴权时，应使用 BuildKit 的 **`RUN --mount=type=secret,id=token ...`**（密钥不会落入任何镜像层）。
+    2. **Shell 形式吞信号**：写成 `CMD /app` 会由 `/bin/sh -c` 托管子进程，Pod 滚动更新时收不到 `SIGTERM`，被迫卡满 `terminationGracePeriodSeconds`（默认 30s）后被 `SIGKILL` 强杀。
+    3. **单行 `COPY . .` 放太前**：只要改了一个 README 或注释，依赖下载缓存就会全盘失效，CI 构建耗时暴涨数倍。
+
+### 1.2.5 多阶段构建与非 root 极简镜像原则（CKS 瘦身核心）
+
+结合 §1.1.4 的 OverlayFS 分层原理，生产镜像必须严守“**构建环境与运行环境彻底分离**”的原则。下图展示典型多阶段构建如何把数百 MB 的构建工具链与源码留在中间阶段，仅将静态产物交付给极简运行镜像：
+
+```mermaid
+flowchart LR
+    subgraph SRC["构建上下文（.dockerignore 过滤）"]
+        CODE["业务源码 + go.mod\n（不含 .git / .env）"]
+    end
+
+    subgraph S1["阶段 1：builder 构建阶段（丢弃不入库）"]
+        BASE1["golang:1.24-alpine\n（编译器 / 头文件 / 依赖缓存）"]
+        BIN["静态编译产物 /out/server\n（CGO_ENABLED=0 -ldflags=-s -w）"]
+        BASE1 --> BIN
+    end
+
+    subgraph S2["阶段 2：最终运行阶段（交付 K8s）"]
+        BASE2["distroless/static:nonroot\n（无 sh / 无 apt / 无 curl）"]
+        APP["/server（UID 65532:65532）\n约 8–15 MB · 极小攻击面"]
+        BASE2 --> APP
+    end
+
+    CODE --> BASE1
+    BIN -->|"COPY --from=builder\n--chown=65532:65532"| APP
+
+    style SRC fill:#FFF3E0,stroke:#E08A3C,stroke-width:1.5px
+    style S1 fill:#FDECEA,stroke:#D94F4F,stroke-width:1.5px
+    style S2 fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style BASE1 fill:#F5F5F5,stroke:#666666
+    style BIN fill:#FFF3E0,stroke:#E08A3C
+    style BASE2 fill:#E8F4FD,stroke:#4A90D9
+    style APP fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+```
+
+> 读图要点：**虚线/阶段边界隔开了“编译期”与“运行期”**——红色的 `builder` 阶段虽然包含完整 Go 工具链（250–350 MB），但它**不会进入最终镜像**；真正交付到 Kubernetes 节点的只有右侧绿色阶段（仅保留静态二进制与 CA 证书/时区数据，体积缩至约 10 MB 级别），且强制以非 root 数字 UID `65532:65532` 启动。
+
+以下 Go 应用多阶段 Dockerfile 是云原生生产的参考范式：
 
 ```dockerfile
-# 第一阶段：构建阶段（含完整编译器与源码，仅用于产出二进制）
+# 第一阶段：构建阶段（含完整编译器与源码，仅用于产出静态二进制）
 FROM golang:1.24-alpine AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /out/app ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/app ./cmd/server
 
-# 第二阶段：最终运行阶段（仅拷贝静态二进制 + 非 root 用户运行）
+# 第二阶段：最终运行阶段（仅拷贝静态二进制 + 非 root 数字 UID 运行）
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=builder /out/app /app
+COPY --from=builder --chown=65532:65532 /out/app /app
 USER 65532:65532
+EXPOSE 8080
 ENTRYPOINT ["/app"]
 ```
 
-- **体积对比**：单阶段构建打包 Go 工具链后动辄 **300–800MB**；多阶段构建配合 `distroless` 仅 **10–20MB**，节点扩容拉镜像耗时从数十秒降至 1 秒内。
-- **安全加固**：最终镜像没有 `sh`、`curl`、`apt`，即便业务代码出现命令注入漏洞，攻击者也几乎找不到可利用的本地工具，直接衔接第 4 章 `SecurityContext` 与第 12 章供应链安全。
+**极简基础镜像选型对比与决策**：
+
+| 基础镜像 | 典型体积 | Shell / 包管理器 | C 库 | 适用场景与主要取舍 |
+| :--- | :---: | :---: | :---: | :--- |
+| `ubuntu` / `debian` | 80–120 MB | 完整（`bash` / `apt`） | `glibc` | 兼容面最广，但漏洞多、体积大，**不推荐作为生产默认最终镜像** |
+| `debian:bookworm-slim` | ~30 MB | 有（精简 `sh` / `apt`） | `glibc` | 需要 `glibc` 兼容性或 Python/Java 等运行时依赖时的折中选择 |
+| `alpine` | ~5 MB | 有（`ash` / `apk`） | `musl` | 轻量通用，适合静态工具或简单 Web 服务；**注意 `musl` 与 `glibc` 差异**（DNS 解析、部分 C 扩展兼容性问题） |
+| **`distroless/static:nonroot`** | ~2 MB | **无**（无 `sh`/`apk`/`curl`） | 无（纯静态） | **CKS 强推**：自带 CA 证书、tzdata 与 `nonroot`（65532）用户，漏洞与攻击面极小 |
+| `scratch` | 0 B | **无** | 无 | 纯空镜像，仅适合纯静态二进制（需自行拷贝 CA 证书与 `/etc/passwd` 或仅用数字 UID） |
+
+**选型理由与一句话决策逻辑**：如果应用可静态编译（如 Go / Rust），**默认优先选 `distroless/static:nonroot`**（离线/无外网环境可用 `scratch` 替代）；如果依赖 `glibc` 或动态解释器（Python / Node.js / JVM），选对应语言的 `distroless` 或 `slim`；若需要容器内排障命令或构建工具链，才选 `alpine`，并在生产侧配合 **Kubernetes 临时调试容器（`kubectl debug`，第 16 章）** 解决“无 Shell 怎么排障”的顾虑。
+
+**非 root 数字 UID 原则**：最终镜像中必须显式使用 `USER 65532:65532` 等**数字 UID/GID**，而不是 `USER appuser` 字符串名。原因是当 Kubernetes Pod 开启 `securityContext.runAsNonRoot: true` 时，`kubelet` 会在启动前静态校验镜像元数据里的 `USER` 字段：若为用户名而非数字 UID，`kubelet` 无法直接判断其是否等于 `0`，会直接拒绝启动并报 **`CreateContainerConfigError: container has runAsNonRoot and image has non-numeric user`**。
+
+!!! tip "CKAD / CKS 考点标注"
+    - **CKAD 域 1（Define, build and modify container images · 20%）**：高频实操包括按要求修改既有 Dockerfile（切换基础镜像、新增 `ENV`、调整 `EXPOSE`、`USER`）、使用指定 tag 重新构建、导出归档（tar）或推送至目标仓库。
+    - **CKS 域 5（Minimize base image footprint · 供应链与加固）**：核心要求是通过**多阶段构建**剥离构建工具、将基础镜像替换为 **`alpine` / `distroless` / `scratch`**、移除 `sh`/`curl`/`apt` 等高危工具，并以**非 root 数字 UID**配合 Pod 侧 `readOnlyRootFilesystem: true`、`allowPrivilegeEscalation: false`、`capabilities.drop: ["ALL"]` 形成纵深防御（衔接第 4 章 `SecurityContext` 与第 12 章供应链安全）。
+
+### 1.2.6 OCI 镜像归档导出（tar）与离线导入 `containerd`
+
+在无外网环境（air-gapped）、考场本地节点或单节点快速验证场景下，构建好的镜像未必经过远程仓库，而是打包为 **OCI 归档文件（`.tar`）** 离线交付。标准链路如下：
+
+1. **导出 OCI tar 归档**（从构建空间导出）：
+   - 主线（`nerdctl`）：`nerdctl save -o demo-go-slim.tar demo-go:slim`
+   - 等价（`docker`）：`docker save -o demo-go-slim.tar demo-go:slim`
+   - 解包列表可见符合 OCI Image Spec 的 `oci-layout`、`index.json` 与 `blobs/sha256/...` 目录。
+2. **导入目标节点 `containerd` 的 `k8s.io` 命名空间**（打通 Kubernetes 可见性）：
+   - 方式 A（`ctr`）：`sudo ctr -n k8s.io images import demo-go-slim.tar`
+   - 方式 B（`nerdctl` 等价）：`sudo nerdctl -n k8s.io load -i demo-go-slim.tar`
+   - 导入完成后，通过 `crictl images | grep demo-go` 即可确认镜像已进入 Kubernetes 运行时视野。
+3. **Pod 侧消费策略**：
+   - 在 Pod 清单中配置 `imagePullPolicy: Never`（强制仅使用节点本地缓存，绝不联网拉取）或 `IfNotPresent`。
+   - **重要边界**：离线导入的镜像**仅存在于执行导入的那一台节点**；在多节点生产集群中，必须对每个目标 Worker 节点分发导入，或统一推送至企业级 **Registry（如 Harbor）** —— 后者才是多节点持续交付的正道。
 
 ---
 
@@ -359,7 +478,7 @@ flowchart TB
 
 | 层次 | 典型 CNCF / 行业代表项目 | 核心职责 | 本课程对应章节 |
 | :--- | :--- | :--- | :---: |
-| **容器运行时（CRI）** | `containerd` 2.2、`CRI-O`、Kata Containers | 拉取镜像、创建沙箱并驱动 `runc`/轻量 VM | 第 1、3 章 |
+| **容器运行时（CRI）** | `containerd` 2.4.x、`CRI-O`、Kata Containers | 拉取镜像、创建沙箱并驱动 `runc`/轻量 VM | 第 1、3 章 |
 | **编排核心** | **Kubernetes v1.38** | 调度、自愈、扩缩容、声明式控制循环 | 全书主线 |
 | **网络与网关（CNI / L7）** | Calico v3.32+、Cilium、**Envoy Gateway**（Gateway API） | Pod 扁平网络、微隔离策略、七层路由与灰度 | 第 3、9 章 |
 | **持久化存储（CSI）** | local-path、NFS、Rook-Ceph、Longhorn | 动态卷供应、快照与多副本共享 | 第 10 章 |
@@ -395,7 +514,16 @@ flowchart TB
 
 ## 实验演练指引
 
-本章为基础原理铺垫，**无强制实验**。如果你想在搭建 Kubernetes 集群（第 3 章）之前先建立直观手感，可在任意装有 Docker 的 Linux 机器上用 3 分钟体验“容器 = 受控隔离进程”：
+本章配套完整专项实验 **[实验 15“容器镜像构建与瘦身”](../manual/15-container-image-build.md)**（覆盖 CKAD 域 1 与 CKS 域 5 核心实操）：
+
+| 实验 | 对应本章节 | 级别 | 核心验证点 |
+| :--- | :---: | :---: | :--- |
+| Lab 1 安装并启动独立 buildkitd 守护进程与 nerdctl | §1.2.2 | 必做 | 复用 `containerd 2.4.x` 搭建独立构建引擎，附 `dockerd` 等价对照 |
+| Lab 2 编写 Dockerfile 构建并修改自定义应用镜像 | §1.2.4 | 必做 | `.dockerignore`、升级基础镜像/`ENV`/`EXPOSE`、缓存命中与打 tag |
+| Lab 3 多阶段构建与非 root 极简镜像瘦身 | §1.2.5 | 必做 | 单阶段 vs `distroless:nonroot` 体积、数字 UID `65532` 与 Shell 攻击面对比 |
+| Lab 4 导出 OCI 镜像归档并导入 containerd 运行 Pod（推荐） | §1.2.6 | 推荐 | `save` → `k8s.io` 导入 + `imagePullPolicy: Never` 与加固 `securityContext` |
+
+**快速热身（3 分钟直观体验）**：若只想在搭建集群之前快速感受“容器 = 受控隔离进程”，可在装有 `nerdctl` 或 `docker` 的 Linux 机器上执行以下最小验证（下面以 `docker` 为例，将 `docker` 替换为 `sudo nerdctl` 即可 100% 等价执行）：
 
 ```bash
 # 1. 启动一个隔离的 nginx 容器（使用明确版本 tag）
@@ -409,7 +537,7 @@ docker exec demo sh -c "echo temp > /tmp/test.txt && ls -l /tmp/test.txt"
 docker rm -f demo
 ```
 
-> **观察点**：容器内 `nginx` 的 PID 是 `1`、`hostname` 是容器 ID，但在宿主机执行 `ps -ef | grep nginx` 能看到它的真实宿主机 PID；删除容器后 `/tmp/test.txt` 消失，但本地 `nginx:1.27` 只读镜像仍在。正式环境搭建与 `crictl` 实操衔接 [实验 01“集群安装”](../manual/01-cluster-installation.md)。
+> **观察点**：容器内 `nginx` 的 PID 是 `1`、`hostname` 是容器 ID，但在宿主机执行 `ps -ef | grep nginx` 能看到它的真实宿主机 PID；删除容器后 `/tmp/test.txt` 消失，但本地 `nginx:1.27` 只读镜像仍在。正式集群搭建与 `crictl` 实操衔接 [实验 01“集群安装”](../manual/01-cluster-installation.md)。
 
 ---
 
@@ -418,6 +546,7 @@ docker rm -f demo
 - **容器本质**：共享宿主机 Linux 内核的一组受控进程；**Namespaces** 负责“隔离视图”，**cgroups v2**（统一层级树 + PSI 观测）负责“资源限额与防争抢”。
 - **镜像分层与 OverlayFS**：只读层（`lowerdir`）共享复用 + 顶部可写层（`upperdir`）写时复制；删除容器即可写层销毁，这是容器默认无状态的底层根源。
 - **OCI 三规范与运行时链路**：Image / Runtime / Distribution 三规范打通生态；Kubernetes 沿 `kubelet → CRI → containerd → shim → runc → 内核` 分层解耦，其中 `shim` 保障了升级运行时不中断业务容器。
+- **镜像构建、优化与安全瘦身（CKAD / CKS）**：节点侧推荐采用独立守护进程 **`nerdctl` + `buildkitd`**（复用 `containerd 2.4.x`，与 `docker`/`dockerd` 命令 100% 等价）；通过 `.dockerignore`、按变更频率分层缓存、`COPY` 优先、exec 形式 `ENTRYPOINT`/`CMD`、**多阶段构建**及 **`distroless` + 非 root 数字 UID（`65532:65532`）** 最小化攻击面；离线场景通过 `save` 导出 OCI tar 并导入 `k8s.io` 命名空间。
 - **编排需求来源**：单机容器难以解决自愈、扩缩容、服务发现、负载均衡、健康探测、持久化存储与安全隔离等七大生产痛点。
 - **云原生与编排选型**：云原生以容器、微服务、声明式 API 与自动化交付为核心；Kubernetes 凭声明式控制循环、CRI/CNI/CSI 可扩展架构与完整云厂商生态成为绝对事实标准。
 
@@ -455,7 +584,18 @@ docker rm -f demo
     ??? success "查看参考答案"
         **命令式**是逐条下达“做什么、怎么一步步做”的操作指令，系统不记忆最终意图；**声明式**只向系统提交一份“期望状态（Desired State）”，由控制循环持续对比当前状态并自动消除偏差（§1.4.1）。类比：命令式如同手动按遥控器“开机、制冷、调到 26℃、开中风”；声明式如同对恒温空调设定“室内保持 26℃”，不管开关窗还是昼夜温差，系统都会自动调节维持目标。
 
-!!! tip "CKA 考点标注（前置基础 · 支撑全考纲运行时与排障）"
+7. 在 Dockerfile 中，如果把 `COPY . .` 写在 `RUN go mod download`（或 `npm ci`）之前，会带来什么后果？另外为什么 `ENTRYPOINT` / `CMD` 推荐使用 exec JSON 数组形式而不是 shell 形式？
 
-    - **无直接独立考题**，但本章机制是理解**域 1（集群架构与运行时 25%）**和**域 5（故障排查 30%）**的底层钥匙。
-    - **高频间接关联**：cgroup v2 与 `SystemdCgroup` 对齐（第 3 章节点安装）、OverlayFS 可写层写满触发 `DiskPressure` 驱逐、内存超 `memory.max` 触发 OOM Killer（退出码 `137`）、OCI 标准下的 `crictl` 运行时排查。
+    ??? success "查看参考答案"
+        BuildKit 按顺序逐层校验缓存键：只要工作目录里任意一个源码文件（甚至 README）发生改动，`COPY . .` 这一层的缓存就会失效，连带导致其后的依赖下载层每次都必须重新联网拉取，大幅拖慢构建速度（§1.2.4）。正确做法是先单独 `COPY` 依赖清单并执行下载，最后再 `COPY . .` 编译。至于 `ENTRYPOINT` / `CMD`：shell 形式（如 `CMD /app`）实际以 `/bin/sh -c /app` 启动容器，PID 1 变成 Shell 而非应用进程，无法将 Kubernetes 的 `SIGTERM` 信号正确转发给业务进程，容易引发滚动更新超时并被 `SIGKILL` 强杀。
+
+8. 从 CKS 域 5（最小化基础镜像）与 Kubernetes `runAsNonRoot: true` 的角度看，为什么多阶段 `distroless` 镜像中应该写 `USER 65532:65532`（数字 UID）而不是 `USER appuser`？同时，离线 `nerdctl save` 导出后，为什么必须导入 `k8s.io` 命名空间而不是直接放在 `default`？
+
+    ??? success "查看参考答案"
+        第一，当 Pod 配置 `securityContext.runAsNonRoot: true` 时，`kubelet` 会在启动前直接校验镜像的 `USER` 元数据；如果写的是用户名（非数字），`kubelet` 无法直接判断该用户对应的 UID 是否为 `0`，会直接拒绝启动并报错 `container has runAsNonRoot and image has non-numeric user`（§1.2.5）。写数字 UID `65532:65532` 既免去解析 `/etc/passwd`，也天然适配极简 `distroless` / `scratch` 镜像。第二，`containerd` 通过命名空间隔离不同租户的镜像与容器：构建工具 `nerdctl` / `buildkitd` 默认操作 `default` 命名空间，而 Kubernetes（`kubelet` 与 `crictl`）仅消费 `k8s.io` 命名空间（§1.2.6），因此必须通过 `ctr -n k8s.io images import` 或 `nerdctl -n k8s.io load` 显式导入目标命名空间。
+
+!!! tip "CKA / CKAD / CKS 考点标注"
+
+    - **CKAD 域 1（Application Design and Build · 20%）**：直接考核 **Define, build and modify container images**——编写或修改 Dockerfile（基础镜像、`ENV`、`EXPOSE`、`USER`）、构建打 tag、导出 OCI tar 归档或推送仓库（配套 [实验 15](../manual/15-container-image-build.md)）。
+    - **CKS 域 5（Supply Chain Security · Minimize base image footprint）**：直接考核**多阶段构建瘦身**、移除 Shell/包管理器（`distroless` / `alpine` / `scratch`）、非 root 数字 UID 运行与纵深防御。
+    - **CKA 前置底座**：虽无直接独立考题，但 cgroup v2 与 `SystemdCgroup` 对齐、OverlayFS 可写层撑爆触发 `DiskPressure` 驱逐、内存超 `memory.max` 触发 OOM（退出码 `137`）与 `crictl` 节点排障是**域 1（25%）**与**域 5（30%）**的底层钥匙。

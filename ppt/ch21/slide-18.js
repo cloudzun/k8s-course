@@ -27,7 +27,7 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    calloutBar(s, "考点标注：2026/2027 新版 CKA 域 1 已覆盖 Helm 与 Kustomize 基础实操；CKAD 重点考察 Chart 定制与回滚（实验 13）。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    calloutBar(s, "考点标注：2026/2027 新版 CKA 域 1 已覆盖 Helm 与 Kustomize 基础实操；CKAD 重点考察 Chart 定制与回滚（实验 21）。", 4.76);
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

@@ -35,6 +35,6 @@ module.exports = {
       9.3);
 
     calloutBar(s, "tmux 分屏提效：Ctrl+B 后 % 左右分屏 / \" 上下分屏——左屏跑命令与日志，右屏编辑 YAML 清单。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

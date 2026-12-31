@@ -40,6 +40,6 @@ module.exports = {
     });
 
     calloutBar(s, "考场提速心法：先看 STATUS / 条件锁定这五大故障之一，再用对应的“第一命令”直接击中 Events 或报错堆栈。", 4.76);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

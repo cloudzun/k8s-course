@@ -23,7 +23,7 @@ module.exports = {
       rowH: 0.5,
     });
     card(s, 0.6, 3.6, 8.8, 1.15, C.accentWarm);
-    s.addText("易混点：Role 是“权限集合”，范围由绑定方式决定——ClusterRole 被 RoleBinding 绑定时，只在那个命名空间生效（实验 09 Lab 4 实测：权限范围被限制在绑定命名空间）。", {
+    s.addText("易混点：Role 是“权限集合”，范围由绑定方式决定——ClusterRole 被 RoleBinding 绑定时，只在那个命名空间生效（实验 12 Lab 4 实测：权限范围被限制在绑定命名空间）。", {
       x: 0.9, y: 3.72, w: 8.2, h: 0.9, fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.15
     });
     s.addText("记忆：Role 管“一个命名空间的家务”，ClusterRole 管“整个集群的事”", {

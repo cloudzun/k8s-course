@@ -46,6 +46,6 @@ module.exports = {
     });
 
     warnBar(s, "为何控制面必须先行？因为 kubelet、controller-manager 与 scheduler 均不得高于 apiserver 版本。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

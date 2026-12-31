@@ -26,7 +26,7 @@ module.exports = {
       x: 0.9, y: 4.35, w: 8.2, h: 0.7,
       fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
     });
-    s.addText("（实验 09 Lab 8：seccomp 是 restricted 的强制项）", {
+    s.addText("（实验 13 Lab 2：seccomp 是 restricted 的强制项）", {
       x: 0.6, y: 5.2, w: 8.8, h: 0.35,
       fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });

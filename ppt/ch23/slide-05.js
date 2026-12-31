@@ -51,6 +51,6 @@ module.exports = {
     s.addShape(SHAPE.LINE, { x: 1.85, y: 2.75, w: 0, h: 0.22, line: { color: C.primary, width: 1.2 } });
 
     calloutBar(s, "读图原则：“一条现代入口（Gateway API）、两层分离（前端无状态 / 数据库有状态）、一道安全闸门（NetworkPolicy）”。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

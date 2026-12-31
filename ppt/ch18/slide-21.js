@@ -27,6 +27,6 @@ module.exports = {
       });
     });
     calloutBar(s, "CKA 考点标注：etcdctl/etcdutl 快照恢复五步、kubeadm upgrade apply vs node、drain 参数、Raft 奇数节点。", 4.74);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

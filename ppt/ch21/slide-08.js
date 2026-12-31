@@ -39,6 +39,6 @@ module.exports = {
       });
     });
     calloutBar(s, "核心认知：模板里写“不变结构”、values 里写“可变参数”——一套 Chart 驱动 dev / staging / prod。", 4.78);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

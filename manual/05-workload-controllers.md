@@ -15,7 +15,7 @@
 - **工作目录**：本章实验在 `~/k8slab/deployment` 下进行（如不存在先 `mkdir -p ~/k8slab/deployment && cd ~/k8slab/deployment`）
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。**新增的 Lab 9 参考输出暂标 `⏳ 待 GCP v1.38 集群实测回填`**。
+    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。Lab 9 蓝绿切流与 4:1 金丝雀分流已于 **GCP 3 节点 v1.38.0 集群实测验证并脱敏回填**（自动化脚本使用等价命名 `app-blue`/`app-green`/`shop-svc` 与响应 `BLUE-v1`/`GREEN-v2`）；未在本次脚本单独截取的 `EndpointSlice` 表与晋升 100% 步骤继续保留 `⏳ 待 GCP v1.38 集群实测回填`。
 
 **实验分级**：
 
@@ -1177,23 +1177,19 @@ kubectl run bg-client --rm -i --restart=Never --image=busybox -- sh -c 'for i in
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-deployment.apps/bg-blue created
-deployment.apps/bg-green created
-service/bg-svc created
-deployment "bg-blue" successfully rolled out
-deployment "bg-green" successfully rolled out
-
-# 切换前：EndpointSlice 仅包含 bg-blue 的 2 个 Pod IP
-NAME           ADDRESSTYPE   PORTS   ENDPOINTS                   AGE
-bg-svc-xxxxx   IPv4          80      10.244.104.x,10.244.135.x   15s
-
-# 连续请求 5 次全部命中蓝环境
-version=blue
-version=blue
-version=blue
-version=blue
-version=blue
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；自动化脚本使用等价命名 app-blue/app-green/shop-svc 与响应 BLUE-v1）
+namespace/lab05-rel created
+deployment.apps/app-blue created
+deployment.apps/app-green created
+service/shop-svc created
+Waiting for deployment "app-blue" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "app-blue" rollout to finish: 1 of 2 updated replicas are available...
+deployment "app-blue" successfully rolled out
+Waiting for deployment "app-green" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "app-green" rollout to finish: 1 of 2 updated replicas are available...
+deployment "app-green" successfully rolled out
+Before switch: BLUE-v1
+# ⏳ 注：EndpointSlice 明细表未在本次自动化脚本单独截取，待补充
 ```
 
 执行原子切流将 `bg-svc` 指向 `green` 并再次验证：
@@ -1204,13 +1200,9 @@ kubectl run bg-client --rm -i --restart=Never --image=busybox -- sh -c 'for i in
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-service/bg-svc patched
-version=green
-version=green
-version=green
-version=green
-version=green
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+service/shop-svc patched
+After switch:  GREEN-v2
 ```
 
 !!! info "观察点"
@@ -1317,20 +1309,19 @@ kubectl run canary-client --rm -i --restart=Never --image=busybox -- sh -c 'for 
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-deployment.apps/canary-stable created
-deployment.apps/canary-new created
-service/canary-svc created
-deployment "canary-stable" successfully rolled out
-deployment "canary-new" successfully rolled out
-
-# EndpointSlice 中汇聚 5 个 Pod IP（4 stable + 1 canary）
-NAME               ADDRESSTYPE   PORTS   ENDPOINTS                                     AGE
-canary-svc-xxxxx   IPv4          80      10.244.104.a,10.244.104.b,10.244.135.c,...    20s
-
-# 20 次独立短连接统计结果（受随机负载均衡影响，通常在 14~18 stable / 2~6 canary 附近波动）
-      4 track=canary
-     16 track=stable
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；自动化脚本沿用 app-blue/app-green/shop-svc，3:1 副本比例）
+deployment.apps/app-blue scaled
+deployment.apps/app-green scaled
+Waiting for deployment "app-blue" rollout to finish: 2 of 4 updated replicas are available...
+Waiting for deployment "app-blue" rollout to finish: 3 of 4 updated replicas are available...
+deployment "app-blue" successfully rolled out
+deployment "app-green" successfully rolled out
+service/shop-svc patched
+--- Canary 20 requests ---
+     15 BLUE-v1
+      5 GREEN-v2
+namespace "lab05-rel" deleted
+# ⏳ 注：EndpointSlice 明细表未在本次自动化脚本单独截取，待补充
 ```
 
 验证金丝雀指标无异常后，平滑放量晋升至 100% 新版本并复核：

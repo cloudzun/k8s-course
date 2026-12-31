@@ -1,4 +1,4 @@
-﻿// slide-18.js — 分隔页 1.4
+// slide-18.js — 分隔页 1.4
 const { divider } = require("./common");
 module.exports = {
   slideConfig: { type: "divider", index: 18, title: "云原生与 CNCF" },

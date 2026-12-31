@@ -1,3 +1,21 @@
+## v4.0.0 “一核三轨”三证合一（CKA + CKAD + CKS）课程体系重构与 GCP v1.38.0 实测（2026-12-30）
+
+> **覆盖范围**：教材（**26 章 · 8 大模块 · 14,852+ 行**）+ 实验手册（**23 本 · 130 个 Lab：84 必做 / 36 推荐 / 10 可选·进阶** + 镜像清单）+ 一源双出课件（**544 页** = 26 章 540 页正文 + 4 页母版，100% 逐字口播稿，全量 PPTX + reveal.js 网页课件）+ MkDocs Material 站点 + 飞书/GitHub 标准合集。全面对齐 **CNCF v1.37 CKA / CKAD / CKS 最新考纲** 与 **Kubernetes v1.38.0 · containerd 2.4.3 · Ubuntu 24.04.5 LTS · Calico v3.32.4 · Envoy Gateway v1.10.0 · Traefik v3.8.3 · Helm v4.3.3**。
+
+- **一核三轨架构与 26 章 1:1 编号对齐（五大结构性手术）**：
+  - 拆分过重的原网络章为 **Ch09（内部网络/Service/CoreDNS）+ Ch10（Gateway API & Traefik Ingress TLS + NetworkPolicy/IMDS 防护）**；
+  - 拆分巨型原实验 09 为 **Lab 12（认证授权与 SA 最小权限）+ Lab 13（PSA/CEL 准入与容器安全）+ Lab 14（集群加固、CIS `kube-bench` 与 API 收敛）**；
+  - 独立升格 **Ch22（CRD / Operator 与 GitOps 持续交付）+ Lab 22** 与 **Ch24【选修】（云原生 AI 算力与异构调度：DRA / Gang Scheduling）+ Lab 24**；
+  - 实现 `textbook/ch01`–`ch26` ↔ `manual/01, 03`–`24` ↔ `ppt/ch01`–`ch26` 严格 1:1 编号对齐，全站导航卡统一标注 `[Core]` / `[CKA]` / `[CKAD]` / `[CKS]` / `[选修·AI]` 认证徽章（保持 `local-path` 在实验 11 Lab 4 安装与 `katacoda/docker-http-server` 教学红线）。
+- **100% 补齐 CKAD 全部 5 大域 24 项考点**：新增 Ch01 + Lab 01 容器镜像构建实战（采用 `nerdctl 2.4.5` + `buildkitd v0.35.2` 独立守护进程为主，附 `docker` 等价对照）、Ch04/Lab 04 Lab 14（Ambassador & Adapter）、Ch05/Lab 05 Lab 9（原生 Service 蓝绿/副本比金丝雀）、Ch10/Lab 10 Lab 4（Traefik `v3.8.3` 可运行 Ingress + TLS 终止）、Ch18/Lab 18 Lab 5（API 弃用检测与 `pluto 5.24.7` 迁移）、Ch22/Lab 22（CRD/CR 与 Operator 排障）及 **Ch25（CKA & CKAD 双证考试指南）**。
+- **100% 补齐 CKS 全部 6 大域 26 项考点**：新增 Ch03/Lab 03 平台二进制 `sha512sum` 校验、Ch10/Lab 10 Lab 5 阻断 `169.254.169.254/32` IMDS、Ch12/Lab 12 Lab 8 SA 禁自动挂载与 RBAC 逆向审计、Ch14/Lab 14 Lab 3–4 `kube-bench` 与 `NodeRestriction`；全新构建 **Ch15 + Lab 15（OS 减面/防火墙/AppArmor/Seccomp Localhost/gVisor `RuntimeClass`/Calico WireGuard & Istio STRICT mTLS）**、**Ch16 + Lab 16（Trivy/Syft SBOM/Kubesec/KubeLinter/`ImagePolicyWebhook`/Cosign）**、**Ch17 + Lab 17（Falco `modern_ebpf`/节点取证/容器不可变性/Audit `jq` 溯源）** 与 **Ch26（CKS 安全专家考试指南与攻防速查）**。
+- **GCP 3 节点 Kubernetes v1.38.0 真机实测与真实踩坑修正**：
+  - 实测通过并脱敏回填：`sha512sum`/`dpkg --verify`、`nerdctl 2.4.5 + buildkitd v0.35.2`（`demo-go:single 516MB` → `demo-go:slim 14.1MB`）、Adapter JSON 日志、蓝绿/金丝雀（15:5）、Traefik `v3.8.3` Ingress TLS 严格 `--cacert` 验证、IMDS `169.254.169.254` 阻断、SA `automountServiceAccountToken: false`、`kube-bench`（45 PASS / 15 FAIL / 41 WARN）、`NodeRestriction` 拦截、AppArmor `k8s-deny-write`（`Permission denied`）、Seccomp `deny-mkdir.json`（`Operation not permitted`）、gVisor `runsc` `dmesg` 横幅、`trivy 0.77.0` / `syft 1.58.0` / `kubesec 2.15.0` / `kube-linter 0.8.3` / `cosign v3.1.7` / CEL 禁 `:latest`、`Falco 0.45.2` 实测告警、`crictl v1.38.0` 取证、`readOnlyRootFilesystem` 拦截、`pluto 5.24.7`、`Backup` CRD 与 DRA `resource.k8s.io/v1`；
+  - 实测修正 3 项真实踩坑：① gVisor 直接 `curl release/latest` 404 → 升级为官方 apt 源安装（`runsc release-20261231.0`），并注明 `containerd 2.4.3` 生成配置为 `version = 4`；② Falco `0.45.2` 单独 `--validate falco_rules.local.yaml` 会报 `open_read`/`container` 宏未定义，需双文件 `-V` 或改用原生表达式 `container.id != host`；③ 未实测分支（Argo CD / KEDA / Istio / `ImagePolicyWebhook` 等）严格保留 `⏳` 标注，绝不伪造输出。
+- **全端同步与五重 CI 闭环**：同步更新 `课程大纲.md`、`textbook/COURSE-OUTLINE.md`、`manual/00-实验镜像清单.md`、`textbook/GLOSSARY.md`（114 条）、`textbook/思考题参考答案.md`（176 题）、`mkdocs.yml`、`scripts/*`、`README.md`、`agent.md`；编译全部 27 个分章/母版 PPTX 与完整版 PPTX，生成 reveal.js 网页课件、MkDocs 站点与标准 Markdown 合集，通过全部五重 CI 门禁（含 PPTX 0 越界校验）。
+
+---
+
 ## v3.0.3 全站排版优化、Kubernetes 官方 Docsy 视觉对齐与独立样式固化（2026-12-30）
 
 > **覆盖范围**：全站主题与构建脚本（`mkdocs.yml`、`scripts/build_docs.py`、`assets/extra.css`、`SITE-STYLE-GUIDE.md`）+ 课程大纲 + 19 章教材 + 15 篇实验手册 + 3 篇辅助索引 + 2 份标准 Markdown 合集。

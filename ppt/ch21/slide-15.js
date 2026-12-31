@@ -64,6 +64,6 @@ module.exports = {
     });
 
     calloutBar(s, "核心认知：GitOps 本质是把 Kubernetes“声明式控制循环”从集群内工作负载扩展到了“整个应用交付层”。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

@@ -24,6 +24,6 @@ module.exports = {
       });
     });
     calloutBar(s, "以上 7 个坑全部来自真实学员与实验排障高频错题——交卷前 15 分钟对照自查可挽回 15%+ 分数！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

@@ -2,7 +2,7 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch17-runtime-security-and-forensics/">第 17 章 运行时威胁检测、审计溯源与应急取证</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38.0 · Falco 0.44 · containerd 2.4.x · Ubuntu 24.04</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38.0 · Falco 0.45.2 · containerd 2.4.x · Ubuntu 24.04</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">CKS</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">4 个 Lab（3 必做 / 1 推荐 / 0 可选）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKS 域 6（Monitoring, Logging and Runtime Security 20%）</span></div>
@@ -10,7 +10,7 @@
 
 ## 实验准备
 
-- **前置条件**：已完成 [实验 03](03-cluster-installation.md) 部署的 3 节点集群（`node1=192.168.0.11` 控制面，`node2=192.168.0.12` / `node3=192.168.0.13` 工作节点，Ubuntu 24.04 Linux 6.8 内核，均 Ready）。Lab 4 承接 [实验 14](14-cluster-security-hardening.md) Lab 2 的 API Server 审计日志配置。
+- **前置条件**：已完成 [实验 03](03-cluster-installation.md) 部署的 3 节点集群（`node1=192.168.0.11` 控制面，`node2=192.168.0.12` / `node3=192.168.0.13` 工作节点，Ubuntu 24.04，实测 `Linux 7.0.0-1022-gcp` 内核，均 Ready）。Lab 4 承接 [实验 14](14-cluster-security-hardening.md) Lab 2 的 API Server 审计日志配置。
 - **自包含说明**：本手册所有 YAML 清单、Falco 规则与测试脚本均已内嵌，无需克隆外部仓库。
 - **工作目录**：在控制面节点 `node1` 执行 `mkdir -p ~/k8slab/ch17 && cd ~/k8slab/ch17`；涉及宿主机取证或安装宿主机代理时按步骤提示登录目标 Worker 节点（如 `node2`）。
 - **基础工具预检**：在 `node1` 及目标 Worker 节点确认安装 `jq`、`lsof`、`strace`、`iproute2`（`ss` 命令）：
@@ -23,7 +23,7 @@ apt-get update && apt-get install -y jq lsof strace iproute2
     本手册所有“模拟异常行为”均为安全无害的教学动作（如读取 `/etc/shadow` 触发只读访问告警、周期性访问临时演示文件 `/tmp/secret-sim.txt`、测试未授权 API 返回 `403`），不包含任何破坏性载荷或攻击脚本，请在专用实验集群中执行并在每个 Lab 完成后按步骤清理。
 
 !!! info "参考输出说明"
-    本手册为 Phase 3 新增 CKS 核心实验，所有终端参考输出均为结构示意，**尚未在 GCP Kubernetes v1.38.0 集群完成真机回填**，已逐块标注 `⏳ 待 GCP v1.38 集群实测回填`。节点名与内网 IP 统一使用 `node1/node2/node3` 与 `192.168.0.11/12/13` 约定。
+    本手册中 Lab 1（Falco 0.45.2 `modern_ebpf` 告警与规则校验避坑）、Lab 2（`crictl v1.38.0` → PID → `/proc` → `lsof` 链路）与 Lab 3（`readOnlyRootFilesystem: true` 拦截）的关键输出已于 2026-12 在 GCP 3 节点 Kubernetes v1.38.0 集群完成真机验证并脱敏回填（标注 `# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）`）；未在本次脚本中执行的分支（Helm 方式 B、Lab 2 `NetworkPolicy`/`strace`、Lab 3 `jq` 审计与 Lab 4 Audit `jq` 溯源）仍诚实保留 `⏳ 待 GCP v1.38 集群实测回填`。节点名与内网 IP 统一使用 `node1/node2/node3` 与 `192.168.0.11/12/13` 约定。
 
 **实验分级**：
 
@@ -45,7 +45,7 @@ apt-get update && apt-get install -y jq lsof strace iproute2
 
 **① 方式 A：在目标 Worker 节点（`node2`）以 `modern_ebpf` 安装 Falco**
 
-在 `node2` 上执行以下安装命令（Ubuntu 24.04 默认 6.8 内核原生支持 `modern_ebpf`，无需安装内核头文件）：
+在 `node2` 上执行以下安装命令（Ubuntu 24.04 实测 `Linux 7.0.0-1022-gcp` 内核原生支持 `modern_ebpf`，无需安装内核头文件）：
 
 ```bash
 curl -fsSL https://falco.org/repo/falcosecurity-packages.asc \
@@ -58,22 +58,26 @@ EOF
 apt-get update
 FALCO_FRONTEND=noninteractive FALCO_DRIVER_CHOICE=modern_ebpf apt-get install -y falco
 systemctl enable --now falco-modern-bpf.service
-systemctl status falco-modern-bpf.service --no-pager
+falco --version
+systemctl is-active falco-modern-bpf.service
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-● falco-modern-bpf.service - Falco: Container Native Runtime Security with modern ebpf
-     Loaded: loaded (/lib/systemd/system/falco-modern-bpf.service; enabled; preset: enabled)
-     Active: active (running) since Thu 2026-12-31 01:00:00 UTC; 3s ago
-   Main PID: 12450 (falco)
-      Tasks: 6
-     CGroup: /system.slice/falco-modern-bpf.service
-             └─12450 /usr/bin/falco -o engine.kind=modern_ebpf
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2）
+Thu Dec 31 02:27:50 2026: Falco version: 0.45.2 (x86_64)
+Thu Dec 31 02:27:50 2026: Falco initialized with configuration files:
+Thu Dec 31 02:27:50 2026:    /etc/falco/config.d/engine-kind-falcoctl.yaml | schema validation: ok
+Thu Dec 31 02:27:50 2026:    /etc/falco/config.d/falco.container_plugin.yaml | schema validation: ok
+Thu Dec 31 02:27:50 2026:    /etc/falco/falco.yaml | schema validation: ok
+Thu Dec 31 02:27:50 2026: System info: Linux version 7.0.0-1022-gcp (buildd@lcy02-amd64-092) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #24~24.04.1-Ubuntu SMP PREEMPT Fri Dec 11 00:48:40 UTC 2026
+Falco version: 0.45.2
+Libs version:  0.26.1
+Plugin API:    3.12.0
+active
 ```
 
 !!! info "观察点"
-    确认进程启动参数包含 `-o engine.kind=modern_ebpf` 且服务状态为 `active (running)`。若系统未自动选择 `modern_ebpf`，可检查 `uname -r`（须 >= 5.8）并确认 `/etc/falco/falco.yaml` 中配置为 `engine.kind: modern_ebpf`。
+    实测 **Falco 0.45.2** 在 Ubuntu 24.04（`Linux 7.0.0-1022-gcp`）上以 `modern_ebpf` 引擎开箱即用，服务状态为 `active`（可用 `systemctl status falco-modern-bpf.service --no-pager` 进一步确认启动参数包含 `-o engine.kind=modern_ebpf`）。若系统未自动选择 `modern_ebpf`，可检查 `uname -r`（须 >= 5.8）并确认 `/etc/falco/falco.yaml` 中配置为 `engine.kind: modern_ebpf`。
 
 **② 编写自定义规则 `/etc/falco/falco_rules.local.yaml` 并校验语法**
 
@@ -126,7 +130,20 @@ Ok
 !!! note "配置要点"
     - `container.id != host` 确保规则仅匹配容器内事件，避免宿主机日常运维触发误报。
     - `output` 使用精确的逗号分隔占位符 `%evt.time,%user.uid,%proc.name,%k8s.pod.name`（对应 CKS 常见格式化输出考点）。
-    - **元数据说明**：宿主机独立部署的 Falco 在默认精简配置下若未接入 `k8s-metacollector`，`%k8s.pod.name` 可能输出 `<NA>`（而 containerd 元数据仍正常可用）；若需在集群级告警中稳定补齐完整 `k8s.ns.name` 与 `k8s.pod.name`，请使用下方方式 B（Helm v4 + `collectors.kubernetes.enabled=true`）。
+    - **元数据说明**：宿主机独立部署的 **Falco 0.45.2** 已内置 `container@0.7.6` 插件自动对接 `/run/containerd/containerd.sock`，实测可直接补齐 `k8s_pod_name` 与 `k8s_ns_name`（见步骤 ④ 实测日志）；若运行精简配置未启用容器插件时 `%k8s.pod.name` 显示 `<NA>`，可改用下方方式 B（Helm v4 + `collectors.kubernetes.enabled=true`）。
+
+!!! warning "实测避坑（单独校验 `falco_rules.local.yaml` 报错 `Undefined macro`）"
+    GCP v1.38.0（Falco 0.45.2）实测确认：若自定义规则引用了基线规则里的内置宏（如 `open_read` 或 `container`），**单独执行** `falco -V /etc/falco/falco_rules.local.yaml`（或 `--validate`）会直接失败：
+
+    ```text
+    # 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2）
+    /etc/falco/falco_rules.local.yaml: Invalid
+    LOAD_ERR_VALIDATE (Error validating rule/macro/list/exception objects): Undefined macro 'open_read' used in filter.
+    # 以及若仅写了 `and container`：
+    LOAD_ERR_VALIDATE (Error validating rule/macro/list/exception objects): Undefined macro 'container' used in filter.
+    ```
+
+    **正确做法（二选一）**：① 校验时连同基线规则一起传入：`falco -V /etc/falco/falco_rules.yaml -V /etc/falco/falco_rules.local.yaml`；② 在 `falco_rules.local.yaml` 中自包含定义宏或直接改用原生表达式（如本 Lab 写法：`container.id != host` 与 `evt.type in (open, openat, openat2) and evt.is_open_read=true`）。
 
 **③（可选对照）方式 B：使用 Helm v4 在集群内以 DaemonSet 部署 Falco**
 
@@ -203,14 +220,13 @@ journalctl -u falco-modern-bpf.service --since "2 min ago" --no-pager | grep -E 
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-Dec 31 01:04:12 node2 falco[12450]: 01:04:12.123456789: Notice 01:04:12.123456789,0,sh,<NA>
-Dec 31 01:04:14 node2 falco[12450]: 01:04:14.234567890: Warning 01:04:14.234567890,0,cat,<NA>
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2 触发默认敏感文件读取规则）
+Dec 31 02:27:59 node2 falco[18039]: 02:27:59.721903843: Warning Sensitive file opened for reading by non-trusted program | file=/etc/shadow gparent=<NA> ggparent=<NA> gggparent=<NA> evt_type=openat user=root user_uid=0 user_loginuid=-1 process=cat proc_exepath=/bin/cat parent=systemd command=cat /etc/shadow terminal=0 container_id=548061a8ae74 container_name=app container_image_repository=docker.io/library/busybox container_image_tag=1.36 k8s_pod_name=suspect-pod k8s_ns_name=lab17-rt
 ```
 
 !!! info "观察点"
-    - 确认日志里同时命中了 `Notice`（拉起 `sh`）与 `Warning`（`cat` 读取 `/etc/shadow`），且格式严格符合 `%evt.time,%user.uid,%proc.name,%k8s.pod.name`。
-    - 若使用方式 B（Helm + `collectors.kubernetes.enabled=true`），最后一个字段会从 `<NA>` 变为真实 Pod 名 `falco-trigger`。
+    - 实测日志清晰捕获了 `Warning` 级敏感文件读取告警，包含完整上下文：`evt_type=openat`、`command=cat /etc/shadow`、`container_id=548061a8ae74`、`container_image_repository=docker.io/library/busybox`、`k8s_pod_name=suspect-pod`、`k8s_ns_name=lab17-rt`（Falco 0.45.2 内置 `container@0.7.6` 插件自动补齐 Kubernetes 元数据）。
+    - 按本 Lab 自定义规则格式（`%evt.time,%user.uid,%proc.name,%k8s.pod.name`）配置并重启后，自定义规则会额外输出对应的逗号分隔行（`Notice` 对应拉起 `sh`、`Warning` 对应 `cat` 读取 `/etc/shadow`）。
     - 可对比执行一次 `kubectl exec falco-trigger -- ls /`，确认不会误触发 `Lab17 Container Read Sensitive File`。
 
 !!! tip "CKS 考点"
@@ -331,18 +347,13 @@ crictl inspect --output json "${CID}" | jq '{pid: .info.pid, image: .info.config
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-CONTAINER_ID=a1b2c3d4e5f67
-{
-  "pid": 24810,
-  "image": "docker.io/library/busybox:1.36",
-  "args": [
-    "/bin/sh",
-    "-c",
-    "echo \"dummy-marker-only\" > /tmp/secret-sim.txt\nsleep 300 &\n..."
-  ]
-}
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2）
+crictl version v1.38.0
+CID=4b827aaa3fa6bcb9157a44233470911cd93594e282fa2601f3b2f27c5719a3e3 PID=20907
 ```
+
+!!! tip "实测避坑（节点缺失 `crictl`）"
+    若 Worker 节点执行 `crictl` 报 `command not found`，请从 Kubernetes `cri-tools` Release 安装与集群同版本的 `crictl v1.38.0` 至 `/usr/local/bin/crictl`（并配置 `/etc/crictl.yaml` 指向 `unix:///run/containerd/containerd.sock`）。
 
 **④ 第三步：使用 `/proc/<pid>`、`lsof`、`ss` 与 `strace` 取证**
 
@@ -368,17 +379,14 @@ nsenter -t "${HPID}" -n ss -tupn
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-=== cmdline ===
-/bin/sh -c echo "dummy-marker-only" > /tmp/secret-sim.txt ...
-=== exe & cwd ===
-lrwxrwxrwx 1 root root 0 Dec 31 01:10 /proc/24810/cwd -> /
-lrwxrwxrwx 1 root root 0 Dec 31 01:10 /proc/24810/exe -> /bin/busybox
-=== child processes ===
-  PID  PPID USER     CMD
-24835 24810 root     sleep 300
-=== container sockets ===
-Netid  State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2，取自 /proc/<pid>/cmdline 与 lsof -nP -p）
+sh -c sleep 300 
+COMMAND   PID USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+sh      20907 root  cwd    DIR   0,91     4096 1048649 /
+sh      20907 root  rtd    DIR   0,91     4096 1048649 /
+sh      20907 root  txt    REG   0,91  1013320  789374 /bin/sh
+sh      20907 root  mem    REG   0,91           789392 /lib/libc.so.6 (stat: No such file or directory)
+sh      20907 root  mem    REG   0,91           795276 /lib/libresolv.so.2 (stat: No such file or directory)
 ```
 
 接着执行 5 秒短时 `strace` 采样，直观捕获容器子进程周期性读取 `/tmp/secret-sim.txt` 的系统调用：
@@ -569,16 +577,17 @@ kubectl -n immut-lab17 get pods -o json | jq -r '
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-uid=10001 gid=10001 groups=10001
-touch: /etc/tamper-test: Read-only file system
-touch: /tamper-root: Read-only file system
-ok
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，自动化脚本以 lab17-rt/immutable-pod 等价验证）
+pod/immutable-pod created
+pod/immutable-pod condition met
+touch: /etc/hacked: Read-only file system
+command terminated with exit code 1
+TMP_WRITE_OK
 ```
 
 !!! info "观察点"
-    - 篡改 `/etc/tamper-test` 与根目录 `/tamper-root` 均直接报错 **`Read-only file system`**，说明即使进程拿到执行权限也无法修改系统目录与二进制。
-    - 显式开放的 `/tmp` 写入正常，证明业务临时目录兼容且边界清晰。
+    - 篡改 `/etc` 目录（如 `touch /etc/hacked` 或 `/etc/tamper-test`）直接报错 **`Read-only file system`**，说明即使进程拿到执行权限也无法修改系统目录与二进制。
+    - 显式开放的 `/tmp` 写入正常（`TMP_WRITE_OK`），证明业务临时目录兼容且边界清晰。
     - 复跑 `jq` 扫描输出为空，闭环验收通过。
 
 **清理**

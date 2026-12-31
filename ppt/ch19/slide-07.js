@@ -29,6 +29,6 @@ module.exports = {
     archBox(s, 6.78, 3.12, 2.67, 1.15, "Grafana 可视化", "集群大盘 / RED 业务面板\n变量下钻 & 联动 Loki/Tempo", "green");
 
     calloutBar(s, "生产推荐：直接通过 Helm 部署 kube-prometheus-stack（一键集成 Prometheus + Grafana + Alertmanager + Exporter）。", 4.74);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

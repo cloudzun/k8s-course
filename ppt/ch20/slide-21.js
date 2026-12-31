@@ -27,6 +27,6 @@ module.exports = {
       });
     });
     calloutBar(s, "CKA 域 5（30% 最高权重）：Events、退出码、debug、NotReady、EndpointSlice、PVC、RBAC、PDB、优雅终止。", 4.74);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

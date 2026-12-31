@@ -15,7 +15,7 @@
 - **本章定位**：掌握“集群装好之后怎么管”的核心运维技能——**etcd 备份与恢复**（保命技能）、**kubeadm 升级**（`v1.37 → v1.38`）、**节点维护综合演练**（维护窗口全流程）以及 **Kubernetes API 弃用检测与旧清单迁移**（CKAD 域 3 必考）
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际哈希、`REVISION`、`AGE` 与节点日期会因环境不同而异，请重点关注输出**结构与关键字段**。Lab 2 的 `kubeadm` 滚动升级（`v1.37.4 → v1.38.0`）已于 2026-12 在 3 节点集群端到端实测通过并回填真实回显；**新增 Lab 5 参考输出标注为 `⏳ 待 GCP v1.38 集群实测回填`**，仅示意关键报错与字段结构。
+    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际哈希、`REVISION`、`AGE` 与节点日期会因环境不同而异，请重点关注输出**结构与关键字段**。Lab 2 的 `kubeadm` 滚动升级（`v1.37.4 → v1.38.0`）已于 2026-12 在 3 节点集群端到端实测通过并回填真实回显；Lab 5 中 `batch/v1beta1 CronJob` 的 v1.38 拒绝报错与 `pluto 5.24.7` 静态检测已于 **GCP 3 节点 v1.38.0 集群实测验证并脱敏回填**；其余未在本次脚本单独截取的子步骤（`Ingress v1beta1`、`api-resources`/`explain` 与迁移后 `v1` 应用回显）继续保留 `⏳ 待 GCP v1.38 集群实测回填`。
 
 **实验分级**：
 
@@ -457,11 +457,10 @@ kubectl apply -f ~/k8slab/api-deprecation/ingress-legacy.yaml
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-error: resource mapping not found for name: "legacy-echo" namespace: "api-mig-demo" from ".../cronjob-legacy.yaml": no matches for kind "CronJob" in version "batch/v1beta1"
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；脚本使用示例名 legacy-job / legacy-cronjob.yaml）
+error: resource mapping not found for name: "legacy-job" namespace: "" from "legacy-cronjob.yaml": no matches for kind "CronJob" in version "batch/v1beta1"
 ensure CRDs are installed first
-error: resource mapping not found for name: "legacy-web" namespace: "api-mig-demo" from ".../ingress-legacy.yaml": no matches for kind "Ingress" in version "networking.k8s.io/v1beta1"
-ensure CRDs are installed first
+# ⏳ 注：networking.k8s.io/v1beta1 Ingress 拒绝回显未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
@@ -521,10 +520,11 @@ pluto detect-api-resources --target-versions k8s=v1.38.0
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-NAME          KIND      VERSION                     REPLACEMENT            REMOVED   DEPRECATED   REPL AVAIL
-legacy-echo   CronJob   batch/v1beta1               batch/v1               true      true         true
-legacy-web    Ingress   networking.k8s.io/v1beta1   networking.k8s.io/v1   true      true         true
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；实测版本 pluto 5.24.7）
+Version:5.24.7 Commit:34b8b64abd66f0360a16b66c6101e03e1e648910
+NAME         KIND      VERSION         REPLACEMENT   REMOVED   DEPRECATED   REPL AVAIL  
+legacy-job   CronJob   batch/v1beta1   batch/v1      true      true         true        
+# ⏳ 注：networking.k8s.io/v1beta1 Ingress 检测行未在本次自动化脚本单独截取，待补充
 ```
 
 > 若环境同时安装了官方 **`kubectl-convert`** 插件（`https://dl.k8s.io/release/v1.38.0/bin/linux/${ARCH}/kubectl-convert` 放入 `/usr/local/bin/`），可直接尝试自动转换并输出到新文件：

@@ -1,4 +1,4 @@
-﻿// slide-12.js — 分隔页 1.2
+// slide-12.js — 分隔页 1.2
 const { divider } = require("./common");
 module.exports = {
   slideConfig: { type: "divider", index: 12, title: "Docker 快速回顾" },

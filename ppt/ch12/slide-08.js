@@ -5,7 +5,7 @@ module.exports = {
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgWhite };
-    sectionTitle(s, "X.509 证书认证的机制（实验 09 Lab 1）");
+    sectionTitle(s, "X.509 证书认证的机制（实验 12 Lab 2）");
     const steps = [
       "管理员用 CA 签发用户证书：openssl 生成密钥 → 用 ca.key 签发；证书 CN = 用户名（CN=train → 用户 train），O = 用户组",
       "kubeconfig 里配置三段：cluster（apiserver 地址 + CA）+ user（客户端证书）+ context",
@@ -20,7 +20,7 @@ module.exports = {
         fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("kubeconfig 多身份：一个 kubeconfig 可装多个 cluster/user/context，用 context 切换身份——“同一台机器上管理员与普通用户身份并存”（实验 09 Lab 1/2 亲手建了多个 context）", {
+    s.addText("kubeconfig 多身份：一个 kubeconfig 可装多个 cluster/user/context，用 context 切换身份——“同一台机器上管理员与普通用户身份并存”（实验 12 Lab 2 亲手建了多个 context）", {
       x: 0.6, y: 3.85, w: 8.8, h: 0.35, fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
     });
     codeBlock(s, 0.6, 4.25, 8.8, 0.75,

@@ -192,16 +192,18 @@ def main():
         [f for f in glob.glob(os.path.join(ROOT, "manual", "[0-9][0-9]-*.md"))]
     )
 
+    manual_count = sum(1 for f in mn_files if not os.path.basename(f).startswith("00-"))
+
     build_bundle(
         tb_files,
-        "Kubernetes 容器云原生实战课程 · 教材合集（19 章）",
-        "一源多出标准 Markdown 合集 · 适配 Kubernetes v1.38 升级版",
+        f"Kubernetes 容器云原生实战课程 · 教材合集（{len(tb_files)} 章）",
+        "一源多出标准 Markdown 合集 · v4.0 CKA + CKAD + CKS 三证合一版（Kubernetes v1.38）",
         os.path.join(OUT_DIR, "Kubernetes-教材合集.md"),
     )
     build_bundle(
         mn_files,
-        "Kubernetes 容器云原生实战课程 · 实验手册合集（14 实验）",
-        "一源多出标准 Markdown 合集 · 3 节点集群实操体系",
+        f"Kubernetes 容器云原生实战课程 · 实验手册合集（{manual_count} 本实验手册 + 镜像清单）",
+        "一源多出标准 Markdown 合集 · v4.0 三证合一 · 3 节点集群实操体系",
         os.path.join(OUT_DIR, "Kubernetes-实验手册合集.md"),
     )
 

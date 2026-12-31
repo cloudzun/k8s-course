@@ -29,6 +29,6 @@ module.exports = {
       fontSize: 10.6, fontFace: FONT.SANS, bold: true, color: C.danger, margin: 0
     });
     calloutBar(s, "CKA 考场策略：先用 kubectl get nodes && kubectl get pods -A 秒速锁定层级，再敲该层专属取证命令。", 4.76);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

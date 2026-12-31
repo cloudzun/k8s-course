@@ -38,6 +38,6 @@ module.exports = {
     );
 
     warnBar(s, "关键边界：PDB 只保护“自愿中断”（drain / 升级 / 缩容），物理断电 / OOMKilled 等非自愿中断靠多副本 + 跨 AZ。", 4.78);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

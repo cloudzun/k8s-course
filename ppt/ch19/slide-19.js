@@ -27,6 +27,6 @@ module.exports = {
       });
     });
     calloutBar(s, "CKA 考点标注：kubectl logs --previous、stdout 日志架构、get events、metrics-server / top 链路。", 4.74);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

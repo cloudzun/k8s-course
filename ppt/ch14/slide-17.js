@@ -13,7 +13,7 @@ module.exports = {
       fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
     const three = [
-      "① RBAC 最小权限：谁能读 Secret（第 11 章）",
+      "① RBAC 最小权限：谁能读 Secret（第 12 章）",
       "② 静态加密：KMS v2 / aescbc 落盘密文（本章）",
       "③ 审计仅记 Metadata：防密码泄露进日志（本章）",
     ];
@@ -26,7 +26,7 @@ module.exports = {
 
     // 右卡：网络隔离
     card(s, 5.1, 1.12, 4.35, 2.08, C.accentWarm);
-    s.addText("网络隔离（第 9 章 NetworkPolicy 视角）", {
+    s.addText("网络隔离（第 10 章 NetworkPolicy 视角）", {
       x: 5.35, y: 1.24, w: 3.9, h: 0.3,
       fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.accentWarm, margin: 0
     });
@@ -47,7 +47,7 @@ module.exports = {
       x: 0.55, y: 3.38, w: 5.0, h: 0.28,
       fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
-    archBox(s, 0.55, 3.72, 2.0, 0.9, "第 1 层 · 网络隔离", "NetworkPolicy 默认拒绝\n流量到不了（第 9 章）", "blue");
+    archBox(s, 0.55, 3.72, 2.0, 0.9, "第 1 层 · 网络隔离", "NetworkPolicy 默认拒绝\n流量到不了（第 10 章）", "blue");
     arrowRight(s, 2.59, 4.06, 0.25, "", C.primary);
     archBox(s, 2.88, 3.72, 2.0, 0.9, "第 2 层 · 身份权限", "OIDC + Bound Token\nRBAC 最小权限（11章）", "amber");
     arrowRight(s, 4.92, 4.06, 0.25, "", C.accentWarm);

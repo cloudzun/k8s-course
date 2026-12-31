@@ -21,10 +21,10 @@ module.exports = {
         fontSize: 12.2, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("下一章衔接：第 15 章《可观测性：监控、日志与事件》——用四大信号与 OpenTelemetry + LGTM 栈量化集群健康。", {
+    s.addText("下一章衔接：第 19 章《可观测性：监控、日志与事件》——用四大信号与 OpenTelemetry + LGTM 栈量化集群健康。", {
       x: 0.6, y: 4.98, w: 8.8, h: 0.3,
       fontSize: 11, fontFace: FONT.SANS, italic: true, color: C.textMid, margin: 0
     });
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

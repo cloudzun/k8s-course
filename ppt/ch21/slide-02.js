@@ -11,7 +11,7 @@ module.exports = {
       "掌握 Helm v4.3 核心变更与迁移要点（注明 Helm v3 将于 2027-02-10 EOL）",
       "掌握 Kustomize 的 base / overlay 机制与“Helm 打包 + Kustomize 定制”组合模式",
       "画出 GitOps（Argo CD / Flux）拉取式持续交付闭环并对比 Push vs Pull",
-      "设计含签名/摘要锁定的企业应用发布流程，并衔接第 18 章 CRD 与 Operator",
+      "设计含签名/摘要锁定的企业应用发布流程，并衔接第 22 章 CRD 与 Operator",
     ];
     goals.forEach((g, i) => {
       const y = 1.18 + i * 0.62;
@@ -22,6 +22,6 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize · 学习目标");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize · 学习目标");
   }
 };

@@ -27,9 +27,12 @@ def copy_md(src, dst_dir):
     shutil.copy2(src, os.path.join(dst_dir, os.path.basename(src)))
 
 
-# 1. 教材 19 章
-for f in sorted(glob.glob(os.path.join(ROOT, "textbook", "ch*.md")),
-                key=lambda p: int(re.search(r"ch(\d+)", os.path.basename(p)).group(1))):
+# 1. 教材全部章节（按章节号排序）
+tb_files = sorted(
+    glob.glob(os.path.join(ROOT, "textbook", "ch*.md")),
+    key=lambda p: int(re.search(r"ch(\d+)", os.path.basename(p)).group(1)),
+)
+for f in tb_files:
     copy_md(f, os.path.join(DOCS, "textbook"))
 
 # 2. 教材辅助文档
@@ -44,6 +47,48 @@ for f in sorted(glob.glob(os.path.join(ROOT, "manual", "*.md"))):
     if base == "STYLE-GUIDE.md":
         continue
     copy_md(f, os.path.join(DOCS, "manual"))
+
+# 动态统计仓库实际规模（教材章节与行数 / 实验手册与 Lab 分级 / 课件总页数）
+chapter_count = len(tb_files)
+tb_lines = sum(
+    len(open(p, "r", encoding="utf-8").read().splitlines()) for p in tb_files
+)
+
+mn_experiment_files = sorted(
+    f for f in glob.glob(os.path.join(ROOT, "manual", "[0-9][0-9]-*.md"))
+    if not os.path.basename(f).startswith("00-")
+)
+manual_count = len(mn_experiment_files)
+lab_req = lab_rec = lab_opt = 0
+lab_heading_re = re.compile(r"^##\s+Lab\s+\d+\b")
+for p in mn_experiment_files:
+    in_fence = False
+    with open(p, "r", encoding="utf-8") as fh:
+        for line in fh:
+            if re.match(r"^```", line):
+                in_fence = not in_fence
+                continue
+            if in_fence or not lab_heading_re.match(line):
+                continue
+            if "可选" in line or "进阶" in line:
+                lab_opt += 1
+            elif "推荐" in line:
+                lab_rec += 1
+            else:
+                lab_req += 1
+lab_total = lab_req + lab_rec + lab_opt
+
+ch_slide_count = 0
+for p in glob.glob(os.path.join(ROOT, "ppt", "ch*", "slide-*.js")):
+    if re.match(r"^slide-\d+\.js$", os.path.basename(p)):
+        ch_slide_count += 1
+master_slide_count = 0
+master_dir = os.path.join(ROOT, "ppt", "course-master")
+if os.path.isdir(master_dir):
+    master_slide_count = sum(
+        1 for f in os.listdir(master_dir) if re.match(r"^slide-\d+\.js$", f)
+    )
+total_slide_count = ch_slide_count + master_slide_count
 
 # 4. 课程大纲（仅在 docs/ 产物顶部注入隐藏左侧空白导航栏的 frontmatter，不污染仓库根目录源文件）
 def copy_with_frontmatter(src, dst_dir, frontmatter):
@@ -116,8 +161,8 @@ mermaid_init_js = """(function () {
 with open(os.path.join(DOCS, "assets", "mermaid-init.js"), "w", encoding="utf-8") as fh:
     fh.write(mermaid_init_js)
 
-# 9. Kubernetes 官方 Docsy 风格首页（工程感 Hero + 简洁指标条 + 6 阶段学习卡片 + 双角色入口）
-index = """---
+# 9. Kubernetes 官方 Docsy 风格首页（v4.0 · CKA + CKAD + CKS 三证合一 · 8 大模块路线图）
+index = f"""---
 hide:
   - navigation
   - toc
@@ -125,127 +170,156 @@ hide:
 
 <div class="k8s-hero">
   <div class="k8s-pills">
-    <span class="k8s-pill k8s-pill--accent">v3.0 全量升级</span>
+    <span class="k8s-pill k8s-pill--accent">v4.0 · CKA + CKAD + CKS 三证合一</span>
     <span class="k8s-pill">Kubernetes v1.38</span>
-    <span class="k8s-pill">Gateway API · Envoy Gateway v1.10</span>
-    <span class="k8s-pill">Helm v4.3</span>
-    <span class="k8s-pill">CKA 2026/2027 全覆盖</span>
+    <span class="k8s-pill">Gateway API · Envoy Gateway v1.10 · Traefik</span>
+    <span class="k8s-pill">Istio mTLS · Calico WireGuard · Falco</span>
+    <span class="k8s-pill">Helm v4.3 · nerdctl + buildkitd</span>
   </div>
   <h1>Kubernetes 容器云原生实战课程</h1>
-  <p>面向运维工程师、平台工程师与开发者的生产级 Kubernetes 一体化课程：<strong>19 章原理教材 + 14 组实验手册（98 Lab）+ 439 页一源双出课件</strong>，以声明式思维为主线，全面覆盖 Kubernetes v1.38 现代特性与新版 CKA 五大考核域。</p>
+  <p>面向运维工程师、应用开发者、平台工程师与安全专家的“一核三轨”生产级一体化课程：<strong>{chapter_count} 章原理教材 + {manual_count} 组实验手册（{lab_total} Lab）+ {total_slide_count} 页一源双出课件</strong>，以声明式思维与纵深防御为主线，全面覆盖 Kubernetes v1.38 现代特性与 CKA / CKAD / CKS 三大官方认证考纲。</p>
   <div class="k8s-actions">
     <a class="k8s-btn k8s-btn--primary" href="textbook/ch01-containers-and-cloud-native/">从第 1 章开始学习 →</a>
-    <a class="k8s-btn k8s-btn--ghost" href="textbook/ch09-services-load-balancing-networking/">Gateway API 专题（第 9 章）</a>
-    <a class="k8s-btn k8s-btn--ghost" href="textbook/ch19-cka-exam-guide/">CKA 冲刺指南</a>
+    <a class="k8s-btn k8s-btn--ghost" href="textbook/ch25-cka-ckad-exam-guide/">CKA &amp; CKAD 双证指南</a>
+    <a class="k8s-btn k8s-btn--ghost" href="textbook/ch26-cks-exam-guide/">CKS 安全专家指南</a>
     <a class="k8s-btn k8s-btn--ghost" href="课程大纲/">完整课程大纲</a>
   </div>
 </div>
 
 <div class="k8s-stats">
   <div class="k8s-stat">
-    <div class="k8s-stat-num">19 章</div>
-    <div class="k8s-stat-desc">10,400+ 行高密度原理教材与设计指南</div>
+    <div class="k8s-stat-num">{chapter_count} 章</div>
+    <div class="k8s-stat-desc">{tb_lines:,} 行高密度原理教材与设计指南</div>
   </div>
   <div class="k8s-stat">
-    <div class="k8s-stat-num">14 组 / 98 Lab</div>
-    <div class="k8s-stat-desc">分级实验（67 必做 / 23 推荐 / 8 进阶）</div>
+    <div class="k8s-stat-num">{manual_count} 组 / {lab_total} Lab</div>
+    <div class="k8s-stat-desc">分级实验（{lab_req} 必做 / {lab_rec} 推荐 / {lab_opt} 进阶）</div>
   </div>
   <div class="k8s-stat">
-    <div class="k8s-stat-num">439 页</div>
-    <div class="k8s-stat-desc">同一源码生成 PPTX + 网页课件</div>
+    <div class="k8s-stat-num">{total_slide_count} 页</div>
+    <div class="k8s-stat-desc">{ch_slide_count} 页正文 + {master_slide_count} 页母版 · 一源双出</div>
   </div>
   <div class="k8s-stat">
-    <div class="k8s-stat-num">100% CKA</div>
-    <div class="k8s-stat-desc">五大考核域 + Gateway API / Helm v4</div>
+    <div class="k8s-stat-num">三证合一</div>
+    <div class="k8s-stat-desc">CKA + CKAD + CKS 全覆盖（含选修 AI 算力）</div>
   </div>
 </div>
 
-## 六阶段学习路线图
+## 八大模块学习路线图
 
 <div class="k8s-grid">
   <div class="k8s-card">
     <div class="k8s-card-head">
-      <span class="k8s-card-stage">阶段 01 · 基础与入门</span>
-      <span class="k8s-card-cka">CKA 域 1 · 25%</span>
+      <span class="k8s-card-stage">模块 01 · 基础与容器构建</span>
+      <span class="k8s-card-cka">Core · CKAD · CKS</span>
     </div>
-    <h3>容器原理、架构与集群安装</h3>
+    <h3>容器镜像构建、架构与集群安装</h3>
     <ul>
-      <li><a href="textbook/ch01-containers-and-cloud-native/">第 1 章 容器与云原生基础</a></li>
+      <li><a href="textbook/ch01-containers-and-cloud-native/">第 1 章 容器与云原生基础</a><span class="k8s-tag-new">nerdctl</span></li>
       <li><a href="textbook/ch02-kubernetes-overview-and-architecture/">第 2 章 Kubernetes 概述与架构</a></li>
       <li><a href="textbook/ch03-cluster-installation-and-configuration/">第 3 章 集群安装与配置</a></li>
     </ul>
-    <div class="k8s-card-foot">配套实验：<a href="manual/01-cluster-installation/">实验 01 集群安装</a> · <a href="slides/ch02/">第 2 章课件</a></div>
+    <div class="k8s-card-foot">配套实验：<a href="manual/01-container-image-build/">实验 01 镜像构建</a> · <a href="manual/03-cluster-installation/">实验 03 集群安装</a> · <a href="slides/ch02/">第 2 章课件</a></div>
   </div>
 
   <div class="k8s-card">
     <div class="k8s-card-head">
-      <span class="k8s-card-stage">阶段 02 · 工作负载与调度</span>
-      <span class="k8s-card-cka">CKA 域 2 · 15%</span>
+      <span class="k8s-card-stage">模块 02 · 工作负载与配置</span>
+      <span class="k8s-card-cka">Core · CKA · CKAD</span>
     </div>
-    <h3>Pod、控制器、调度与配置治理</h3>
+    <h3>Pod、控制器、调度、扩缩与配置</h3>
     <ul>
       <li><a href="textbook/ch04-pod-and-containers/">第 4 章 Pod 与容器</a><span class="k8s-tag-new">Sidecar GA</span></li>
       <li><a href="textbook/ch05-workload-controllers/">第 5 章 工作负载控制器</a></li>
-      <li><a href="textbook/ch06-scheduling-and-pod-placement/">第 6 章 调度与 DRA</a></li>
+      <li><a href="textbook/ch06-scheduling-and-pod-placement/">第 6 章 调度器与高级调度策略</a></li>
       <li><a href="textbook/ch07-autoscaling-and-resource-governance/">第 7 章 自动扩缩与资源治理</a></li>
       <li><a href="textbook/ch08-configuration-management/">第 8 章 配置管理（ConfigMap / Secret / ESO）</a></li>
     </ul>
-    <div class="k8s-card-foot">配套实验：<a href="manual/02-pod/">02</a> · <a href="manual/03-workload-scheduling/">03</a> · <a href="manual/04-resource-scheduling/">04</a> · <a href="manual/05-performance-and-monitoring/">05</a> · <a href="manual/06-configmap-and-secret/">06</a></div>
+    <div class="k8s-card-foot">配套实验：<a href="manual/04-pod/">04</a> · <a href="manual/05-workload-controllers/">05</a> · <a href="manual/06-resource-scheduling/">06</a> · <a href="manual/07-autoscaling-and-resources/">07</a> · <a href="manual/08-configmap-and-secret/">08</a></div>
   </div>
 
   <div class="k8s-card">
     <div class="k8s-card-head">
-      <span class="k8s-card-stage">阶段 03 · 网络与存储</span>
-      <span class="k8s-card-cka">CKA 域 3/4 · 30%</span>
+      <span class="k8s-card-stage">模块 03 · 网络与存储</span>
+      <span class="k8s-card-cka">Core · 三证通用</span>
     </div>
-    <h3>Service、Gateway API 与持久化</h3>
+    <h3>Service、Gateway API、Ingress TLS 与 CSI</h3>
     <ul>
-      <li><a href="textbook/ch09-services-load-balancing-networking/">第 9 章 服务、负载均衡与网络</a><span class="k8s-tag-new">Gateway API</span></li>
-      <li><a href="textbook/ch10-storage/">第 10 章 存储（Volume / PV / PVC / CSI）</a></li>
+      <li><a href="textbook/ch09-internal-networking-service-dns/">第 9 章 集群内部网络、Service 与 CoreDNS</a></li>
+      <li><a href="textbook/ch10-gateway-ingress-and-networkpolicy/">第 10 章 南北向流量与 NetworkPolicy</a><span class="k8s-tag-new">Gateway + Traefik</span></li>
+      <li><a href="textbook/ch11-storage/">第 11 章 持久化存储与 CSI</a></li>
     </ul>
-    <div class="k8s-card-foot">配套实验：<a href="manual/07-network-and-service/">实验 07 网络与 Gateway API</a> · <a href="manual/08-storage/">实验 08 存储</a> · <a href="slides/ch09/">第 9 章课件</a></div>
+    <div class="k8s-card-foot">配套实验：<a href="manual/09-service-and-dns/">09 Service/DNS</a> · <a href="manual/10-gateway-ingress-networkpolicy/">10 Gateway/TLS/NP</a> · <a href="manual/11-storage/">11 存储</a></div>
   </div>
 
   <div class="k8s-card">
     <div class="k8s-card-head">
-      <span class="k8s-card-stage">阶段 04 · 集群安全</span>
-      <span class="k8s-card-cka">纵深防御体系</span>
+      <span class="k8s-card-stage">模块 04 · 安全基础</span>
+      <span class="k8s-card-cka">Core · 三证通用</span>
     </div>
-    <h3>RBAC、CEL 准入与集群加固</h3>
+    <h3>RBAC、SA 最小权限与准入控制</h3>
     <ul>
-      <li><a href="textbook/ch11-authentication-and-authorization/">第 11 章 认证与授权（RBAC / OIDC）</a></li>
-      <li><a href="textbook/ch12-admission-and-container-security/">第 12 章 准入控制与容器安全</a><span class="k8s-tag-new">CEL GA</span></li>
-      <li><a href="textbook/ch13-cluster-security-hardening/">第 13 章 集群安全加固（TLS / KMS v2 / 审计）</a></li>
+      <li><a href="textbook/ch12-authentication-and-authorization/">第 12 章 认证、授权（RBAC）与 SA 最小权限</a></li>
+      <li><a href="textbook/ch13-admission-and-container-security/">第 13 章 准入控制（PSA / CEL）与容器安全</a><span class="k8s-tag-new">CEL GA</span></li>
     </ul>
-    <div class="k8s-card-foot">配套实验：<a href="manual/09-authentication-and-authorization/">实验 09 认证授权与安全加固（13 Lab）</a></div>
+    <div class="k8s-card-foot">配套实验：<a href="manual/12-authentication-and-authorization/">12 认证授权与 Headlamp</a> · <a href="manual/13-admission-and-container-security/">13 准入与容器安全</a></div>
   </div>
 
   <div class="k8s-card">
     <div class="k8s-card-head">
-      <span class="k8s-card-stage">阶段 05 · 集群运维与排障</span>
-      <span class="k8s-card-cka">CKA 域 5 · 30%</span>
+      <span class="k8s-card-stage">模块 05 · CKS 安全专家进阶</span>
+      <span class="k8s-card-cka">CKS 核心域</span>
     </div>
-    <h3>升级备份、可观测性与分层排障</h3>
+    <h3>CIS 加固、内核沙箱、供应链与取证</h3>
     <ul>
-      <li><a href="textbook/ch14-cluster-maintenance-and-operations/">第 14 章 集群维护与运维（v1.37→v1.38）</a></li>
-      <li><a href="textbook/ch15-observability-monitoring-logging-events/">第 15 章 可观测性（OTel / LGTM）</a></li>
-      <li><a href="textbook/ch16-troubleshooting-and-reliability/">第 16 章 故障排查与可靠性工程</a></li>
+      <li><a href="textbook/ch14-cluster-security-hardening-and-cis/">第 14 章 集群安全加固与 CIS 合规</a></li>
+      <li><a href="textbook/ch15-os-kernel-sandbox-and-mtls/">第 15 章 OS、内核加固与微服务隔离</a><span class="k8s-tag-new">mTLS</span></li>
+      <li><a href="textbook/ch16-supply-chain-security/">第 16 章 容器与软件供应链安全</a><span class="k8s-tag-new">Trivy/Cosign</span></li>
+      <li><a href="textbook/ch17-runtime-security-and-forensics/">第 17 章 运行时威胁检测与应急取证</a><span class="k8s-tag-new">Falco</span></li>
     </ul>
-    <div class="k8s-card-foot">配套实验：<a href="manual/12-cluster-maintenance/">实验 12 维护</a> · <a href="manual/10-troubleshooting/">实验 10 排障</a> · <a href="manual/14-observability-optional/">实验 14 监控</a></div>
+    <div class="k8s-card-foot">配套实验：<a href="manual/14-cluster-security-hardening/">14</a> · <a href="manual/15-os-kernel-sandbox-mtls/">15</a> · <a href="manual/16-supply-chain-security/">16</a> · <a href="manual/17-runtime-security-forensics/">17</a></div>
   </div>
 
   <div class="k8s-card">
     <div class="k8s-card-head">
-      <span class="k8s-card-stage">阶段 06 · 交付与 CKA 冲刺</span>
-      <span class="k8s-card-cka">综合应用 + 认证</span>
+      <span class="k8s-card-stage">模块 06 · 集群运维与排障</span>
+      <span class="k8s-card-cka">CKA · CKAD · CKS</span>
     </div>
-    <h3>Helm v4、GitOps、综合实战与备考</h3>
+    <h3>升级迁移、可观测性与五层排障</h3>
     <ul>
-      <li><a href="textbook/ch17-helm-and-kustomize/">第 17 章 Helm v4 与 Kustomize</a><span class="k8s-tag-new">Helm v4</span></li>
-      <li><a href="textbook/ch18-comprehensive-practical-wordpress/">第 18 章 综合实战：应用发布全流程</a></li>
-      <li><a href="textbook/ch19-cka-exam-guide/">第 19 章 CKA 考试指南（2026/2027 新纲）</a></li>
+      <li><a href="textbook/ch18-cluster-maintenance-and-api-migration/">第 18 章 集群运维、升级与 API 弃用迁移</a></li>
+      <li><a href="textbook/ch19-observability-monitoring-logging-events/">第 19 章 可观测性（OTel / LGTM）</a></li>
+      <li><a href="textbook/ch20-troubleshooting-and-reliability/">第 20 章 故障排查与可靠性工程</a></li>
     </ul>
-    <div class="k8s-card-foot">配套实验：<a href="manual/13-helm-delivery/">实验 13 Helm v4</a> · <a href="manual/11-wordpress-app/">实验 11 WordPress</a></div>
+    <div class="k8s-card-foot">配套实验：<a href="manual/18-cluster-maintenance/">18 维护升级</a> · <a href="manual/19-observability-optional/">19 监控（可选）</a> · <a href="manual/20-troubleshooting/">20 排障</a></div>
+  </div>
+
+  <div class="k8s-card">
+    <div class="k8s-card-head">
+      <span class="k8s-card-stage">模块 07 · 交付与平台扩展</span>
+      <span class="k8s-card-cka">Core · CKA · CKAD</span>
+    </div>
+    <h3>Helm v4、Kustomize、CRD 与 GitOps</h3>
+    <ul>
+      <li><a href="textbook/ch21-helm-and-kustomize/">第 21 章 Helm v4 与 Kustomize</a><span class="k8s-tag-new">Helm v4</span></li>
+      <li><a href="textbook/ch22-crd-operator-and-gitops/">第 22 章 平台扩展（CRD / Operator）与 GitOps</a><span class="k8s-tag-new">Argo CD</span></li>
+    </ul>
+    <div class="k8s-card-foot">配套实验：<a href="manual/21-helm-and-kustomize/">21 Helm v4/Kustomize</a> · <a href="manual/22-crd-operator-gitops/">22 CRD/Operator/GitOps</a></div>
+  </div>
+
+  <div class="k8s-card">
+    <div class="k8s-card-head">
+      <span class="k8s-card-stage">模块 08 · 综合、AI 与三证冲刺</span>
+      <span class="k8s-card-cka">综合 + 选修 + 认证</span>
+    </div>
+    <h3>端到端合规发布、DRA 与三证备考</h3>
+    <ul>
+      <li><a href="textbook/ch23-comprehensive-practical-wordpress/">第 23 章 综合实战：安全合规企业级发布</a></li>
+      <li><a href="textbook/ch24-ai-workloads-dra-and-scheduling/">第 24 章 【选修】AI 算力与异构调度</a><span class="k8s-tag-new">DRA</span></li>
+      <li><a href="textbook/ch25-cka-ckad-exam-guide/">第 25 章 CKA &amp; CKAD 双证考试指南</a></li>
+      <li><a href="textbook/ch26-cks-exam-guide/">第 26 章 CKS 安全专家考试指南</a></li>
+    </ul>
+    <div class="k8s-card-foot">配套实验：<a href="manual/23-wordpress-app/">23 WordPress</a> · <a href="manual/24-ai-dra-optional/">24 AI DRA（可选）</a> · <a href="slides/ch25/">Ch25 课件</a> · <a href="slides/ch26/">Ch26 课件</a></div>
   </div>
 </div>
 
@@ -255,37 +329,40 @@ hide:
   <div class="k8s-card">
     <div class="k8s-card-head">
       <span class="k8s-card-stage">讲师授课</span>
-      <span class="k8s-card-cka">紧凑班约 52h / 完整版约 98h</span>
+      <span class="k8s-card-cka">CKA 56–96h · CKAD 52h · 全栈 136h</span>
     </div>
     <h3>直接开讲的三件套工作流</h3>
     <ul>
-      <li>按 <a href="课程大纲/">课程大纲</a> 与 <a href="textbook/COURSE-OUTLINE/">教材↔实验映射</a> 规划课时，按 Lab 分级（67 必做 / 23 推荐 / 8 进阶）灵活取舍</li>
-      <li>直接使用顶部 <strong>网页课件</strong>（支持 <kbd>F</kbd> 全屏 / <kbd>O</kbd> 缩略总览）或仓库 <code>ppt/</code> 下 439 页 PPTX 完整版授课</li>
+      <li>按 <a href="课程大纲/">课程大纲</a> 与 <a href="textbook/COURSE-OUTLINE/">教材↔实验映射</a> 规划课时，按 Lab 分级（{lab_req} 必做 / {lab_rec} 推荐 / {lab_opt} 进阶）灵活取舍</li>
+      <li>直接使用顶部 <strong>网页课件</strong>（支持 <kbd>N</kbd> 讲师逐字备注 / <kbd>F</kbd> 全屏 / <kbd>O</kbd> 总览）或仓库 <code>ppt/</code> 下 {total_slide_count} 页完整版 PPTX 授课</li>
       <li>课前按 <a href="manual/00-实验镜像清单/">实验镜像清单</a> 预拉国内镜像，确保课堂零卡顿</li>
     </ul>
   </div>
 
   <div class="k8s-card">
     <div class="k8s-card-head">
-      <span class="k8s-card-stage">学员自学 / CKA 备考</span>
+      <span class="k8s-card-stage">学员自学 / 三证备考</span>
       <span class="k8s-card-cka">理论 → 实操 → 复盘</span>
     </div>
     <h3>高效通关路线</h3>
     <ul>
-      <li><strong>先读原理</strong>：每章重点吃透“核心认知”“机制走查”与“生产避坑”，展开思考题原地折叠答案自测</li>
+      <li><strong>先读原理</strong>：每章吃透“核心认知”“机制走查”与“生产避坑”，展开思考题原地折叠答案自测</li>
       <li><strong>再做实验</strong>：优先刷完所有“必做”Lab，关注每个命令后的“观察点”而非盲目复制</li>
-      <li><strong>冲刺复习</strong>：善用 <a href="textbook/GLOSSARY/">术语表</a>、<a href="textbook/思考题参考答案/">思考题参考答案</a> 与 <a href="textbook/ch19-cka-exam-guide/">第 19 章 CKA 指南</a></li>
+      <li><strong>冲刺复习</strong>：善用 <a href="textbook/GLOSSARY/">术语表</a>、<a href="textbook/思考题参考答案/">思考题参考答案</a>、<a href="textbook/ch25-cka-ckad-exam-guide/">第 25 章 CKA/CKAD 指南</a> 与 <a href="textbook/ch26-cks-exam-guide/">第 26 章 CKS 指南</a></li>
     </ul>
   </div>
 </div>
 
 ---
 
-> **版本与许可声明**：本课程 **v3.0** 已全量升级至 **Kubernetes v1.38 · containerd 2.2 · Calico v3.32+ · Gateway API（Envoy Gateway v1.10）· Helm v4.3** 基线并全面对齐 2026/2027 新版 CKA 考纲。本仓库采用 **CC BY-NC-ND 4.0**（署名-非商业-禁止演绎）许可协议。
+> **版本与许可声明**：本课程 **v4.0（一核三轨 · 三证合一）** 基于 **Kubernetes v1.38.0 · containerd 2.4.x · Ubuntu 24.04 LTS · Calico v3.32.4 · Envoy Gateway v1.10.0 · Traefik · Helm v4.3.3** 基线构建，全面对齐 CNCF 官方 CKA / CKAD / CKS 最新考纲。本仓库采用 **CC BY-NC-ND 4.0**（署名-非商业-禁止演绎）许可协议。
 """
 with open(os.path.join(DOCS, "index.md"), "w", encoding="utf-8") as fh:
     fh.write(index)
 
-print("docs/ 已生成：",
-      len(os.listdir(os.path.join(DOCS, "textbook"))), "教材文件 +",
-      len(os.listdir(os.path.join(DOCS, "manual"))), "实验文件 + 现代云原生首页 + 设计系统样式")
+print(
+    "docs/ 已生成：",
+    len(os.listdir(os.path.join(DOCS, "textbook"))), "教材文件 +",
+    len(os.listdir(os.path.join(DOCS, "manual"))), "实验文件 |",
+    f"{chapter_count} 章 ({tb_lines} 行) / {manual_count} 组实验 ({lab_total} Lab: 必做{lab_req}/推荐{lab_rec}/进阶{lab_opt}) / {total_slide_count} 页课件",
+)

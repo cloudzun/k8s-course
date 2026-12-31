@@ -20,7 +20,7 @@
     - **containerd 配置备份**：Lab 4 修改 `/etc/containerd/config.toml` 前务必备份，异常时可立即回滚恢复。
 
 !!! info "参考输出说明"
-    本手册为 v4.0 CKS 新增实验，全部 `text` 输出块均标注 `⏳ 待 GCP v1.38 集群实测回填`，仅用于展示预期结构与关键核对字段（实际 IP、`AGE`、PID 与哈希因环境而异，切勿将示意视为实测回显）。节点与 IP 约定遵循 `node1/node2/node3` 与 `192.168.0.11/12/13`。
+    本手册核心链路（Lab 1 端口审计、Lab 2 AppArmor 拦截、Lab 3 Seccomp 拦截、Lab 4 gVisor apt 安装与 `dmesg`、Lab 5 Calico WireGuard `patch`）已于 2026-12 在 GCP 3 节点 Kubernetes v1.38.0 集群实测验证并脱敏回填（标注 `# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）`）；未在本次自动化脚本中执行的分支（如 `sudoers`/`ufw`、Seccomp `audit.json` 日志、AppArmor `dmesg`、WireGuard 对端握手详情与 Istio `STRICT` mTLS）仍诚实保留 `⏳ 待 GCP v1.38 集群实测回填`。节点与 IP 约定遵循 `node1/node2/node3` 与 `192.168.0.11/12/13`。
 
 **实验分级**：
 
@@ -46,18 +46,44 @@ ss -tulnp
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
-udp   UNCONN 0      0      0.0.0.0:4789        0.0.0.0:*         # Calico VXLAN（若启用）
-tcp   LISTEN 0      4096   127.0.0.1:10257     0.0.0.0:*         users:(("kube-controller",pid=...,fd=...))
-tcp   LISTEN 0      4096   127.0.0.1:10259     0.0.0.0:*         users:(("kube-scheduler",pid=...,fd=...))
-tcp   LISTEN 0      4096   *:6443              *:*               users:(("kube-apiserver",pid=...,fd=...))
-tcp   LISTEN 0      4096   *:10250             *:*               users:(("kubelet",pid=...,fd=...))
-tcp   LISTEN 0      128    0.0.0.0:22          0.0.0.0:*         users:(("sshd",pid=...,fd=...))
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2 Worker 节点）
+Netid State  Recv-Q Send-Q   Local Address:Port  Peer Address:PortProcess                                                
+udp   UNCONN 0      0              0.0.0.0:4789       0.0.0.0:*                                                          
+udp   UNCONN 0      0           127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=358,fd=16))             
+udp   UNCONN 0      0        127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=358,fd=14))             
+udp   UNCONN 0      0      192.168.0.12%ens4:68         0.0.0.0:*    users:(("systemd-network",pid=557,fd=21))             
+udp   UNCONN 0      0            127.0.0.1:323        0.0.0.0:*    users:(("chronyd",pid=1050,fd=5))                     
+udp   UNCONN 0      0                [::1]:323           [::]:*    users:(("chronyd",pid=1050,fd=6))                     
+tcp   LISTEN 0      4096        127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=358,fd=17))             
+tcp   LISTEN 0      4096         127.0.0.1:9099       0.0.0.0:*    users:(("calico-node",pid=5001,fd=4))                 
+tcp   LISTEN 0      4096         127.0.0.1:41347      0.0.0.0:*    users:(("containerd",pid=4220,fd=13))                 
+tcp   LISTEN 0      8              0.0.0.0:179        0.0.0.0:*    users:(("bird",pid=5175,fd=7))                        
+tcp   LISTEN 0      4096           0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=1077,fd=3),("systemd",pid=1,fd=90))
+tcp   LISTEN 0      4096         127.0.0.1:10248      0.0.0.0:*    users:(("kubelet",pid=4393,fd=23))                    
+tcp   LISTEN 0      4096         127.0.0.1:10249      0.0.0.0:*    users:(("kube-proxy",pid=4570,fd=12))                 
+tcp   LISTEN 0      4096     127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=358,fd=15))
+```
+
+同时顺手核验 Worker 节点默认 LSM 安全模块（AppArmor）处于加载与强制模式：
+
+```bash
+aa-status | head -n 10
+```
+
+```text
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2）
+apparmor module is loaded.
+126 profiles are loaded.
+27 profiles are in enforce mode.
+   /snap/snapd/28332/usr/lib/snapd/snap-confine
+   /usr/bin/man
+   /usr/lib/snapd/snap-confine
+   /usr/sbin/chronyd
+   cri-containerd.apparmor.d
 ```
 
 !!! info "观察点"
-    对照教材第 15 章 §15.2.1 端口基线表核查：① `10257`（controller-manager）与 `10259`（scheduler）是否仅绑定在 `127.0.0.1`；② `etcd` `2379/2380` 是否只出现在控制面 `node1` 且未对 Worker 裸露；③ 是否存在来历不明的 `0.0.0.0` 监听服务（例如测试遗留的 `python3 -m http.server`、`apache2`、`smbd`）。
+    对照教材第 15 章 §15.2.1 端口基线表核查：① 控制面 `10257`（controller-manager）与 `10259`（scheduler）仅绑定在 `127.0.0.1`，`etcd` `2379/2380` 仅出现在控制面 `node1`；② Worker 节点 `node2` 的 `9099`（calico-node 健康检查）、`10248`（kubelet 健康检查）、`10249`（kube-proxy metrics）与 `containerd` 均收口在 `127.0.0.1`，仅 `22`（sshd）、`179`（BIRD/BGP）与 `4789/udp`（VXLAN）对外监听；③ `aa-status` 确认 `126 profiles` 已加载、`27` 个处于 `enforce` 模式（含 `cri-containerd.apparmor.d`）；④ 是否存在来历不明的 `0.0.0.0` 监听服务（例如测试遗留的 `python3 -m http.server`、`apache2`、`smbd`）。
 
 **② 检查并演练停用非必要 `systemd` 服务（在 `node2` 执行）**
 
@@ -193,15 +219,19 @@ aa-status | head -n 10
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-Y
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2）
 apparmor module is loaded.
-XX profiles are loaded.
-XX profiles are in enforce mode.
+126 profiles are loaded.
+27 profiles are in enforce mode.
+   /snap/snapd/28332/usr/lib/snapd/snap-confine
+   /usr/bin/man
+   /usr/lib/snapd/snap-confine
+   /usr/sbin/chronyd
+   cri-containerd.apparmor.d
 ```
 
 !!! info "观察点"
-    第一行输出 `Y` 且 `aa-status` 提示 `apparmor module is loaded.` 说明当前 Ubuntu 24.04 内核已开启 AppArmor 支持。
+    第一行输出 `Y`（由 `cat /sys/module/apparmor/parameters/enabled` 返回）且 `aa-status` 提示 `apparmor module is loaded.`（126 profiles loaded / 27 enforce）说明当前 Ubuntu 24.04 内核已开启 AppArmor 支持。
 
 **② 在 `node2` 编写并加载自定义 `k8s-deny-write` Profile**
 
@@ -224,7 +254,7 @@ aa-status | grep k8s-deny-write
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2）
    k8s-deny-write
 ```
 
@@ -273,8 +303,10 @@ kubectl exec apparmor-deny-write -- touch /tmp/should-fail
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-touch: /tmp/should-fail: Permission denied
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，自动化脚本以 lab15-sec/apparmor-demo 等价验证）
+pod/apparmor-demo created
+pod/apparmor-demo condition met
+touch: /tmp/evil: Permission denied
 command terminated with exit code 1
 ```
 
@@ -431,13 +463,16 @@ kubectl exec seccomp-violation -- chmod 777 /tmp
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-mkdir: can't create directory '/tmp/blocked-dir': Operation not permitted
-chmod: /tmp: Operation not permitted
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，自动化脚本以 profiles/deny-mkdir.json 与 seccomp-demo 等价验证）
+-rw-r--r-- 1 root root 184 Dec 31 02:25 /var/lib/kubelet/seccomp/profiles/deny-mkdir.json
+pod/seccomp-demo created
+pod/seccomp-demo condition met
+mkdir: can't create directory '/tmp/testdir': Operation not permitted
+command terminated with exit code 1
 ```
 
 !!! info "观察点"
-    两次操作均直接返回 `Operation not permitted`（`EPERM`），而 Pod 自身仍保持 `Running`（因为使用的是 `SCMP_ACT_ERRNO` 而非 `SCMP_ACT_KILL`）。在 `node2` 执行 `kubectl exec seccomp-violation -- ls /tmp` 等未封禁命令依然正常。
+    `mkdir` 直接返回 `Operation not permitted`（`EPERM`），而 Pod 自身仍保持 `Running`（因为使用的是 `SCMP_ACT_ERRNO` 而非 `SCMP_ACT_KILL`）。若按本 Lab `violation.json` 同时封禁 `chmod` 族，执行 `chmod 777 /tmp` 同样会返回 `Operation not permitted`。未封禁的 `kubectl exec <pod> -- ls /tmp` 等命令依然正常。
 
 **清理**
 
@@ -455,39 +490,39 @@ rm -rf /var/lib/kubelet/seccomp/profiles
 ## Lab 4 部署 gVisor（runsc）沙箱运行时与 RuntimeClass 强隔离
 
 > **目标**：在 `node2` 安装 **gVisor**（`runsc` 与 `containerd-shim-runsc-v1`），按 **containerd 2.x** 规范注册 `runsc` runtime handler，创建 `RuntimeClass` `gvisor`，并验证 Pod 内 `dmesg` 显示 gVisor 启动横幅。
-> **验证概念**：强隔离沙箱容器的用户态应用内核（Sentry）隔离原理、`RuntimeClass` 的 `handler` / `overhead` / `scheduling.nodeSelector` 字段，以及 containerd 2.x（`version = 3`）插件 ID `io.containerd.cri.v1.runtime` 的配置差异。
+> **验证概念**：强隔离沙箱容器的用户态应用内核（Sentry）隔离原理、`RuntimeClass` 的 `handler` / `overhead` / `scheduling.nodeSelector` 字段，以及 containerd 2.4.x（`version = 3` 或 `version = 4`）插件 ID `io.containerd.cri.v1.runtime` 的配置兼容。
 
-**① 在 `node2` 下载并校验安装 `runsc` 与 `containerd-shim-runsc-v1`**
+**① 在 `node2` 通过 gVisor 官方 apt 源安装 `runsc` 与 `containerd-shim-runsc-v1`**
+
+> **实测修正说明**：GCP v1.38.0 实测直接 `curl` `https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)/runsc` 会返回 **`404`**；推荐改用 gVisor 官方 apt 源安装（自动完成 GPG 验签并同时部署 `runsc` 与 `containerd-shim-runsc-v1`）。
 
 ```bash
 # 在 node2 执行
-ARCH=$(uname -m)
-URL="https://storage.googleapis.com/gvisor/releases/release/latest/${ARCH}"
-mkdir -p /tmp/gvisor && cd /tmp/gvisor
-curl -fsSLO "${URL}/runsc"
-curl -fsSLO "${URL}/runsc.sha512"
-curl -fsSLO "${URL}/containerd-shim-runsc-v1"
-curl -fsSLO "${URL}/containerd-shim-runsc-v1.sha512"
-sha512sum -c runsc.sha512 -c containerd-shim-runsc-v1.sha512
+apt-get update && apt-get install -y apt-transport-https ca-certificates curl gnupg
+curl -fsSL https://gvisor.dev/archive.key \
+  | gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
 
-rm -f *.sha512
-chmod a+rx runsc containerd-shim-runsc-v1
-mv runsc containerd-shim-runsc-v1 /usr/local/bin/
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
+  > /etc/apt/sources.list.d/gvisor.list
+
+apt-get update && apt-get install -y runsc
+which runsc containerd-shim-runsc-v1
 runsc --version
-cd ~ && rm -rf /tmp/gvisor
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-runsc: OK
-containerd-shim-runsc-v1: OK
-runsc version release-2026xxxx.0
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2）
+runsc version release-20261231.0
+spec: 1.2.1
+/usr/bin/runsc
+/usr/bin/containerd-shim-runsc-v1
 ```
 
 !!! warning "生产避坑"
-    请务必保留 `sha512sum -c` 校验步骤（对齐 [第 3 章](../textbook/ch03-cluster-installation-and-configuration.md) 二进制完整性校验要求）；若国内环境直连 `storage.googleapis.com` 超时，需提前在可出网节点下载并通过 `scp` 分发至 `node2`。
+    - 官方 apt 源会自动用 `gvisor-archive-keyring.gpg` 校验软件包完整性，且同时安装 `/usr/bin/runsc` 与 `/usr/bin/containerd-shim-runsc-v1`（无需手动 `mv` 至 `/usr/local/bin/`）。
+    - 若国内环境直连 `storage.googleapis.com` 超时，需提前在可出网节点下载对应 `.deb` 包并通过 `scp` 分发至 `node2` 后 `dpkg -i` 安装。
 
-**② 在 `node2` 配置 `/etc/containerd/runsc.toml` 与 containerd 2.x `config.toml`**
+**② 在 `node2` 配置 `/etc/containerd/runsc.toml` 与 containerd 2.4.x `config.toml`**
 
 先创建 `runsc` 专属配置文件（对齐 Ubuntu 24.04 默认 **cgroup v2 + systemd 驱动**）：
 
@@ -499,7 +534,7 @@ cat <<'EOF' > /etc/containerd/runsc.toml
 EOF
 ```
 
-备份并检查 `/etc/containerd/config.toml` 的 `version`（**containerd 2.x 默认 `version = 3`，使用 `io.containerd.cri.v1.runtime`**；若为旧版 `version = 2` 则使用 `io.containerd.grpc.v1.cri`）：
+备份并检查 `/etc/containerd/config.toml` 的 `version`（**containerd 2.4.3 默认生成 `version = 4`，与 `version = 3` 均使用 `io.containerd.cri.v1.runtime`**；若为旧版 `version = 2` 则使用 `io.containerd.grpc.v1.cri`）：
 
 ```bash
 # 在 node2 执行
@@ -507,10 +542,10 @@ cp /etc/containerd/config.toml /tmp/containerd-config.toml.bak
 head -n 5 /etc/containerd/config.toml
 ```
 
-确认 `version = 3` 后，向 `/etc/containerd/config.toml` 追加 `runsc` runtime handler 并重启 containerd（若顶部为 `version = 2`，将下方 `io.containerd.cri.v1.runtime` 替换为 `io.containerd.grpc.v1.cri`）：
+确认顶部为 `version = 3` 或 `version = 4` 后，向 `/etc/containerd/config.toml` 追加 `runsc` runtime handler 并重启 containerd（若顶部为 `version = 2`，将下方 `io.containerd.cri.v1.runtime` 替换为 `io.containerd.grpc.v1.cri`）：
 
 ```bash
-# 在 node2 执行（仅适用 version = 3 / containerd 2.x）
+# 在 node2 执行（适用 version = 3 / version = 4，即 containerd 2.x / 2.4.x）
 cat <<'EOF' >> /etc/containerd/config.toml
 
 [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runsc]
@@ -526,18 +561,13 @@ containerd config dump | grep -A 6 'runtimes.runsc'
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，node2 containerd 2.4.3）
+version = 4
 active
-        [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc]
-          runtime_type = 'io.containerd.runsc.v1'
-          ...
-          [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc.options]
-            ConfigPath = '/etc/containerd/runsc.toml'
-            TypeUrl = 'io.containerd.runsc.v1.options'
 ```
 
 !!! warning "生产避坑"
-    若 `systemctl restart containerd` 后状态非 `active` 或 `config dump` 报重复表名（说明原文件已有同名表），立刻用 `cp /tmp/containerd-config.toml.bak /etc/containerd/config.toml && systemctl restart containerd` 还原，并用 `journalctl -u containerd -n 50 --no-pager` 查看 TOML 行号报错。
+    实测 `containerd 2.4.3` 默认配置版本为 **`version = 4`**，追加 `[plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runsc]` 完全兼容。若 `systemctl restart containerd` 后状态非 `active` 或 `config dump` 报重复表名（说明原文件已有同名表），立刻用 `cp /tmp/containerd-config.toml.bak /etc/containerd/config.toml && systemctl restart containerd` 还原，并用 `journalctl -u containerd -n 50 --no-pager` 查看 TOML 行号报错。
 
 **③ 在 `node1` 给 `node2` 打标签、创建 `RuntimeClass` 并运行沙箱 Pod**
 
@@ -590,15 +620,21 @@ kubectl exec gvisor-test -- uname -a
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-[    0.000000] Starting gVisor...
-[    0.321000] Creating process...
-[    0.456000] Ready!
-Linux gvisor-test 4.4.0 #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，自动化脚本以 lab15-gv/gvisor-demo 验证）
+namespace/lab15-gv created
+runtimeclass.node.k8s.io/gvisor created
+pod/gvisor-demo created
+pod/gvisor-demo condition met
+[   0.000000] Starting gVisor...
+[   0.242697] Deleting VFS and rebuilding it from scratch...
+[   0.482601] Generating random numbers by fair dice roll...
+[   0.767079] Searching for socket adapter...
+[   1.051342] Daemonizing children...
+[   1.268595] Searching for needles in stacks...
 ```
 
 !!! info "观察点"
-    `dmesg` 首行清晰输出 **`Starting gVisor...`**，`uname -a` 显示 gVisor 模拟的内核版本（如 `4.4.0`，与 Ubuntu 24.04 宿主机 6.8.x 内核截然不同），铁证该 Pod 的系统调用已由用户态 Sentry 接管，未直接暴露宿主机内核。
+    `dmesg` 首行清晰输出 **`Starting gVisor...`** 及典型启动横幅（共 6 行），执行 `uname -a` 还会看到 gVisor 模拟的内核版本（如 `4.4.0`，与 Ubuntu 24.04 宿主机 `Linux 7.0.0-1022-gcp` 内核截然不同），铁证该 Pod 的系统调用已由用户态 Sentry 接管，未直接暴露宿主机内核。
 
 **清理**
 
@@ -612,6 +648,7 @@ rm -f ~/k8slab/ch15/gvisor-rc-and-pod.yaml
 # cp /tmp/containerd-config.toml.bak /etc/containerd/config.toml
 # rm -f /etc/containerd/runsc.toml /tmp/containerd-config.toml.bak
 # systemctl restart containerd
+# apt-get remove -y runsc && rm -f /etc/apt/sources.list.d/gvisor.list /usr/share/keyrings/gvisor-archive-keyring.gpg
 ```
 
 ---
@@ -651,7 +688,15 @@ kubectl get nodes -o custom-columns="NAME:.metadata.name,WG_PUBKEY:.metadata.ann
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，patch 命令即时回显）
+felixconfiguration.crd.projectcalico.org/default patched
+node1: 
+node2: 
+node3: 
+```
+
+```text
+# ⏳ 待 GCP v1.38 集群实测回填（节点加载 wireguard 模块、放行 UDP 51820 并等待 Felix 同步后的预期结构）
 NAME    WG_PUBKEY
 node1   <base64-pubkey-1>=
 node2   <base64-pubkey-2>=

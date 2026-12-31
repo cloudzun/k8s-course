@@ -25,7 +25,7 @@ module.exports = {
       x: 0.88, y: 4.11, w: 8.28, h: 0.44,
       fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0
     });
-    calloutBar(s, "提示：helm upgrade --install 是 CI/CD 幂等标配；实验 13 同步覆盖 Helm v4.3 打包、升级与回滚。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    calloutBar(s, "提示：helm upgrade --install 是 CI/CD 幂等标配；实验 21 同步覆盖 Helm v4.3 打包、升级与回滚。", 4.76);
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

@@ -27,7 +27,7 @@ module.exports = {
     ];
     s.addTable(rowsL, { fontFace: FONT.SANS, x: 0.55, y: 1.38, w: 4.35, colW: [3.3, 1.05], border: { type: "solid", pt: 0.5, color: C.border }, rowH: [0.36, 0.66, 0.66, 0.66, 0.66] });
     s.addTable(rowsR, { fontFace: FONT.SANS, x: 5.1, y: 1.38, w: 4.35, colW: [3.3, 1.05], border: { type: "solid", pt: 0.5, color: C.border }, rowH: [0.36, 0.66, 0.66, 0.66, 0.66] });
-    calloutBar(s, "备考重心：域 5（30%）+ 域 1（25%）= 55%——实验 10（排障）与实验 01/12（装集群/etcd）务必刷熟！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    calloutBar(s, "备考重心：域 5（30%）+ 域 1（25%）= 55%——实验 20（排障）与实验 03/18（装集群/etcd）务必刷熟！", 4.76);
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

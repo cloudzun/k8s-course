@@ -1,4 +1,4 @@
-// slide-02.js — 学习目标（v3.0）
+// slide-02.js — 学习目标（v4.0）
 const { C, FONT, sectionTitle, numBadge, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "objectives", index: 2, title: "学习目标" },
@@ -23,6 +23,6 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

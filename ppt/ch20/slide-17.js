@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "cards", index: 17, title: "主动演练：混沌工程思想" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "主动演练：混沌工程三步最小实践", C.bgWhite, "实验 10 Lab 5");
+    sectionTitle(s, "主动演练：混沌工程三步最小实践", C.bgWhite, "实验 20 Lab 5");
     s.addText("“故障早晚会来，不如在白天有人值班时受控地让它来一次”——验证系统宣称的自愈能力真的有效：", {
       x: 0.55, y: 1.08, w: 8.9, h: 0.34,
       fontSize: 12.2, fontFace: FONT.SANS, color: C.textBody, margin: 0
@@ -46,6 +46,6 @@ module.exports = {
     });
 
     calloutBar(s, "可靠性三件套 = 发布不中断 (0/1) + 下线不丢请求 (preStop) + 驱逐有保护 (PDB)，再辅以定期演练验证。", 4.74);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

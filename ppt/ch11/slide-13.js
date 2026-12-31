@@ -36,7 +36,7 @@ volumeBindingMode: WaitForFirstConsumer`, 10.5);
       lineSpacingMultiple: 1.22, margin: 0
     });
     card(s, 0.6, 4.6, 8.8, 0.6, C.accentWarm);
-    s.addText("教学顺序（本课程设计）：StorageClass 讲完概念再安装——实验 08 Lab 4 才装 local-path；学完 10.3（静态）再学 10.4（动态），对比最清晰", {
+    s.addText("教学顺序（本课程设计）：StorageClass 讲完概念再安装——实验 11 Lab 4 才装 local-path；学完 11.3（静态）再学 11.4（动态），对比最清晰", {
       x: 0.9, y: 4.66, w: 8.2, h: 0.48,
       fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
       lineSpacingMultiple: 1.15, margin: 0

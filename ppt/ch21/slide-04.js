@@ -24,11 +24,11 @@ module.exports = {
       });
     });
     card(s, 0.6, 3.88, 8.8, 0.62, C.accentWarm);
-    s.addText("教学清晰 ≠ 生产可用：第 18 章 WordPress 含十余份资源清单，生产多环境必须引入交付工具链。", {
+    s.addText("教学清晰 ≠ 生产可用：第 23 章 WordPress 含十余份资源清单，生产多环境必须引入交付工具链。", {
       x: 0.9, y: 3.96, w: 8.2, h: 0.46,
       fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0
     });
     calloutBar(s, "解题思路：结构写一次（模板/Base）→ 差异外部化（values/Overlay）→ 状态版本化（OCI/GitOps）。", 4.74);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

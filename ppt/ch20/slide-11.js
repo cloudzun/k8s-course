@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "diagram", index: 11, title: "Service / Gateway 502/503 排查" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "网络层故障树：Service / Gateway 502/503 二分排查", C.bgWhite, "实验 10 Lab 4");
+    sectionTitle(s, "网络层故障树：Service / Gateway 502/503 二分排查", C.bgWhite, "实验 20 Lab 4");
 
     // 5 步二分排查流程（两行）
     archBox(s, 0.55, 1.18, 2.6, 1.18, "① 查 EndpointSlice", "get endpointslice -l ...svc\n列表为空？→ 查 selector\n拼错或 readiness 未过", "amber");
@@ -26,6 +26,6 @@ module.exports = {
     });
 
     calloutBar(s, "经典高频坑：Service selector 标签大小写拼错（app=Web vs app=web）→ EndpointSlice 为空 → 503。", 4.76);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

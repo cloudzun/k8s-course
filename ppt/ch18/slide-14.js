@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "mixed", index: 14, title: "etcd 快照备份与恢复五步走查" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "etcd 快照备份与恢复五步走查", C.bgWhite, "实验 12 Lab 1");
+    sectionTitle(s, "etcd 快照备份与恢复五步走查", C.bgWhite, "实验 18 Lab 1");
 
     // 第一行：备份与校验
     archBox(s, 0.55, 1.15, 2.7, 1.05, "① snapshot save", "携带 TLS 三件套连 :2379\n生成一致性快照", "blue");
@@ -33,6 +33,6 @@ module.exports = {
     );
 
     warnBar(s, "没有验证过的备份 = 没有备份；恢复本质是“时间倒流”，快照之后的集群变更全部丢失。", 4.8);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

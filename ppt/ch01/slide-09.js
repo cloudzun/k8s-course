@@ -39,6 +39,6 @@ module.exports = {
       fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.38, margin: 0,
     });
 
-    calloutBar(s, "核心结论：容器运行时的写入发生在薄薄的 upperdir 可写层——删除容器即丢失（“容器无状态”的底层根因，持久化见第 10 章）。", 4.78);
+    calloutBar(s, "核心结论：容器运行时的写入发生在薄薄的 upperdir 可写层——删除容器即丢失（“容器无状态”的底层根因，持久化见第 11 章）。", 4.78);
   }
 };

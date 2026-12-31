@@ -25,6 +25,6 @@ module.exports = {
       x: 0.6, y: 4.98, w: 8.8, h: 0.3,
       fontSize: 11, fontFace: FONT.SANS, italic: true, color: C.textMid, margin: 0
     });
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

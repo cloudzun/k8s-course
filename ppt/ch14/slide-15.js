@@ -34,7 +34,7 @@ module.exports = {
         valign: "top", lineSpacingMultiple: 1.22, margin: 0
       });
     });
-    s.addText("apiserver → kubelet 使用 apiserver-kubelet-client 证书（实验 09 Lab 9 查看安全配置）。", {
+    s.addText("apiserver → kubelet 使用 apiserver-kubelet-client 证书（实验 14 Lab 1 查看安全配置）。", {
       x: 0.55, y: 4.12, w: 8.9, h: 0.36,
       fontSize: 10.8, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });

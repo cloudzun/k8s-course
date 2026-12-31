@@ -32,6 +32,6 @@ module.exports = {
     );
 
     warnBar(s, "决策逻辑：有 shell → kubectl exec；精简镜像无工具 → kubectl debug 临时容器；查控制面失联 → crictl。", 4.78);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

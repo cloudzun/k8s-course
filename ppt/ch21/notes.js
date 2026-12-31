@@ -2,10 +2,10 @@
 
 module.exports = {
   "slide-01":
-    "前面十六章我们一直在手写裸 YAML，目的是带大家把 Pod、Deployment、Service 和 Gateway API 这些底层机制彻底吃透。但凡是在真实生产集群里管过几十套微服务的同学都知道，手写清单只适合原理学习，真正进入多环境高频迭代，必须靠标准化工具链撑起来。\n\n从今天第 17 章开始，我们正式切入企业级应用交付体系。本套课程对齐 2026 年 12 月最新实测基线，基于 Kubernetes v1.38 和 Helm v4.3.3，把应用打包、多环境差异定制以及 GitOps 持续交付串成完整闭环。学透这一章，你在生产上发微服务、应对新版 CKA 实操题都会非常从容。我们先看看本章的学习目标。",
+    "前面十六章我们一直在手写裸 YAML，目的是带大家把 Pod、Deployment、Service 和 Gateway API 这些底层机制彻底吃透。但凡是在真实生产集群里管过几十套微服务的同学都知道，手写清单只适合原理学习，真正进入多环境高频迭代，必须靠标准化工具链撑起来。\n\n从今天第 21 章开始，我们正式切入企业级应用交付体系。本套课程对齐 2026 年 12 月最新实测基线，基于 Kubernetes v1.38 和 Helm v4.3.3，把应用打包、多环境差异定制以及 GitOps 持续交付串成完整闭环。学透这一章，你在生产上发微服务、应对新版 CKA 实操题都会非常从容。我们先看看本章的学习目标。",
 
   "slide-02":
-    "这六条学习目标层层递进，帮大家把现代云原生应用交付的完整版图拼起来。我们会先剖析裸 YAML 在生产多环境下为什么一定扛不住，理清不同工具的职责边界；接着重点吃透 Helm v4.3.3 的 OCI 仓库模型、本地渲染加服务端提交流水线，以及 Helm v3 迈向 v4 的关键迁移要点——这里提前划一条红线，Helm v3 将在 2027 年 2 月 10 日正式停止安全补丁维护，老流水线必须提早切换。\n\n后半段我们转向无模板声明式的 Kustomize 覆盖机制，落地生产里最常用的 Helm 打包加 Kustomize 补丁组合架构，最后上升到 Argo CD 和 Flux 驱动的拉取式 GitOps 闭环与供应链签名防线。本章配套实验 13，会亲手演练 Helm v4.3.3 打包、升级、回滚和 kubectl apply -k，听完理论大家一定要趁热动手。",
+    "这六条学习目标层层递进，帮大家把现代云原生应用交付的完整版图拼起来。我们会先剖析裸 YAML 在生产多环境下为什么一定扛不住，理清不同工具的职责边界；接着重点吃透 Helm v4.3.3 的 OCI 仓库模型、本地渲染加服务端提交流水线，以及 Helm v3 迈向 v4 的关键迁移要点——这里提前划一条红线，Helm v3 将在 2027 年 2 月 10 日正式停止安全补丁维护，老流水线必须提早切换。\n\n后半段我们转向无模板声明式的 Kustomize 覆盖机制，落地生产里最常用的 Helm 打包加 Kustomize 补丁组合架构，最后上升到 Argo CD 和 Flux 驱动的拉取式 GitOps 闭环与供应链签名防线。本章配套实验 21，会亲手演练 Helm v4.3.3 打包、升级、回滚和 kubectl apply -k，听完理论大家一定要趁热动手。",
 
   "slide-03":
     "我们先解决一个最根本的问题：既然前面用 kubectl apply 提交裸 YAML 都能把应用跑起来，为什么上了真实生产就一定要引入交付工具链？\n\n其实背后的工程思想非常朴素，就一句话——把“不变的应用拓扑结构”和“随环境变化的配置参数”彻底解耦。就像写业务代码时，我们绝不会把开发、测试、生产三套数据库地址硬编码进三份复制粘贴的源码里，管理 Kubernetes 资源清单也同样需要抽象和版本化。我们翻到下一页，具体拆解裸 YAML 的三大硬伤。",
@@ -14,7 +14,7 @@ module.exports = {
     "很多团队刚上 Kubernetes 时，一套服务写十几个 YAML，切个测试环境改到手软，很快就会撞上这三个递进恶化的硬伤。第一是 DRY 原则彻底失守，dev、staging、prod 三套环境的清单九成内容完全一样，只差镜像标签、副本数、域名和资源配额，全靠复制粘贴，改了一处漏了三处，配置漂移根本防不住。\n\n第二是无法参数化，原生 YAML 只是静态数据结构，既没有变量也没有条件判断和循环，你没法在不同环境间开关特性，更没法把 Prometheus 或 Envoy Gateway 这种复杂组件打包分发给外部团队。第三是最致命的，缺乏应用级版本与回滚能力，十几个 Deployment、Service、ConfigMap 和 HTTPRoute 散落在目录里，一旦上线翻车，根本没法按一个整体原子回滚。\n\n下一章我们做 WordPress 实战，光一个博客就要十余份清单，所以生产多环境必须把结构写一次、把差异外部化、把状态版本化。",
 
   "slide-05":
-    "看到这张定位表，大家先破除一个常见误区：Helm、Kustomize 和 GitOps 根本不是三选一的竞争关系，而是上下游紧密配合的黄金搭档。\n\nHelm v4 就像 Linux 里的 apt 或 dnf 包管理器，负责把资源模板和默认值打包成 Chart，走 OCI 仓库对外分发，原生搞定安装、升级和版本回滚；Kustomize 坚决不引入模板语言，像 git diff 的配置补丁层，用 base 加 overlay 精准管理内部业务的多环境差异；而 GitOps 则是把 Kubernetes 的声明式控制循环延伸到了应用交付层，让集群里的 Argo CD 或 Flux 持续比对并自动调和。\n\n记住决策逻辑：分发应用和装第三方组件选 Helm，内部多环境微调选 Kustomize，生产自动防漂移统一交由 GitOps 驱动。而且 2026 到 2027 新版 CKA 域 1 已明确强化 Helm 和 Kustomize 实操，这部分务必结合实验 13 练熟。",
+    "看到这张定位表，大家先破除一个常见误区：Helm、Kustomize 和 GitOps 根本不是三选一的竞争关系，而是上下游紧密配合的黄金搭档。\n\nHelm v4 就像 Linux 里的 apt 或 dnf 包管理器，负责把资源模板和默认值打包成 Chart，走 OCI 仓库对外分发，原生搞定安装、升级和版本回滚；Kustomize 坚决不引入模板语言，像 git diff 的配置补丁层，用 base 加 overlay 精准管理内部业务的多环境差异；而 GitOps 则是把 Kubernetes 的声明式控制循环延伸到了应用交付层，让集群里的 Argo CD 或 Flux 持续比对并自动调和。\n\n记住决策逻辑：分发应用和装第三方组件选 Helm，内部多环境微调选 Kustomize，生产自动防漂移统一交由 GitOps 驱动。而且 2026 到 2027 新版 CKA 域 1 已明确强化 Helm 和 Kustomize 实操，这部分务必结合实验 21 练熟。",
 
   "slide-06":
     "分工理清之后，我们正式解剖 Kubernetes 生态里应用最广的包管理器——Helm v4。2025 年 11 月发布的 Helm v4 是六年来的首个大版本跃迁，我们课程对齐当前安全维护线 v4.3.3。\n\n它带来了几项极具含金量的架构升级：OCI 仓库正式成为一等公民，默认提交引擎从老旧的客户端三方合并切成了 Server-Side Apply，等待就绪也引入了能感知自定义资源的 kstatus。老版本 Helm v3 很快要在 2027 年 2 月退出历史舞台，所以这节我们直接按 v4.3.3 基线学，并把迁移雷区一次排清。",
@@ -38,7 +38,7 @@ module.exports = {
     "讲完了走模板打包与版本发布路线的 Helm v4，我们再来看另一条截然不同的技术路线——完全不引入模板语法的 Kustomize，以及把二者统筹进自动化生产流程的 GitOps 持续交付闭环。\n\n如果你曾经在 Go Template 里被满屏双大括号、条件判断、管道函数和 nindent 缩进折磨到怀疑人生，或者希望业务代码评审时只看纯原生 YAML 差异，那 Kustomize 的极简设计哲学一定会让你眼前一亮。我们翻到下一页，看看它怎么靠原样声明加补丁叠加优雅搞定多环境定制。",
 
   "slide-13":
-    "Kustomize 已经直接内置在 kubectl 里，通过 -k 参数开箱即用，它的核心哲学就是“原样声明加补丁叠加”。打开目录看，base 里放的是全环境共享的标准资源清单，每一个文件本身都是百分百合法的 Kubernetes YAML，随时可以独立审阅和校验；overlays 下面按 dev、prod 分目录存放环境差异，在 kustomization.yaml 里用 namespace、namePrefix、images 直接改写命名空间和镜像标签，再用新版统一的 patches 字段去叠加副本数和资源配额，完全不需要动 base 一行代码，Git 做 Code Review 看 diff 一目了然。\n\n这里我要重点安利一个能解决第 8 章老痛点的神技：configMapGenerator 和 secretGenerator。前面我们学过，直接修改 ConfigMap 默认不会触发 Deployment 滚动重启，而 Kustomize 的生成器会自动给生成的 ConfigMap 名字追加一串内容哈希后缀，并自动同步改写 Deployment 里的引用名。只要配置内容有一丁点改动，kubectl apply -k 就会自动触发零停机滚动更新。实验 13 Lab 3 里，大家先用 kubectl kustomize 预览最终产物，确认无误再 apply -k 落地。",
+    "Kustomize 已经直接内置在 kubectl 里，通过 -k 参数开箱即用，它的核心哲学就是“原样声明加补丁叠加”。打开目录看，base 里放的是全环境共享的标准资源清单，每一个文件本身都是百分百合法的 Kubernetes YAML，随时可以独立审阅和校验；overlays 下面按 dev、prod 分目录存放环境差异，在 kustomization.yaml 里用 namespace、namePrefix、images 直接改写命名空间和镜像标签，再用新版统一的 patches 字段去叠加副本数和资源配额，完全不需要动 base 一行代码，Git 做 Code Review 看 diff 一目了然。\n\n这里我要重点安利一个能解决第 8 章老痛点的神技：configMapGenerator 和 secretGenerator。前面我们学过，直接修改 ConfigMap 默认不会触发 Deployment 滚动重启，而 Kustomize 的生成器会自动给生成的 ConfigMap 名字追加一串内容哈希后缀，并自动同步改写 Deployment 里的引用名。只要配置内容有一丁点改动，kubectl apply -k 就会自动触发零停机滚动更新。实验 21 Lab 3 里，大家先用 kubectl kustomize 预览最终产物，确认无误再 apply -k 落地。",
 
   "slide-14":
     "把 Helm v4 和 Kustomize 放在同一张矩阵里对比，选型思路马上就清清楚楚。如果你要安装 Envoy Gateway、Prometheus、cert-manager 这类第三方基础设施，或者要把自研软件标准化打包分发给外部客户，看重 OCI 生态、子 Chart 依赖和内置 revision 回滚，首选一定是 Helm v4。如果是团队内部自己的业务微服务，只需要在 dev、staging、prod 之间调副本数、资源限额和镜像标签，不想让业务开发去啃 Go Template 缩进，追求学习曲线平缓、Git diff 清晰，那 Kustomize 是不二之选。\n\n不过在真实企业生产里，最常见也最优雅的落地方式从来不是二选一，而是强强联合：用 Helm 复用上游官方标准 Chart，外层再套一层 Kustomize，通过 kustomization.yaml 的 helmCharts 字段配合 --enable-helm 参数，或者走 Helm v4 的插件化 post-renderer，叠加公司专属的节点选择器、污点容忍、安全注解或内部 NetworkPolicy。这样既不用把上游庞大的 Chart Fork 下来背上沉重的维护债，又能稳稳守住企业内部规范。",
@@ -50,8 +50,8 @@ module.exports = {
     "这一页我们把镜像构建、安全门禁、OCI 制品和 GitOps 串成完整的企业级发布全景。顺着一到五步看：第一步 CI 多阶段构建出带不可变标签和 SBOM 的业务镜像；第二步经过 Trivy 漏洞扫描和 Cosign 签名；第三步将签名后的镜像连同跑完 helm lint 和 package 的 Chart 一并推入私有 Harbor OCI 仓，记下不可变 Digest；第四步 CI 自动向 Git 配置仓提 PR 修改目标环境的 values；第五步集群内的 Argo CD 或 Flux 监听到合入后自动拉取调和。\n\n多环境推进上，dev 自动同步最新提交，staging 跑集成验收，prod 必须走严格 PR 审批并锁死固定版本号或 @sha256 摘要，生产环境严禁使用 latest 这种移动靶标签，否则出故障连回滚都复现不了。安全底线非常明确：CI 侧用 OIDC 短时免密签发制品、绝不拿集群写凭据；部署端只读拉取并配合准入策略校验签名，彻底掐断供应链投毒和横向渗透路径。",
 
   "slide-17":
-    "我们来用一分钟把第 17 章的交付工具链收个口。整章的起点是裸 YAML 重复、无法参数化和缺乏原子回滚的三大痛点，核心解法就是把不变的结构和变化的环境差异彻底剥离。\n\nHelm v4.3.3 以 OCI 一等公民、默认 Server-Side Apply、kstatus 就绪检测和可追溯的 revision 历史扛起了应用打包与发布，还在用 Helm v3 的团队切记在 2027 年 2 月 10 日停服前完成参数重命名、OCI 纯域名登录和 RBAC watch 权限迁移；Kustomize 靠无模板的 base、overlay 和 configMapGenerator 哈希机制优雅搞定内部多环境定制，生产里常和 Helm 强强联合；最上层交给 Argo CD 或 Flux 驱动拉取式 GitOps 闭环，终结 CI 高权限风险和手工漂移。\n\n大家课后抓紧把实验 13 敲完，下一章我们进入第 18 章 WordPress 综合实战，把全书核心机制真正总装上线，并揭开 CRD 与 Operator 的底层奥秘。",
+    "我们来用一分钟把第 21 章的交付工具链收个口。整章的起点是裸 YAML 重复、无法参数化和缺乏原子回滚的三大痛点，核心解法就是把不变的结构和变化的环境差异彻底剥离。\n\nHelm v4.3.3 以 OCI 一等公民、默认 Server-Side Apply、kstatus 就绪检测和可追溯的 revision 历史扛起了应用打包与发布，还在用 Helm v3 的团队切记在 2027 年 2 月 10 日停服前完成参数重命名、OCI 纯域名登录和 RBAC watch 权限迁移；Kustomize 靠无模板的 base、overlay 和 configMapGenerator 哈希机制优雅搞定内部多环境定制，生产里常和 Helm 强强联合；最上层交给 Argo CD 或 Flux 驱动拉取式 GitOps 闭环，终结 CI 高权限风险和手工漂移。\n\n大家课后抓紧把实验 21 敲完，下一章我们进入第 23 章 WordPress 综合实战，把全书核心机制真正总装上线，并揭开 CRD 与 Operator 的底层奥秘。",
 
   "slide-18":
-    "最后用这六道思考题快速自检一下今天的吸收效果。第一题，Chart 是静态安装包、Release 是集群运行实例、OCI 仓库是现代分发中心，同一份 Chart 安装两次只要名字或命名空间不同，就会生成两个互不干扰的独立 Release，各自拥有独立版本号；第二题，values 优先级是命令行 --set 最高，依次覆盖右侧 -f、左侧 -f 和内置默认 values.yaml，传纯数字标签一定用 --set-string 防浮点或科学计数法坑。\n\n第三题，helm template 在本地离线展开 YAML 提前抓模板语法和缩进错，而 --dry-run=server 会连 API Server 校验 Schema 和准入策略；第四题，打包分发和装第三方组件选 Helm，内部多环境轻量定制选 Kustomize，生产里常用 helmCharts 加补丁组合复用上游 Chart 而不魔改；第五题，Helm v3 迁往 v4 最容易弄红 CI 流水线的四个点就是 OCI 纯域名登录、post-renderer 插件化、kstatus 缺 watch 权限，以及 --atomic、--force 改名和旧环境变量移除；第六题，GitOps 的 Pull 模式把集群写凭据锁在内网，并用持续调和消除手工漂移。\n\n提醒备考 CKA 的同学，考场遇到 Helm 题先跑 helm version 确认版本，还可以直接查白名单 helm.sh/docs。第 17 章至此结束，我们下一章见。"
+    "最后用这六道思考题快速自检一下今天的吸收效果。第一题，Chart 是静态安装包、Release 是集群运行实例、OCI 仓库是现代分发中心，同一份 Chart 安装两次只要名字或命名空间不同，就会生成两个互不干扰的独立 Release，各自拥有独立版本号；第二题，values 优先级是命令行 --set 最高，依次覆盖右侧 -f、左侧 -f 和内置默认 values.yaml，传纯数字标签一定用 --set-string 防浮点或科学计数法坑。\n\n第三题，helm template 在本地离线展开 YAML 提前抓模板语法和缩进错，而 --dry-run=server 会连 API Server 校验 Schema 和准入策略；第四题，打包分发和装第三方组件选 Helm，内部多环境轻量定制选 Kustomize，生产里常用 helmCharts 加补丁组合复用上游 Chart 而不魔改；第五题，Helm v3 迁往 v4 最容易弄红 CI 流水线的四个点就是 OCI 纯域名登录、post-renderer 插件化、kstatus 缺 watch 权限，以及 --atomic、--force 改名和旧环境变量移除；第六题，GitOps 的 Pull 模式把集群写凭据锁在内网，并用持续调和消除手工漂移。\n\n提醒备考 CKA 的同学，考场遇到 Helm 题先跑 helm version 确认版本，还可以直接查白名单 helm.sh/docs。第 21 章至此结束，我们下一章见。"
 };

@@ -23,7 +23,7 @@ module.exports = {
       rowH: 0.5,
     });
     bigCallout(s, "准确规则：RoleBinding 可以绑 Role 或 ClusterRole（绑 ClusterRole 时限制在命名空间内）；ClusterRoleBinding 只能绑 ClusterRole（全集群生效）。", 3.65, 1.1);
-    s.addText("实战：实验 09 Lab 4 用 RoleBinding 给 SA 授权——跨命名空间访问即失败，正是“绑定方式决定范围”的直接验证。", {
+    s.addText("实战：实验 12 Lab 5 用 RoleBinding 给 SA 授权——跨命名空间访问即失败，正是“绑定方式决定范围”的直接验证。", {
       x: 0.6, y: 4.95, w: 8.8, h: 0.35, fontSize: 11.5, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
   }

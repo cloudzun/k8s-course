@@ -22,7 +22,7 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.15
       });
     });
-    s.addText("衔接：第 14 章进入集群维护与运维（etcd 快照备份恢复、节点排空 drain 与 kubeadm 版本升级）。", {
+    s.addText("衔接：第 15 章进阶操作系统/内核加固与 mTLS（运维见第 18 章）与运维（etcd 快照备份恢复、节点排空 drain 与 kubeadm 版本升级）。", {
       x: 0.6, y: 4.95, w: 8.8, h: 0.36, fontSize: 10.6, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });
   }

@@ -1,4 +1,4 @@
-// slide-01.js — 第 1 章封面（v3.0 现代云原生设计系统）
+// slide-01.js — 第 1 章封面（v4.0 现代云原生设计系统）
 const { C, SHAPE, FONT, topAccentBar, bottomAccentBar, pillTag } = require("./common");
 module.exports = {
   slideConfig: { type: "cover", index: 1, title: "容器与云原生基础" },
@@ -13,7 +13,7 @@ module.exports = {
     // 顶部徽章
     pillTag(s, 0.9, 0.78, 1.55, "CHAPTER 01", "1E3A8A", "93C5FD");
     pillTag(s, 2.6, 0.78, 2.05, "K8s v1.38 基线", "064E3B", "6EE7B7");
-    pillTag(s, 4.8, 0.78, 1.95, "CKA 基础前置", "312E81", "C7D2FE");
+    pillTag(s, 4.8, 0.78, 2.05, "Core · CKAD · CKS", "312E81", "C7D2FE");
     // 主标题
     s.addShape(SHAPE.RECT, { x: 0.9, y: 1.45, w: 0.07, h: 1.95, fill: { color: C.cyan } });
     s.addText("容器与云原生基础", {
@@ -26,7 +26,7 @@ module.exports = {
     });
     // 底部信息条
     s.addShape(SHAPE.RECT, { x: 0.9, y: 4.35, w: 7.3, h: 0.02, fill: { color: "334155" } });
-    s.addText("Kubernetes 容器云原生实战课程 v3.0   |   配套：containerd 2.2 · 实验 01–14", {
+    s.addText("Kubernetes 容器云原生实战课程 v4.0   |   配套：containerd 2.4 · 实验 01（镜像构建与 OCI 归档）", {
       x: 0.9, y: 4.55, w: 7.3, h: 0.4,
       fontSize: 11.5, fontFace: FONT.SANS, color: "94A3B8", margin: 0, valign: "middle"
     });

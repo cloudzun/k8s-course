@@ -27,6 +27,6 @@ module.exports = {
       rowH: [0.38, 0.43, 0.43, 0.43, 0.43, 0.43, 0.43, 0.43],
     });
     warnBar(s, "排障心态：遇参数报错先看 kubectl <cmd> --help 或 helm version，切忌死背陈旧博客命令！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

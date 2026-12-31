@@ -18,7 +18,7 @@
     本手册涉及修改控制面静态 Pod 清单 `/etc/kubernetes/manifests/*.yaml` 与 `/var/lib/kubelet/config.yaml`（改后静态 Pod 会自动重启并短暂中断）。实操前务必先备份 `/etc/kubernetes/manifests/` 到 `/tmp/`；若 YAML 缩进有误导致 `kubectl` 失联，请在宿主机用备份还原并通过 `crictl ps / logs` 排查。
 
 !!! info "参考输出说明"
-    本手册由原实验 09 中集群加固与审计日志部分拆分独立而来，并补齐了 CKS 域 1–2 核心实战 Lab 3（`kube-bench` CIS 扫描修复闭环）与 Lab 4（API Server 暴露面收敛与 `NodeRestriction` 准入验证）。Lab 1–2 关注输出**结构**与关键字段（如 `k8s:enc:aescbc:v1:key1:` 前缀与 Audit JSON 字段）；Lab 3–4 的新增参考输出已显式标注 `⏳ 待 GCP v1.38 集群实测回填`。
+    本手册由原实验 09 中集群加固与审计日志部分拆分独立而来，并补齐了 CKS 域 1–2 核心实战 Lab 3（`kube-bench` CIS 扫描修复闭环）与 Lab 4（API Server 暴露面收敛与 `NodeRestriction` 准入验证）。Lab 1–2 关注输出**结构**与关键字段（如 `k8s:enc:aescbc:v1:key1:` 前缀与 Audit JSON 字段）；Lab 3 步骤 ①（`kube-bench` 初次扫描 `45 PASS / 15 FAIL / 41 WARN`）、Lab 4 步骤 ①（`--authorization-mode=Node,RBAC` 与 `--enable-admission-plugins=NodeRestriction`）及步骤 ④（`node2` 越权修改 `node-role.kubernetes.io/control-plane` 标签被拒）已于 2026-12 在 GCP 3 节点 Kubernetes v1.38.0 集群实测并脱敏回填；其余未实测子步骤仍诚实保留 `⏳ 待 GCP v1.38 集群实测回填`。
 
 **实验分级**：
 
@@ -302,23 +302,53 @@ grep -E "^\[FAIL\]|^\[WARN\]|== Summary" -A 1 kube-bench-before.txt | head -n 45
 > **说明**：若需同时扫描工作节点 `kubelet`（`--targets node`），只需将上面 Job 中 `nodeSelector` 指向任意 Worker（或去掉 `nodeSelector`/`tolerations`）并把 `command` 改为 `["kube-bench", "run", "--targets", "node"]`；亦可在节点上直接安装 `kube-bench` 二进制（GitHub Release `.deb` 包）以 root 身份本地执行 `kube-bench run --targets=master,etcd,node,policies`。
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为 kube-bench 典型输出结构示意）
-[FAIL] 1.1.12 Ensure that the etcd data directory ownership is set to etcd:etcd (Automated)
-[FAIL] 1.2.1 Ensure that the --anonymous-auth argument is set to false (Manual/Automated)
-[FAIL] 1.2.16 Ensure that the --profiling argument is set to false (Automated)
-[FAIL] 1.3.2 Ensure that the --profiling argument is set to false (Automated)
-[FAIL] 1.4.1 Ensure that the --profiling argument is set to false (Automated)
-[WARN] 1.2.2 Ensure that the --token-auth-file parameter is not set (Automated)
-== Summary master ==
-4x checks PASS
-1x checks FAIL
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，节选关键项与汇总）
+job.batch/kube-bench-master created
+job.batch/kube-bench-master condition met
+[INFO] 1 Control Plane Security Configuration
+[INFO] 1.1 Control Plane Node Configuration Files
+[PASS] 1.1.1 Ensure that the API server pod specification file permissions are set to 600 or more restrictive (Automated)
+[PASS] 1.1.2 Ensure that the API server pod specification file ownership is set to root:root (Automated)
 ...
+[WARN] 1.1.9 Ensure that the Container Network Interface file permissions are set to 600 or more restrictive (Manual)
+[WARN] 1.1.10 Ensure that the Container Network Interface file ownership is set to root:root (Manual)
+[PASS] 1.1.11 Ensure that the etcd data directory permissions are set to 700 or more restrictive (Automated)
+[FAIL] 1.1.12 Ensure that the etcd data directory ownership is set to etcd:etcd (Automated)
+[PASS] 1.1.13 Ensure that the default administrative credential file permissions are set to 600 (Automated)
+...
+[PASS] 1.1.19 Ensure that the Kubernetes PKI directory and file ownership is set to root:root (Automated)
+[WARN] 1.1.20 Ensure that the Kubernetes PKI certificate file permissions are set to 600 or more restrictive (Manual)
+[PASS] 1.1.21 Ensure that the Kubernetes PKI key file permissions are set to 600 (Manual)
+[INFO] 1.2 API Server
+[WARN] 1.2.1 Ensure that the --anonymous-auth argument is set to false (Manual)
+[PASS] 1.2.2 Ensure that the --token-auth-file parameter is not set (Automated)
+[WARN] 1.2.3 Ensure that the --DenyServiceExternalIPs is set (Manual)
+[PASS] 1.2.4 Ensure that the --kubelet-client-certificate and --kubelet-client-key arguments are set as appropriate (Automated)
+[FAIL] 1.2.5 Ensure that the --kubelet-certificate-authority argument is set as appropriate (Automated)
+[PASS] 1.2.6 Ensure that the --authorization-mode argument is not set to AlwaysAllow (Automated)
+[PASS] 1.2.7 Ensure that the --authorization-mode argument includes Node (Automated)
+[PASS] 1.2.8 Ensure that the --authorization-mode argument includes RBAC (Automated)
+[WARN] 1.2.9 Ensure that the admission control plugin EventRateLimit is set (Manual)
+[PASS] 1.2.10 Ensure that the admission control plugin AlwaysAdmit is not set (Automated)
+[WARN] 1.2.11 Ensure that the admission control plugin AlwaysPullImages is set (Manual)
+...
+== Summary policies ==
+0 checks PASS
+6 checks FAIL
+29 checks WARN
+0 checks INFO
+
+== Summary total ==
+45 checks PASS
+15 checks FAIL
+41 checks WARN
+0 checks INFO
 ```
 
 !!! info "观察点（如何解读四种状态标记）"
-    - **`[PASS]`**：已符合当前 CIS Benchmark 基线；
-    - **`[FAIL]`**：明确不合规，日志下方 `== Remediations ==` 段落会给出具体修复命令与参数；
-    - **`[WARN]`**：工具无法自动判定（多为需结合业务策略人工复核项，如 RBAC 或网络策略覆盖）；
+    - **`[PASS]`**：已符合当前 CIS Benchmark 基线（如 `kubeadm v1.38.0` 默认已满足 `1.1.1`/`1.1.11`/`1.2.2`/`1.2.6`–`1.2.8`）；
+    - **`[FAIL]`**：明确不合规（本轮实测含 `1.1.12` etcd 目录属主与 `1.2.5` `--kubelet-certificate-authority`），日志下方 `== Remediations ==` 段落会给出具体修复命令与参数；
+    - **`[WARN]`**：工具无法自动判定（多为需结合业务策略人工复核项，如本轮实测的 `1.2.1`/`1.2.9`/`1.2.11` 与 `policies` 段落的 29 项人工检查）；
     - **`[INFO]`**：章节标题或提示信息。
 
 **② 备份控制面与 `kubelet` 配置，实战修复 3 项典型高危配置**
@@ -464,10 +494,9 @@ grep -E "anonymous-auth|authorization-mode|enable-admission-plugins|profiling|au
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，未执行 Lab 3 时无 --profiling=false）
     - --authorization-mode=Node,RBAC
     - --enable-admission-plugins=NodeRestriction
-    - --profiling=false
 ```
 
 !!! info "观察点"
@@ -557,17 +586,18 @@ kubectl --as=system:node:node2 --as-group=system:nodes \
 kubectl --as=system:node:node2 --as-group=system:nodes \
   label node node2 node-restriction.kubernetes.io/tier=payment --dry-run=server || echo "BLOCKED_PROTECTED_LABEL"
 
+# 测试 2b（GCP v1.38.0 已实测）：尝试给自身节点篡改控制面角色标签 node-role.kubernetes.io/control-plane
+kubectl --as=system:node:node2 --as-group=system:nodes \
+  label node node2 node-role.kubernetes.io/control-plane="" --dry-run=server || echo "BLOCKED_CP_LABEL"
+
 # 测试 3：对照——管理员身份给 node2 打受保护标签（正常允许）
 kubectl label node node2 node-restriction.kubernetes.io/tier=payment --dry-run=server
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-Error from server (Forbidden): nodes "node3" is forbidden: node "node2" is not allowed to modify node "node3"
-BLOCKED_OTHER_NODE
-Error from server (Forbidden): nodes "node2" is forbidden: node "node2" cannot modify labels with prefix "node-restriction.kubernetes.io/"
-BLOCKED_PROTECTED_LABEL
-node/node2 labeled (server dry run)
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，实测验证测试 2b）
+Error from server (Forbidden): nodes "node2" is forbidden: is not allowed to modify labels: node-role.kubernetes.io/control-plane
+# ⏳ 测试 1（跨节点 node3）、测试 2（node-restriction.kubernetes.io/* 前缀）与测试 3（管理员对照）本轮未采集，待 GCP v1.38 集群补测回填
 ```
 
 !!! info "观察点"

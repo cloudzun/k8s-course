@@ -1,6 +1,6 @@
-# Kubernetes 容器云原生实战课程 - 文档站点配置（v3.0 现代云原生版式）
+# Kubernetes 容器云原生实战课程 - 文档站点配置（v4.0 三证合一现代云原生版式）
 site_name: Kubernetes 容器云原生实战课程
-site_description: 教材（19 章）+ 实验手册（14 实验 98 Lab）+ 授课课件（一源双出），适配 Kubernetes v1.38 / Gateway API / Helm v4，全面对接 CKA 认证
+site_description: v4.0 · 26 章教材 + 23 组实验 + 一源双出课件 · CKA + CKAD + CKS 三证合一 · 适配 Kubernetes v1.38 / Gateway API / Traefik / Helm v4
 site_url: https://www.cloudzun.com/k8s-course/
 repo_url: https://github.com/cloudzun/k8s-course
 repo_name: cloudzun/k8s-course
@@ -98,67 +98,92 @@ nav:
   - 首页: index.md
   - 课程大纲: 课程大纲.md
   - 教材:
-      - 一、基础与入门:
+      - 一、基础与容器构建:
           - 第 1 章 容器与云原生基础: textbook/ch01-containers-and-cloud-native.md
           - 第 2 章 Kubernetes 概述与架构: textbook/ch02-kubernetes-overview-and-architecture.md
           - 第 3 章 集群安装与配置: textbook/ch03-cluster-installation-and-configuration.md
-      - 二、工作负载与调度:
+      - 二、工作负载与配置:
           - 第 4 章 Pod 与容器: textbook/ch04-pod-and-containers.md
           - 第 5 章 工作负载控制器: textbook/ch05-workload-controllers.md
-          - 第 6 章 调度与 Pod 放置: textbook/ch06-scheduling-and-pod-placement.md
+          - 第 6 章 调度器与高级调度策略: textbook/ch06-scheduling-and-pod-placement.md
           - 第 7 章 自动扩缩与资源治理: textbook/ch07-autoscaling-and-resource-governance.md
           - 第 8 章 配置管理: textbook/ch08-configuration-management.md
       - 三、网络与存储:
-          - 第 9 章 服务、负载均衡与网络: textbook/ch09-services-load-balancing-networking.md
-          - 第 10 章 存储: textbook/ch10-storage.md
-      - 四、集群安全:
-          - 第 11 章 认证与授权: textbook/ch11-authentication-and-authorization.md
-          - 第 12 章 准入与容器安全: textbook/ch12-admission-and-container-security.md
-          - 第 13 章 集群安全加固: textbook/ch13-cluster-security-hardening.md
-      - 五、集群运维与排障:
-          - 第 14 章 集群维护与运维: textbook/ch14-cluster-maintenance-and-operations.md
-          - 第 15 章 可观测性: textbook/ch15-observability-monitoring-logging-events.md
-          - 第 16 章 故障排查与可靠性: textbook/ch16-troubleshooting-and-reliability.md
-      - 六、应用交付与 CKA:
-          - 第 17 章 Helm 与 Kustomize: textbook/ch17-helm-and-kustomize.md
-          - 第 18 章 综合实战: textbook/ch18-comprehensive-practical-wordpress.md
-          - 第 19 章 CKA 考试指南: textbook/ch19-cka-exam-guide.md
+          - 第 9 章 集群内部网络、Service 与 CoreDNS: textbook/ch09-internal-networking-service-dns.md
+          - 第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy: textbook/ch10-gateway-ingress-and-networkpolicy.md
+          - 第 11 章 持久化存储与 CSI: textbook/ch11-storage.md
+      - 四、安全基础:
+          - 第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限: textbook/ch12-authentication-and-authorization.md
+          - 第 13 章 准入控制（PSA / CEL）与容器安全上下文: textbook/ch13-admission-and-container-security.md
+      - 五、CKS 安全专家进阶:
+          - 第 14 章 集群安全加固与 CIS 合规: textbook/ch14-cluster-security-hardening-and-cis.md
+          - 第 15 章 操作系统、内核加固与微服务隔离: textbook/ch15-os-kernel-sandbox-and-mtls.md
+          - 第 16 章 容器与软件供应链安全: textbook/ch16-supply-chain-security.md
+          - 第 17 章 运行时威胁检测、审计溯源与应急取证: textbook/ch17-runtime-security-and-forensics.md
+      - 六、集群运维与排障:
+          - 第 18 章 集群运维、升级、API 弃用迁移与灾备: textbook/ch18-cluster-maintenance-and-api-migration.md
+          - 第 19 章 可观测性：监控、日志、追踪与事件: textbook/ch19-observability-monitoring-logging-events.md
+          - 第 20 章 故障排查与可靠性工程: textbook/ch20-troubleshooting-and-reliability.md
+      - 七、交付与平台扩展:
+          - 第 21 章 Helm v4 与 Kustomize: textbook/ch21-helm-and-kustomize.md
+          - 第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付: textbook/ch22-crd-operator-and-gitops.md
+      - 八、综合、AI 与三证冲刺:
+          - 第 23 章 综合实战：安全合规的企业级应用发布全流程: textbook/ch23-comprehensive-practical-wordpress.md
+          - 第 24 章 【选修】云原生 AI 算力与异构调度: textbook/ch24-ai-workloads-dra-and-scheduling.md
+          - 第 25 章 CKA & CKAD 双证考试指南: textbook/ch25-cka-ckad-exam-guide.md
+          - 第 26 章 CKS 安全专家考试指南: textbook/ch26-cks-exam-guide.md
   - 实验手册:
       - 实验镜像清单: manual/00-实验镜像清单.md
-      - 实验 01 集群安装: manual/01-cluster-installation.md
-      - 实验 02 Pod: manual/02-pod.md
-      - 实验 03 工作负载调度: manual/03-workload-scheduling.md
-      - 实验 04 资源调度: manual/04-resource-scheduling.md
-      - 实验 05 性能与监控: manual/05-performance-and-monitoring.md
-      - 实验 06 配置管理: manual/06-configmap-and-secret.md
-      - 实验 07 网络与服务: manual/07-network-and-service.md
-      - 实验 08 存储: manual/08-storage.md
-      - 实验 09 认证与授权: manual/09-authentication-and-authorization.md
-      - 实验 10 故障排查: manual/10-troubleshooting.md
-      - 实验 11 WordPress 综合演练: manual/11-wordpress-app.md
-      - 实验 12 集群维护: manual/12-cluster-maintenance.md
-      - 实验 13 Helm 交付: manual/13-helm-delivery.md
-      - 实验 14 可观测性（可选）: manual/14-observability-optional.md
+      - 实验 01 容器镜像构建与 OCI 归档: manual/01-container-image-build.md
+      - 实验 03 集群安装与配置: manual/03-cluster-installation.md
+      - 实验 04 Pod 与多容器协作: manual/04-pod.md
+      - 实验 05 工作负载控制器与原生发布: manual/05-workload-controllers.md
+      - 实验 06 集群资源调度: manual/06-resource-scheduling.md
+      - 实验 07 自动扩缩与资源治理: manual/07-autoscaling-and-resources.md
+      - 实验 08 配置管理: manual/08-configmap-and-secret.md
+      - 实验 09 集群内部网络、Service 与 CoreDNS: manual/09-service-and-dns.md
+      - 实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离: manual/10-gateway-ingress-networkpolicy.md
+      - 实验 11 持久化存储: manual/11-storage.md
+      - 实验 12 认证、授权与 Headlamp 可视化: manual/12-authentication-and-authorization.md
+      - 实验 13 准入控制（PSA / CEL）与容器安全: manual/13-admission-and-container-security.md
+      - 实验 14 集群安全加固、静态加密与审计日志: manual/14-cluster-security-hardening.md
+      - 实验 15 操作系统、内核加固与微服务隔离: manual/15-os-kernel-sandbox-mtls.md
+      - 实验 16 容器与软件供应链安全: manual/16-supply-chain-security.md
+      - 实验 17 运行时威胁检测与应急取证: manual/17-runtime-security-forensics.md
+      - 实验 18 集群维护、升级与 API 迁移: manual/18-cluster-maintenance.md
+      - 实验 19 生产可观测性（可选·进阶）: manual/19-observability-optional.md
+      - 实验 20 故障排查与可靠性演练: manual/20-troubleshooting.md
+      - 实验 21 Helm v4 与 Kustomize 交付: manual/21-helm-and-kustomize.md
+      - 实验 22 平台扩展（CRD / Operator）与 GitOps: manual/22-crd-operator-gitops.md
+      - 实验 23 综合演练：WordPress 应用发布: manual/23-wordpress-app.md
+      - 实验 24 AI 算力与异构调度（可选·进阶）: manual/24-ai-dra-optional.md
   - 网页课件:
       - 第 1 章 容器与云原生基础: slides/ch01.md
       - 第 2 章 Kubernetes 概述与架构: slides/ch02.md
       - 第 3 章 集群安装与配置: slides/ch03.md
       - 第 4 章 Pod 与容器: slides/ch04.md
       - 第 5 章 工作负载控制器: slides/ch05.md
-      - 第 6 章 调度与 Pod 放置: slides/ch06.md
+      - 第 6 章 调度器与高级调度策略: slides/ch06.md
       - 第 7 章 自动扩缩与资源治理: slides/ch07.md
       - 第 8 章 配置管理: slides/ch08.md
-      - 第 9 章 服务、负载均衡与网络: slides/ch09.md
-      - 第 10 章 存储: slides/ch10.md
-      - 第 11 章 认证与授权: slides/ch11.md
-      - 第 12 章 准入与容器安全: slides/ch12.md
-      - 第 13 章 集群安全加固: slides/ch13.md
-      - 第 14 章 集群维护与运维: slides/ch14.md
-      - 第 15 章 可观测性: slides/ch15.md
-      - 第 16 章 故障排查与可靠性: slides/ch16.md
-      - 第 17 章 Helm 与 Kustomize: slides/ch17.md
-      - 第 18 章 综合实战: slides/ch18.md
-      - 第 19 章 CKA 考试指南: slides/ch19.md
+      - 第 9 章 集群内部网络、Service 与 CoreDNS: slides/ch09.md
+      - 第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy: slides/ch10.md
+      - 第 11 章 持久化存储与 CSI: slides/ch11.md
+      - 第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限: slides/ch12.md
+      - 第 13 章 准入控制（PSA / CEL）与容器安全上下文: slides/ch13.md
+      - 第 14 章 集群安全加固与 CIS 合规: slides/ch14.md
+      - 第 15 章 操作系统、内核加固与微服务隔离: slides/ch15.md
+      - 第 16 章 容器与软件供应链安全: slides/ch16.md
+      - 第 17 章 运行时威胁检测、审计溯源与应急取证: slides/ch17.md
+      - 第 18 章 集群运维、升级、API 弃用迁移与灾备: slides/ch18.md
+      - 第 19 章 可观测性：监控、日志、追踪与事件: slides/ch19.md
+      - 第 20 章 故障排查与可靠性工程: slides/ch20.md
+      - 第 21 章 Helm v4 与 Kustomize: slides/ch21.md
+      - 第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付: slides/ch22.md
+      - 第 23 章 综合实战：安全合规的企业级应用发布全流程: slides/ch23.md
+      - 第 24 章 【选修】云原生 AI 算力与异构调度: slides/ch24.md
+      - 第 25 章 CKA & CKAD 双证考试指南: slides/ch25.md
+      - 第 26 章 CKS 安全专家考试指南: slides/ch26.md
   - 速查与备考:
       - 教材↔实验映射: textbook/COURSE-OUTLINE.md
       - 全书术语表: textbook/GLOSSARY.md

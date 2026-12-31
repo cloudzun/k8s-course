@@ -22,7 +22,7 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.18
       });
     });
-    calloutBar(s, "本章将第 4–17 章核心机制串成完整生产链路——配套实验 11“综合演练：WordPress 应用发布”（共 6 个 Lab）。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    calloutBar(s, "本章将第 4–22 章核心机制串成完整生产链路——配套实验 23“综合演练：WordPress 应用发布”（共 7 个 Lab）。", 4.76);
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

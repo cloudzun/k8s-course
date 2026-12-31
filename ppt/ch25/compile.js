@@ -1,17 +1,17 @@
-// compile.js — 第19章 PPT 编译脚本
+// compile.js — 第25章 PPT 编译脚本
 const pptxgen = require("pptxgenjs");
 const { loadChapterNotes, runSlideWithNotes } = require("../shared/notes");
 const NOTES_MAP = loadChapterNotes(__dirname);
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9";
-pres.title = "第19章 新版 CKA 考试指南";
+pres.title = "第25章 CKA & CKAD 双证考试指南";
 pres.author = "Kubernetes 容器云原生实战课程";
 
-const TOTAL = 19;
+const TOTAL = 22;
 for (let i = 1; i <= TOTAL; i++) {
   runSlideWithNotes(pres, __dirname, `slide-${String(i).padStart(2, "0")}.js`, NOTES_MAP);
 }
 
-pres.writeFile({ fileName: "./output/ch19-CKA 考试指南.pptx" })
-  .then(() => console.log(`✅ ch19 生成成功 (${TOTAL}页)`))
+pres.writeFile({ fileName: "./output/ch25-CKA与CKAD双证考试指南.pptx" })
+  .then(() => console.log(`✅ ch25 生成成功 (${TOTAL}页)`))
   .catch(err => console.error(err));

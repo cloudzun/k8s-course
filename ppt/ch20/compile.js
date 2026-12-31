@@ -1,10 +1,10 @@
-// compile.js — 第16章 PPT 编译脚本
+// compile.js — 第20章 PPT 编译脚本
 const pptxgen = require("pptxgenjs");
 const { loadChapterNotes, runSlideWithNotes } = require("../shared/notes");
 const NOTES_MAP = loadChapterNotes(__dirname);
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9";
-pres.title = "第16章 故障排查与可靠性";
+pres.title = "第20章 故障排查与可靠性";
 pres.author = "Kubernetes 容器云原生实战课程";
 
 const TOTAL = 21;
@@ -12,6 +12,6 @@ for (let i = 1; i <= TOTAL; i++) {
   runSlideWithNotes(pres, __dirname, `slide-${String(i).padStart(2, "0")}.js`, NOTES_MAP);
 }
 
-pres.writeFile({ fileName: `./output/ch16-故障排查与可靠性.pptx` })
-  .then(() => console.log(`✅ ch16 生成成功 (${TOTAL}页)`))
+pres.writeFile({ fileName: `./output/ch20-故障排查与可靠性.pptx` })
+  .then(() => console.log(`✅ ch20 生成成功 (${TOTAL}页)`))
   .catch(err => console.error(err));

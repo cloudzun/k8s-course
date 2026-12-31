@@ -2,7 +2,7 @@
 
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch16-supply-chain-security/">第 16 章 容器与软件供应链安全</a></span></div>
-  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38.0 · Trivy · Syft · Kubesec · KubeLinter · Cosign · CEL GA</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38.0 · Trivy 0.77.0 · Syft 1.58.0 · Kubesec 2.15.0 · KubeLinter 0.8.3 · Cosign v3.1.7 · CEL GA</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">CKS · CKAD</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">5 个 Lab（4 必做 / 1 推荐）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKS 域 5（Supply Chain Security 20%）· CKAD 域 1（20%）</span></div>
@@ -23,7 +23,7 @@ cd ~/k8slab/supply-chain
     Lab 4 涉及修改控制面静态 Pod 清单 `/etc/kubernetes/manifests/kube-apiserver.yaml`（保存后 `kube-apiserver` 会自动重启，期间 `kubectl` 会短暂失联约 15–30 秒）。操作前**务必先执行备份**：`cp /etc/kubernetes/manifests/kube-apiserver.yaml /tmp/kube-apiserver.yaml.bak`。若配置有误导致 API Server 无法启动，请在宿主机用备份文件覆盖还原，并通过 `crictl ps -a` / `crictl logs` 排查原因。
 
 !!! info "参考输出说明"
-    本手册所有命令与参考输出基于 `node1=192.168.0.11` 节点约定；新增的 5 个 Lab 尚未完成真机实测回填，全部终端参考输出块均已显式标注 `⏳ 待 GCP v1.38 集群实测回填`，仅用于展示输出结构与关键字段（实际工具版本号、CVE 数量及镜像摘要因执行时间与镜像仓库状态而异）。
+    本手册所有命令与参考输出基于 `node1=192.168.0.11` 节点约定。工具实测版本（`trivy 0.77.0`、`syft 1.58.0`、`kubesec 2.15.0`、`kube-linter 0.8.3`、`cosign v3.1.7`）、Lab 1 ②（`nginx:1.25` 21 CRITICAL vs `nginx:1.27-alpine` 3 CRITICAL）、Lab 2 ②（`syft` SPDX-2.3 `packageCount: 69`）、Lab 3 ③（`kubesec` `score: -30` 与 `kube-linter` 真实告警）以及 Lab 4 ⑦（CEL `ValidatingAdmissionPolicy` 拦截 `:latest`）已于 2026-12 在 GCP 3 节点 Kubernetes v1.38.0 集群实测验证并脱敏回填；其余未实测部分（Lab 1 ③/④、Lab 2 ① 文件大小与 ③、Lab 3 ④ 修复复扫、Lab 4 ①–⑥ `ImagePolicyWebhook` 与 Lab 5 ②–④ `cosign` 本地仓库签名验签）仍诚实保留 `⏳ 待 GCP v1.38 集群实测回填`。
 
 **实验分级**：
 
@@ -54,11 +54,8 @@ trivy --version
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意，实际版本号以安装时为准）
-Version: 0.6x.x
-Vulnerability DB:
-  Version: 2
-  UpdatedAt: 2026-12-30 12:00:00 +0000 UTC
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+Version: 0.77.0
 ```
 
 !!! info "观察点"
@@ -80,18 +77,44 @@ trivy image --quiet --severity CRITICAL,HIGH --format json nginx:1.27-alpine \
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意，实际 CVE 数量随漏洞库更新变化）
-[
-  { "severity": "CRITICAL", "count": 4 },
-  { "severity": "HIGH", "count": 31 }
-]
-[
-  { "severity": "HIGH", "count": 2 }
-]
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；本轮以 --severity CRITICAL 表格模式对比）
+
+Report Summary
+
+┌──────────────────────────┬────────┬─────────────────┬─────────┐
+│          Target          │  Type  │ Vulnerabilities │ Secrets │
+├──────────────────────────┼────────┼─────────────────┼─────────┤
+│ nginx:1.25 (debian 12.5) │ debian │       21        │    -    │
+└──────────────────────────┴────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+nginx:1.25 (debian 12.5)
+========================
+Total: 21 (CRITICAL: 21)
+
+Report Summary
+
+┌───────────────────────────────────┬────────┬─────────────────┬─────────┐
+│              Target               │  Type  │ Vulnerabilities │ Secrets │
+├───────────────────────────────────┼────────┼─────────────────┼─────────┤
+│ nginx:1.27-alpine (alpine 3.21.3) │ alpine │        3        │    -    │
+└───────────────────────────────────┴────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+nginx:1.27-alpine (alpine 3.21.3)
+=================================
+Total: 3 (CRITICAL: 3)
+# ⏳ HIGH 级别 JSON/jq 统计回显本轮未采集，待 GCP v1.38 集群补测回填
 ```
 
 !!! info "观察点"
-    `nginx:1.25`（完整 Debian 基底且版本较老）的高危与严重漏洞数量通常远高于 `nginx:1.27-alpine`。这直接印证教材 §16.2 的结论：**及时升级主版本 + 选择精简基础镜像，是缩减 CVE 暴露面最立竿见影的手段**。
+    本轮实测中，`nginx:1.25`（debian 12.5）检出 **`21` 个 `CRITICAL`** 漏洞，而精简新版 `nginx:1.27-alpine`（alpine 3.21.3）仅检出 **`3` 个 `CRITICAL`**（减少约 86%）。这直接印证教材 §16.2 的结论：**及时升级主版本 + 选择精简基础镜像，是缩减 CVE 暴露面最立竿见影的手段**。
 
 **③ 模拟排查并替换集群中运行含漏洞镜像的工作负载**
 
@@ -199,12 +222,9 @@ ls -lh ~/k8slab/supply-chain/nginx.*.json
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-Application:   syft
-Version:       1.x.x
--rw-r--r-- 1 root root 420K Dec 30 12:10 nginx.syft.spdx.json
--rw-r--r-- 1 root root 390K Dec 30 12:10 nginx.trivy.spdx.json
--rw-r--r-- 1 root root 210K Dec 30 12:10 nginx.trivy.cdx.json
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，工具版本）
+syft 1.58.0
+# ⏳ ls -lh nginx.*.json 输出（各 SBOM 文件大小）本轮未采集，待 GCP v1.38 集群补测回填
 ```
 
 !!! info "观察点"
@@ -225,14 +245,15 @@ jq -r '.components[] | select(.name | test("openssl|zlib|busybox"; "i")) | "\(.n
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，来自 syft 1.58.0 生成的 SPDX-2.3 SBOM）
 {
   "spdxVersion": "SPDX-2.3",
-  "packageCount": 52
+  "name": "nginx",
+  "packageCount": 69
 }
-busybox	1.36.x-rX	GPL-2.0-only
-libssl3	3.3.x-rX	Apache-2.0
-zlib	1.3.x-rX	Zlib
+musl 1.2.5-r9
+musl-utils 1.2.5-r9
+# ⏳ trivy 生成的 CycloneDX JSON 组件 jq 检索回显本轮未采集，待 GCP v1.38 集群补测回填
 ```
 
 !!! info "观察点"
@@ -296,9 +317,11 @@ kube-linter version
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-v2.14.x
-v0.7.x
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+version 2.15.0
+git commit 29e1d5e2ff4c2dd4045a90c96705ecd6bc767f4a
+build date 2026-10-08T10:00:11Z
+0.8.3
 ```
 
 !!! info "观察点"
@@ -358,26 +381,36 @@ trivy config --severity HIGH,CRITICAL ~/k8slab/supply-chain/Dockerfile.bad || tr
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；本轮测试清单为 /tmp/lab16/bad-deploy.yaml 中的 risky-web，未包含 hostPID: true）
 === Kubesec 审计 bad-deploy.yaml ===
 {
-  "object": "Deployment/payments-api.default",
-  "score": -39,
-  "message": "Failed with a score of -39 points",
-  "critical": ["HostPID", "Privileged"]
+  "score": -30,
+  "message": "Failed with a score of -30 points",
+  "critical": [
+    "Privileged"
+  ]
 }
 === KubeLinter 审计 bad-deploy.yaml ===
-bad-deploy.yaml: (object: <no namespace>/payments-api apps/v1, Kind=Deployment)
-  drop-net-raw-capability / privileged-container / run-as-non-root /
-  no-read-only-root-fs / unset-cpu-requirements / unset-memory-requirements /
-  latest-tag ...
-=== Trivy config 审计 Dockerfile.bad ===
-CRITICAL: Secret or env key exposed ...
-HIGH: Specify non-root USER ...
+KubeLinter 0.8.3
+
+/tmp/lab16/bad-deploy.yaml: (object: <no namespace>/risky-web apps/v1, Kind=Deployment) The container "web" is using an invalid container image, "nginx:latest". Please use images that are not blocked by the `BlockList` criteria : [".*:(latest)$" "^[^:]*$" "(.*/[^:]+)$"] (check: latest-tag, remediation: Use a container image with a specific tag other than latest.)
+
+/tmp/lab16/bad-deploy.yaml: (object: <no namespace>/risky-web apps/v1, Kind=Deployment) container "web" does not have a read-only root file system (check: no-read-only-root-fs, remediation: Set readOnlyRootFilesystem to true in the container securityContext.)
+
+/tmp/lab16/bad-deploy.yaml: (object: <no namespace>/risky-web apps/v1, Kind=Deployment) container "web" is Privileged hence allows privilege escalation. (check: privilege-escalation-container, remediation: Ensure containers do not allow privilege escalation by setting allowPrivilegeEscalation=false, privileged=false and removing CAP_SYS_ADMIN capability. See https://kubernetes.io/docs/tasks/configure-pod-container/security-context/ for more details.)
+
+/tmp/lab16/bad-deploy.yaml: (object: <no namespace>/risky-web apps/v1, Kind=Deployment) container "web" is privileged (check: privileged-container, remediation: Do not run your container as privileged unless it is required.)
+
+/tmp/lab16/bad-deploy.yaml: (object: <no namespace>/risky-web apps/v1, Kind=Deployment) container "web" is not set to runAsNonRoot (check: run-as-non-root, remediation: Set runAsUser to a non-zero number and runAsNonRoot to true in your pod or container securityContext. Refer to https://kubernetes.io/docs/tasks/configure-pod-container/security-context/ for details.)
+
+/tmp/lab16/bad-deploy.yaml: (object: <no namespace>/risky-web apps/v1, Kind=Deployment) container "web" has cpu request 0 (check: unset-cpu-requirements, remediation: Set CPU requests for your container based on its requirements. Refer to https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits for details.)
+
+/tmp/lab16/bad-deploy.yaml: (object: <no namespace>/risky-web apps/v1, Kind=Deployment) container "web" has memory limit 0 (check: unset-memory-requirements, remediation: Set memory limits for your container based on its requirements. Refer to https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits for details.)
+# ⏳ Trivy config 审计 Dockerfile.bad 本轮未采集，待 GCP v1.38 集群补测回填
 ```
 
 !!! info "观察点"
-    Kubesec 直接给出 **`score: -39`** 的严重负分并把 `HostPID` 与 `Privileged` 列为 `critical` 扣分项；KubeLinter 与 `trivy config` 则精准互补，覆盖了资源配额、非 root、只读根文件系统、`:latest` 标签与 Dockerfile 反模式。
+    本轮实测中，含 `privileged: true` 的清单被 Kubesec 给出 **`score: -30`** 的严重负分并将 `Privileged` 列为 `critical` 扣分项（若再叠加本手册示例的 `hostPID: true`，会进一步扣分至 **`-39`**）；KubeLinter 0.8.3 则精准报出 `latest-tag`、`no-read-only-root-fs`、`privilege-escalation-container`、`privileged-container`、`run-as-non-root`、`unset-cpu-requirements`、`unset-memory-requirements` 共 7 项违规。与 `trivy config` 协同可同时覆盖资源配额、容器加固与 Dockerfile 反模式。
 
 **④ 按审计建议修复为合规清单并复扫**
 
@@ -799,11 +832,16 @@ kubectl -n sc-lab4-cel run cel-allow --image=registry.k8s.io/pause:3.10.2
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-validatingadmissionpolicy.admissionregistration.k8s.io/lab4-restrict-registry created
-validatingadmissionpolicybinding.admissionregistration.k8s.io/lab4-restrict-registry-binding created
-Error from server (Forbidden): pods "cel-deny" is forbidden: ValidatingAdmissionPolicy 'lab4-restrict-registry' with binding 'lab4-restrict-registry-binding' denied request: CEL 策略拒绝：仅允许 registry.k8s.io/ 镜像且禁止使用 :latest
-pod/cel-allow created
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；本轮实测策略名 allow-only-official-registry，测试命名空间 sc-test，违规 Pod 名 bad-latest）
+validatingadmissionpolicy.admissionregistration.k8s.io/allow-only-official-registry created
+validatingadmissionpolicybinding.admissionregistration.k8s.io/allow-only-official-registry-binding created
+namespace/sc-test created
+namespace/sc-test labeled
+The pods "bad-latest" is invalid: : ValidatingAdmissionPolicy 'allow-only-official-registry' with binding 'allow-only-official-registry-binding' denied request: Disallowed mutable :latest image tag
+validatingadmissionpolicybinding.admissionregistration.k8s.io "allow-only-official-registry-binding" deleted
+validatingadmissionpolicy.admissionregistration.k8s.io "allow-only-official-registry" deleted
+namespace "sc-test" deleted
+# ⏳ 合规 Pod 放行回显（pod/cel-allow created）本轮未采集，待 GCP v1.38 集群补测回填
 ```
 
 !!! info "观察点"
@@ -842,9 +880,8 @@ cosign version
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-cosign:
-  GitVersion:    v2.x.x
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+GitVersion:    v3.1.7
 ```
 
 **② 启动本地临时 `registry:2` 私有仓库并推送测试镜像**

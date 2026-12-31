@@ -52,6 +52,6 @@ module.exports = {
     });
 
     calloutBar(s, "幂等铁律：Reconcile() 可能因重试/重启被重复调用——任何执行路径必须“跑 1 遍与跑 100 遍结果完全一致”。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

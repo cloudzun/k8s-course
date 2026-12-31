@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "code", index: 10, title: "升级核心命令与三层业务保障" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "升级核心命令与三层业务保障", C.bgWhite, "实验 12 Lab 2");
+    sectionTitle(s, "升级核心命令与三层业务保障", C.bgWhite, "实验 18 Lab 2");
 
     codeBlock(s, 0.55, 1.12, 8.9, 2.02,
       "# 【主控制面 master1】\n" +
@@ -39,6 +39,6 @@ module.exports = {
     });
 
     calloutBar(s, "CKA 高频失分点：在 Worker 误敲 upgrade apply、忘记 daemon-reload + restart kubelet、升完忘记 uncordon。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

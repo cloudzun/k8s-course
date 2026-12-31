@@ -5,7 +5,7 @@ module.exports = {
   createSlide(pres) {
     const s = pres.addSlide();
     s.background = { color: C.bgLight };
-    sectionTitle(s, "OCI 标准与容器运行时完整调用链", C.bgLight, "containerd 2.2");
+    sectionTitle(s, "OCI 标准与容器运行时完整调用链", C.bgLight, "containerd 2.4");
 
     // 顶部两张 OCI 规范卡片（紧凑）
     card(s, 0.6, 1.08, 4.25, 0.98, C.primary);
@@ -34,7 +34,7 @@ module.exports = {
     archBox(s, 0.55, 2.74, 1.5, 1.18, "kubelet", "节点代理\n发起沙箱与容器\n创建请求", "amber");
     arrowRight(s, 2.09, 3.22, 0.3, "CRI", C.primary);
 
-    archBox(s, 2.43, 2.74, 1.65, 1.18, "containerd 2.2", "高层运行时\n管理镜像 / 快照\n(overlayfs)", "blue");
+    archBox(s, 2.43, 2.74, 1.65, 1.18, "containerd 2.4", "高层运行时\n管理镜像 / 快照\n(overlayfs)", "blue");
     arrowRight(s, 4.12, 3.22, 0.3, "ttrpc", C.cyan);
 
     archBox(s, 4.46, 2.74, 1.55, 1.18, "shim v2", "每 Pod 独立守护\n解耦重启，托管\nstdio 与退出码", "cyan");
@@ -51,6 +51,6 @@ module.exports = {
       fontSize: 11, fontFace: FONT.SANS, color: C.textMid, align: "center", valign: "middle", margin: 0,
     });
 
-    calloutBar(s, "标准解耦红利：Kubernetes v1.24+ 移除 dockershim 后改用 containerd 2.2，但你用 Docker 构建的 OCI 镜像依然无缝运行。", 4.76);
+    calloutBar(s, "标准解耦红利：Kubernetes v1.24+ 移除 dockershim 后改用 containerd 2.4，但你用 Docker 构建的 OCI 镜像依然无缝运行。", 4.76);
   }
 };

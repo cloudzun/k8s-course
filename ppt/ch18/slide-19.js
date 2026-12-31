@@ -34,6 +34,6 @@ module.exports = {
       x: 0.8, y: 4.56, w: 8.4, h: 0.58,
       fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.28, margin: 0
     });
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

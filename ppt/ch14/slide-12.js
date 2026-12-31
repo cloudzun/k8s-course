@@ -25,7 +25,7 @@ module.exports = {
       x: 0.85, y: 4.22, w: 3.8, h: 0.32,
       fontSize: 11.5, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
     });
-    s.addText("kubeadm 宿主机不带 etcdctl；etcd 静态 Pod 走 hostNetwork，容器内 127.0.0.1 即宿主 etcd（实验 09 Lab 9 实测修正）", {
+    s.addText("kubeadm 宿主机不带 etcdctl；etcd 静态 Pod 走 hostNetwork，容器内 127.0.0.1 即宿主 etcd（实验 14 Lab 1 实测修正）", {
       x: 0.85, y: 4.56, w: 3.8, h: 0.7,
       fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "top", lineSpacingMultiple: 1.2, margin: 0
     });

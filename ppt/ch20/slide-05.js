@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "diagram", index: 5, title: "证据链思维" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "证据链思维：现象 → 事件 → 日志 → 指标 → 根因", C.bgLight, "整合第 15 章");
+    sectionTitle(s, "证据链思维：现象 → 事件 → 日志 → 指标 → 根因", C.bgLight, "整合第 19 章");
     s.addText("切忌无头苍蝇般乱重启或改 YAML——严格沿证据链逐层取证：", {
       x: 0.55, y: 1.06, w: 8.9, h: 0.3,
       fontSize: 12.2, fontFace: FONT.SANS, color: C.textBody, margin: 0
@@ -36,6 +36,6 @@ module.exports = {
     );
 
     calloutBar(s, "90% 的集群故障在 describe 的 Events 段与 logs --previous 两步之内就能抓出明确线索。", 4.76);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

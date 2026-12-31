@@ -34,6 +34,6 @@ module.exports = {
       x: 0.88, y: 4.5, w: 8.2, h: 0.45, fontSize: 10.6, fontFace: FONT.SANS, color: C.textBody, margin: 0, lineSpacingMultiple: 1.25
     });
 
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

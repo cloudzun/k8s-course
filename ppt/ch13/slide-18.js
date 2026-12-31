@@ -22,7 +22,7 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.15
       });
     });
-    s.addText("衔接：第 13 章上升到集群级安全加固——三大 CA 信任链、KMS v2 信封加密、审计四阶段与 CIS Benchmark。", {
+    s.addText("衔接：第 14 章上升到集群级安全加固（KMS v2、审计、CIS）；供应链安全详见第 16 章。", {
       x: 0.6, y: 4.95, w: 8.8, h: 0.36, fontSize: 10.6, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });
   }

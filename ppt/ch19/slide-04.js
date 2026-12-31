@@ -32,6 +32,6 @@ module.exports = {
     archBox(s, 7.28, 3.7, 2.17, 0.82, "Alertmanager", "分组 · 抑制 · 静默\n值班通知 & Runbook", "red");
 
     calloutBar(s, "记忆口诀：Metrics 发现异常 → Events 锁定变化 → Traces 找慢跨度 → Logs 看报错细节（四信号互相印证）。", 4.74);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

@@ -27,6 +27,6 @@ module.exports = {
       rowH: [0.38, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42],
     });
     calloutBar(s, "etcd 恢复后必查：静态 Pod /etc/kubernetes/manifests/etcd.yaml 的数据目录挂载路径与属主权限。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

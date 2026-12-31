@@ -14,8 +14,8 @@ module.exports = {
       [{ text: "控制器", options: hdr }, { text: "拦截 / 修改什么", options: hdr }, { text: "对应章节", options: hdr }],
       [{ text: "LimitRange", options: mkF(0) }, { text: "单 Pod 资源上下限（填默认 + 校验）", options: celA }, { text: "第 7 章", options: celB }],
       [{ text: "ResourceQuota", options: mkF(1) }, { text: "命名空间总量配额", options: celB }, { text: "第 7 章", options: celA }],
-      [{ text: "PodSecurity", options: mkF(0) }, { text: "Pod 安全标准（§12.2）", options: celA }, { text: "本章", options: celB }],
-      [{ text: "ServiceAccount", options: mkF(1) }, { text: "自动挂 SA token", options: celB }, { text: "第 11 章", options: celA }],
+      [{ text: "PodSecurity", options: mkF(0) }, { text: "Pod 安全标准（§13.2）", options: celA }, { text: "本章", options: celB }],
+      [{ text: "ServiceAccount", options: mkF(1) }, { text: "自动挂 SA token", options: celB }, { text: "第 13 章", options: celA }],
       [{ text: "NamespaceLifecycle", options: mkF(0) }, { text: "阻止在删除中的命名空间建资源", options: celA }, { text: "—", options: celB }],
     ];
     s.addTable(rows, {
@@ -24,7 +24,7 @@ module.exports = {
       border: { type: "solid", pt: 0.5, color: C.border },
       rowH: 0.5,
     });
-    s.addText("本章的“汇聚点”：PSA（§12.2）将在此执行 Pod 安全标准；LimitRange / ResourceQuota 的“拒绝”效果已在第 7 章亲手验证。", {
+    s.addText("本章的“汇聚点”：PSA（§13.2）将在此执行 Pod 安全标准；LimitRange / ResourceQuota 的“拒绝”效果已在第 7 章亲手验证。", {
       x: 0.6, y: 4.55, w: 8.8, h: 0.6,
       fontSize: 12, fontFace: "Microsoft YaHei", color: C.accent, bold: true, valign: "middle", margin: 0
     });

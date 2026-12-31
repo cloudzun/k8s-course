@@ -38,6 +38,6 @@ module.exports = {
     });
 
     calloutBar(s, "记忆规律：128 + 信号编号 = 终止退出码（137 = 128+9 SIGKILL；139 = 128+11 SIGSEGV；143 = 128+15 SIGTERM）。", 4.78);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

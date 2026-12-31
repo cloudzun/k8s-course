@@ -18,7 +18,7 @@
 - **网络提示**：Lab 2 安装 KEDA 时需拉取 `ghcr.io/kedacore/*` 镜像，国内网络受限环境可配置镜像代理或跳过实操仅研读架构要点。
 
 !!! info "参考输出说明"
-    本手册为 v4.0 新增选修实验，所有新增终端参考输出均显式标注 **`⏳ 待 GCP v1.38 集群实测回填`**，仅展示关键字段结构与预期行为，请以你实际环境的输出为准（节点名与 IP 统一按 `node1/node2/node3` 与 `192.168.0.11/12/13` 约定）。
+    Lab 1 中 `kubectl api-resources --api-group=resource.k8s.io`（含 v1.38 新增 `DeviceTaintRule`）与 `DeviceClass demo-gpu.example.com` 创建/查询已于 **GCP 3 节点 v1.38.0 集群实测验证并脱敏回填**。Lab 1 其余未单独截取的子步骤（`ResourceClaimTemplate` 与无卡 Pod `Pending` 调度事件）及 **Lab 2（KEDA 事件驱动扩缩）** 均未在本次自动化脚本执行，继续诚实保留 **`⏳ 待 GCP v1.38 集群实测回填`** 标注，仅展示关键字段结构与预期行为。
 
 **实验分级**：
 
@@ -45,25 +45,18 @@ kubectl explain deviceclass.spec --api-version=resource.k8s.io/v1 | head -n 25
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-resource.k8s.io/v1
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
 NAME                     SHORTNAMES   APIVERSION           NAMESPACED   KIND
 deviceclasses                         resource.k8s.io/v1   false        DeviceClass
+devicetaintrules                      resource.k8s.io/v1   false        DeviceTaintRule
 resourceclaims                        resource.k8s.io/v1   true         ResourceClaim
 resourceclaimtemplates                resource.k8s.io/v1   true         ResourceClaimTemplate
 resourceslices                        resource.k8s.io/v1   false        ResourceSlice
-GROUP:      resource.k8s.io
-KIND:       DeviceClass
-VERSION:    v1
-
-FIELD: spec <DeviceClassSpec>
-...
-  selectors    <[]DeviceSelector>
-    ...
+# ⏳ 注：api-versions 与 explain deviceclass.spec 回显未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
-    关注 `NAMESPACED` 列：`DeviceClass` 和 `ResourceSlice` 是**集群级资源**（`false`），分别对应平台设备类别与节点驱动上报清单；`ResourceClaim` 和 `ResourceClaimTemplate` 是**命名空间级资源**（`true`），由业务方按需创建。
+    关注 `NAMESPACED` 列：`DeviceClass`、`DeviceTaintRule`（v1.38.0 实测一并列出）和 `ResourceSlice` 是**集群级资源**（`false`），分别对应平台设备类别、设备污点规则与节点驱动上报清单；`ResourceClaim` 和 `ResourceClaimTemplate` 是**命名空间级资源**（`true`），由业务方按需创建。
 
 ### 步骤 2：创建命名空间、演示 `DeviceClass` 与 `ResourceClaimTemplate`
 
@@ -112,14 +105,12 @@ kubectl get resourceclaimtemplate -n ai-dra-demo
     - `selectors[].cel.expression`：使用 CEL 表达式声明硬性属性约束（此处模拟“显存 ≥ 40Gi”），取代传统手工给节点打标签的做法。
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-namespace/ai-dra-demo created
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
 deviceclass.resource.k8s.io/demo-gpu.example.com created
-resourceclaimtemplate.resource.k8s.io/demo-gpu-half-template created
 NAME                   AGE
-demo-gpu.example.com   3s
-NAME                     AGE
-demo-gpu-half-template   3s
+demo-gpu.example.com   0s
+deviceclass.resource.k8s.io "demo-gpu.example.com" deleted
+# ⏳ 注：ai-dra-demo 命名空间与 ResourceClaimTemplate 创建回显未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"

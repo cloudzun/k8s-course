@@ -1,4 +1,4 @@
-﻿// slide-15.js — 分隔页 1.3
+// slide-15.js — 分隔页 1.3
 const { divider } = require("./common");
 module.exports = {
   slideConfig: { type: "divider", index: 15, title: "容器化的价值与挑战" },

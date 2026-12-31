@@ -16,7 +16,7 @@ module.exports = {
       [{ text: "能力", options: hdr }, { text: "Docker Swarm", options: hdr }, { text: "Apache Mesos", options: hdr }, { text: "Kubernetes", options: k8sHdr }],
       [{ text: "定位", options: mkFirst(0) }, { text: "Docker 原生集群", options: celA }, { text: "数据中心级资源调度", options: celA }, { text: "容器编排事实标准", options: k8sCel }],
       [{ text: "成熟度", options: mkFirst(1) }, { text: "简单但功能有限", options: celB }, { text: "复杂、运维门槛高", options: celB }, { text: "生态最完整", options: k8sCel }],
-      [{ text: "服务发现/LB", options: mkFirst(0) }, { text: "内建（简单）", options: celA }, { text: "需额外组件", options: celA }, { text: "Service + Ingress（第 9 章）", options: k8sCel }],
+      [{ text: "服务发现/LB", options: mkFirst(0) }, { text: "内建（简单）", options: celA }, { text: "需额外组件", options: celA }, { text: "Service + Ingress（第 10 章）", options: k8sCel }],
       [{ text: "自愈/扩缩容", options: mkFirst(1) }, { text: "有限", options: celB }, { text: "有限", options: celB }, { text: "Deployment/HPA（第 5、7 章）", options: k8sCel }],
       [{ text: "存储/网络插件", options: mkFirst(0) }, { text: "少", options: celA }, { text: "少", options: celA }, { text: "丰富的 CSI/CNI 生态", options: k8sCel }],
       [{ text: "社区与生态", options: mkFirst(1) }, { text: "停滞", options: celB }, { text: "停滞", options: celB }, { text: "CNCF 最大项目，事实标准", options: k8sCel }],

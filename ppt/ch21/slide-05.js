@@ -26,10 +26,10 @@ module.exports = {
       x: 0.9, y: 4.3, w: 8.25, h: 0.4,
       fontSize: 12.5, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0
     });
-    s.addText("注：2026–2027 新版 CKA 考纲已显式强化 Helm 与 Kustomize 实操权重（实验 13 全流程必练）。", {
+    s.addText("注：2026–2027 新版 CKA 考纲已显式强化 Helm 与 Kustomize 实操权重（实验 21 全流程必练）。", {
       x: 0.9, y: 4.72, w: 8.25, h: 0.3,
       fontSize: 11, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

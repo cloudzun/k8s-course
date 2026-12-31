@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "table", index: 6, title: "metrics-server vs Prometheus" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "metrics-server vs Prometheus 定位边界", C.bgLight, "实验 05 Lab 1");
+    sectionTitle(s, "metrics-server vs Prometheus 定位边界", C.bgLight, "实验 07 Lab 1");
     codeBlock(s, 0.55, 1.08, 8.9, 0.72,
       "kubectl top node            # 查看节点实时 CPU / 内存用量（依赖 metrics-server）\n" +
       "kubectl top pod -A --sort-by=memory   # 迅速发现内存消耗最高的 Pod", 10.2
@@ -29,6 +29,6 @@ module.exports = {
     });
 
     calloutBar(s, "补充角色：kube-state-metrics 把 Deployment 期望副本、Pod 状态等“对象元数据”暴露为 Prometheus 指标。", 4.74);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

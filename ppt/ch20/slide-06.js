@@ -34,6 +34,6 @@ module.exports = {
     });
 
     calloutBar(s, "切忌见到 CrashLoopBackOff 就盲目 delete pod——退避重启不会自愈配置错误，还会销毁排障现场！", 4.74);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

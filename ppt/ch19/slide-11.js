@@ -29,6 +29,6 @@ module.exports = {
     );
 
     calloutBar(s, "容器日志铁律：打日志 = 打 stdout/stderr（JSON 结构化 + 严禁打印密码/Token 等 Secret）。", 4.74);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

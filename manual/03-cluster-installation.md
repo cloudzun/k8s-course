@@ -496,7 +496,7 @@ done
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
 /usr/bin/kubeadm: OK
 /usr/bin/kubelet: OK
 /usr/bin/kubectl: OK
@@ -529,9 +529,11 @@ dpkg --verify kubeadm kubelet kubectl && echo "dpkg verify OK"
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.38/deb/ /
-dpkg verify OK
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+# ⏳ 注：/etc/apt/sources.list.d/kubernetes.list 未在本次自动化脚本单独回显，以下为 dpkg --verify 实测输出
+missing     /etc/kubernetes/manifests/.kubelet-keep
+missing     /var/lib/kubelet/.kubelet-keep
+dpkg_verify_clean=OK
 ```
 
 !!! note "配置要点"
@@ -541,7 +543,7 @@ dpkg verify OK
 
 !!! info "观察点"
     - 三个核心二进制均应返回 `/usr/bin/<组件>: OK`。若某一项返回 `FAILED`，**立即停止部署或排查**：先核对版本/架构是否完全一致、`.sha512` 是否来自可信源；排除误下载后仍不一致则高度怀疑被第三方修改或二次打包，需回到 `dpkg --verify` 与 APT GPG 签名链核实来源。
-    - `dpkg --verify` 在文件全部匹配 `.deb` 原始元数据与 MD5/SHA 清单时保持静默（无异常行），并打印 `dpkg verify OK`。
+    - `dpkg --verify` 核对二进制本体未发生篡改；在 Ubuntu 24.04 GCP 实测中，仅提示 `missing /etc/kubernetes/manifests/.kubelet-keep` 与 `missing /var/lib/kubelet/.kubelet-keep`（`kubelet` 包内置的占位文件在初始化/目录清理后缺失属正常现象），核心可执行文件均无摘要告警（`dpkg_verify_clean=OK`）。
     - 国内直连 `dl.k8s.io` 或 `github.com` 若较慢，可先在可联网开发机核验并记录官方摘要，再与节点上 `sha512sum /usr/bin/kubeadm` 输出逐字比对。
 
 **清理**

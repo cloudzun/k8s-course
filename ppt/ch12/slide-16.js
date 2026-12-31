@@ -7,7 +7,7 @@ module.exports = {
     s.background = { color: C.bgWhite };
     sectionTitle(s, "认证 vs 授权（核心辨析）");
     bigCallout(s, "证书有效（认证通过）≠ 有权限（授权通过）", 1.15, 0.55);
-    s.addText("实例（实验 09 Lab 1/3）：", {
+    s.addText("实例（实验 12 Lab 2/4）：", {
       x: 0.6, y: 1.85, w: 3.0, h: 0.3, fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.textMid, margin: 0
     });
     const steps = [

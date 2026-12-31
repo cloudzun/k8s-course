@@ -28,7 +28,7 @@ module.exports = {
     const notes = [
       "控制面静态 Pod 由 kubelet 自动重建（加载新证书）",
       "kubeconfig（admin.conf 等）不会自动更新 → kubeadm init phase kubeconfig admin 重新生成",
-      "续期后验证：kubectl get nodes 正常；kubelet 节点证书自动轮换（实验 09 Lab 9）",
+      "续期后验证：kubectl get nodes 正常；kubelet 节点证书自动轮换（实验 14 Lab 1）",
     ];
     notes.forEach((n, i) => {
       const y = 3.82 + i * 0.42;
@@ -43,7 +43,7 @@ module.exports = {
         fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("生产实践：证书续期纳入例行维护（配合实验 12 维护窗口）；剩余 <90 天就安排续期。", {
+    s.addText("生产实践：证书续期纳入例行维护（配合实验 18 维护窗口）；剩余 <90 天就安排续期。", {
       x: 0.6, y: 5.15, w: 8.8, h: 0.35,
       fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });

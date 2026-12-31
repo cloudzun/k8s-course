@@ -24,7 +24,7 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    s.addText("衔接：第 12 章讲第三道门（PSA v1.38、CEL 原生准入策略、SecurityContext）；第 13 章讲集群信任链与 KMS v2 静态加密。", {
+    s.addText("衔接：第 13 章讲第三道门（PSA v1.38、CEL 原生准入策略、SecurityContext）；第 14 章讲集群信任链与 KMS v2 静态加密。", {
       x: 0.6, y: 5.05, w: 8.8, h: 0.34, fontSize: 10.6, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });
   }

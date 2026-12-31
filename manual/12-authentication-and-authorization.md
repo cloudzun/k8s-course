@@ -15,7 +15,7 @@
 - **操作位置**：证书相关操作在 master 的 `/etc/kubernetes/pki/` 目录，kubectl 配置操作在 `~/.kube/` 目录
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于本手册约定的 192.168.0.x 环境），实际 Pod IP、节点分布、AGE 等会因环境不同而不同，关注输出**结构**而非具体数值。Lab 6（Headlamp + Helm v4.3.3）已于 2026-12 在 3 节点 Kubernetes v1.38.0 集群实测通过并回填真实回显；Lab 8（SA 最小化与 RBAC 逆向审计收紧）参考输出已显式标注 `⏳ 待 GCP v1.38 集群实测回填`。原实验 09 中的准入/容器安全与集群加固部分已分别拆分至 [实验 13](13-admission-and-container-security.md) 与 [实验 14](14-cluster-security-hardening.md)。
+    各 Lab 中的终端输出为参考示例（基于本手册约定的 192.168.0.x 环境），实际 Pod IP、节点分布、AGE 等会因环境不同而不同，关注输出**结构**而非具体数值。Lab 6（Headlamp + Helm v4.3.3）与 Lab 8 步骤 ②（`default` SA 关闭 `automountServiceAccountToken: false` 后新建 Pod 不再挂载 `/var/run/secrets/kubernetes.io/serviceaccount`）已于 2026-12 在 GCP 3 节点 Kubernetes v1.38.0 集群实测通过并脱敏回填真实回显；Lab 8 其余未实测子步骤（①、③–⑤ 及步骤 ② 的 `pod-baseline`/jsonpath 对比项）仍保留 `⏳ 待 GCP v1.38 集群实测回填`。原实验 09 中的准入/容器安全与集群加固部分已分别拆分至 [实验 13](13-admission-and-container-security.md) 与 [实验 14](14-cluster-security-hardening.md)。
 
 **实验分级**：
 
@@ -978,13 +978,14 @@ kubectl exec -n sec-audit pod-baseline -- ls /var/run/secrets/kubernetes.io/serv
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-default: automountServiceAccountToken=false
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；本轮实测新建 Pod 名为 no-token-pod）
+serviceaccount/default patched
+pod/no-token-pod created
+pod/no-token-pod condition met
 ls: /var/run/secrets/kubernetes.io/serviceaccount: No such file or directory
-TOKEN_NOT_MOUNTED
-ca.crt
-namespace
-token
+command terminated with exit code 1
+NO_TOKEN_MOUNTED_OK
+# ⏳ 以下对比子项（jsonpath 回显及旧 pod-baseline 仍含 ca.crt/namespace/token）本轮未采集，待 GCP v1.38 集群补测回填
 ```
 
 !!! note "配置要点"

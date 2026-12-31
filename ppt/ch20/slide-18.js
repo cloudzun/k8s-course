@@ -51,6 +51,6 @@ module.exports = {
     );
 
     calloutBar(s, "SLI（事实指标）→ SLO（内部目标）→ SLA（对外合同）：用 Error Budget 量化平衡发布速度与稳定性。", 4.76);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

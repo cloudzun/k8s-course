@@ -22,7 +22,7 @@ module.exports = {
       [{ text: "apiserver-etcd-client.crt", options: mkF(1) }, { text: "apiserver → etcd", options: celB }],
       [{ text: "etcd/ca.crt + server/peer", options: mkF(0) }, { text: "etcd 集群内部与客户端", options: celA }],
       [{ text: "front-proxy-ca.crt", options: mkF(1) }, { text: "聚合 API（扩展 apiserver）", options: celB }],
-      [{ text: "sa.pub / sa.key", options: mkF(0) }, { text: "ServiceAccount token 签名（第 11 章）", options: celA }],
+      [{ text: "sa.pub / sa.key", options: mkF(0) }, { text: "ServiceAccount token 签名（第 12 章）", options: celA }],
     ];
     s.addTable(rows, {
       fontFace: "Microsoft YaHei",

@@ -1,10 +1,10 @@
-// slide-19.js — 实验演练指引（实验 10）
+// slide-19.js — 实验演练指引（实验 20）
 const { C, SHAPE, FONT, sectionTitle, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
   slideConfig: { type: "labs", index: 19, title: "实验演练指引" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "实验演练指引：实验 10“故障排查与可靠性”", C.bgWhite, "动手实战");
+    sectionTitle(s, "实验演练指引：实验 20“故障排查与可靠性”", C.bgWhite, "动手实战");
     const labs = [
       { t: "Lab 1 排查三板斧", d: "describe / logs --previous / get events 标准取证动作" },
       { t: "Lab 2 镜像与退出码排查", d: "ImagePullBackOff + CrashLoopBackOff 退出码 127 / 137 定位" },
@@ -26,6 +26,6 @@ module.exports = {
       });
     });
     calloutBar(s, "Lab 1–4 练“出事怎么查”，Lab 5 练“怎么不出事”——合起来就是 CKA 域 5（30%）的完整硬实力。", 4.74);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

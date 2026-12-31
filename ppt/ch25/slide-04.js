@@ -44,6 +44,6 @@ module.exports = {
     );
 
     calloutBar(s, "提效认知：新版不是“无外网纯盲考”——复杂 YAML 直接在 kubernetes.io/docs 或 gateway-api 搜骨架复制修改！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

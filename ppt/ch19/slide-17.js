@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "process", index: 17, title: "四信号实战联动走查" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "排障入口：四信号如何配合定位 502 故障", C.bgWhite, "实验 10 Lab 1");
+    sectionTitle(s, "排障入口：四信号如何配合定位 502 故障", C.bgWhite, "实验 20 Lab 1");
     s.addText("以“订单 API 突发 502 报错”为例，展示四信号逐层收窄根因的标准动作：", {
       x: 0.55, y: 1.06, w: 8.9, h: 0.3,
       fontSize: 12, fontFace: FONT.SANS, color: C.textBody, margin: 0
@@ -21,7 +21,7 @@ module.exports = {
     archBox(s, 8.38, 1.54, 1.07, 1.38, "⑤ 修复验证", "调整 limit\n验证 5xx\n归零闭环", "green");
 
     card(s, 0.55, 3.24, 8.9, 1.3, C.primary);
-    s.addText("对应第 16 章排障三板斧（命令行即时取证）", {
+    s.addText("对应第 20 章排障三板斧（命令行即时取证）", {
       x: 0.8, y: 3.36, w: 8.4, h: 0.3,
       fontSize: 12.2, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0
     });
@@ -35,7 +35,7 @@ module.exports = {
       }
     );
 
-    calloutBar(s, "分工记忆：Metrics 发现问题 → Events 指方向 → Traces 定位慢跨度 → Logs 给细节（第 16 章系统展开）。", 4.76);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    calloutBar(s, "分工记忆：Metrics 发现问题 → Events 指方向 → Traces 定位慢跨度 → Logs 给细节（第 20 章系统展开）。", 4.76);
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

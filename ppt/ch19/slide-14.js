@@ -34,6 +34,6 @@ module.exports = {
       fontSize: 10.4, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.2, margin: 0
     });
     calloutBar(s, "一句话区分：Events = “集群对象发生了什么”；Audit = “谁在何时对 API Server 做了什么操作”。", 4.76);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

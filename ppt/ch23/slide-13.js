@@ -37,6 +37,6 @@ module.exports = {
     });
 
     calloutBar(s, "Helm vs Operator 分工：Helm 解决“怎么打包安装（Day 1）”；Operator 解决“装完怎么自我运维（Day 2）”。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

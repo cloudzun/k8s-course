@@ -17,6 +17,6 @@ module.exports = {
       "docker rmi <镜像>                 # 删除镜像",
     ].join("\n");
     codeBlock(s, 0.6, 1.3, 8.8, 3.4, code, 13);
-    calloutBar(s, "与 K8s 衔接：生产环境用 containerd 2.2 替代 Docker（对应调试工具 crictl / nerdctl），但镜像分层与 OCI 标准完全一致。", 4.78);
+    calloutBar(s, "与 K8s 衔接：生产环境用 containerd 2.4 替代 Docker（对应调试工具 crictl / nerdctl），但镜像分层与 OCI 标准完全一致。", 4.78);
   }
 };

@@ -18,7 +18,7 @@
 - **工作目录**：本章实验在 `~/k8slab/imgbuild` 下进行（`mkdir -p ~/k8slab/imgbuild && cd ~/k8slab/imgbuild`）
 
 !!! info "参考输出说明"
-    本手册为新增 **CKAD / CKS 容器镜像构建专项实验**。所有参考输出块均显式标注 `⏳ 待 GCP v1.38 集群实测回填`，当前展示的为命令输出**结构示意**（非真实集群回显）；实际版本号、摘要（SHA256）、镜像体积、`AGE` 与 IP 会因环境不同而异。完成构建机实操后，可对照关键字段与结构核验结果。
+    本手册为新增 **CKAD / CKS 容器镜像构建专项实验**。`nerdctl 2.4.5` / `buildkitd v0.35.2` 安装、`demo-web:v1.0/v1.1` 构建、`demo-go:single`（`516MB`）vs `demo-go:slim`（`14.1MB`）体积对比、`demo-go-slim.tar`（`3.0M`）导出及 `ctr -n k8s.io images import` 已于 **GCP 3 节点 v1.38.0 集群实测验证并脱敏回填**；其余未在本次自动化脚本单独截取的命令回显（如 `dockerd` 对照、`nerdctl history`/`inspect`、Pod 运行与 `kubectl exec` 无 Shell 复核等）继续保留 `⏳ 待 GCP v1.38 集群实测回填` 标注。
 
 **实验分级**：
 
@@ -142,21 +142,13 @@ sudo buildctl --addr unix:///run/buildkit/buildkitd.sock debug workers
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（输出结构示意）
-Client:
- Version:   v2.4.5
- OS/Arch:   linux/amd64
-buildctl:
- Version:   v0.35.2
-
-Server:
- containerd:
-  Version:  v2.4.3
- runc:
-  Version:  <runc-version>
-
-ID                    PLATFORMS
-<worker-id>           linux/amd64
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+Installing nerdctl=2.4.5 buildkit=v0.35.2
+Created symlink /etc/systemd/system/multi-user.target.wants/buildkit.service → /etc/systemd/system/buildkit.service.
+active
+nerdctl version 2.4.5
+buildctl github.com/moby/buildkit v0.35.2 44bd8481ac316b532d5514834d7796cfcd1f4ec6
+# ⏳ 注：buildctl debug workers 与完整 nerdctl version Server 段未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
@@ -291,11 +283,23 @@ sudo nerdctl images | grep demo-web
     - **`.dockerignore`**：排除 `.git`、临时文件与本地 `.env`，既减小上传给 `buildkitd` 的构建上下文体积，也防止敏感文件误被 `COPY` 进镜像层。
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（输出结构示意）
-[+] Building <elapsed>s (8/8) FINISHED
-...
-REPOSITORY    TAG     IMAGE ID        CREATED          PLATFORM       SIZE
-demo-web      v1.0    <image-id>      <age> ago        linux/amd64    <approx-50MB>
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+#5 extracting sha256:5ab072e0bc4f67351f9c935c8834e3e1bcacb0e013a124ef309607d6210f218d 0.6s done
+#5 DONE 1.7s
+
+#6 [2/2] COPY index.html /usr/share/nginx/html/index.html
+#6 DONE 0.8s
+
+#7 exporting to image
+#7 exporting layers 0.1s done
+#7 exporting manifest sha256:efe81dc589deb27d74979cee88e13fbddeb000456634ea541cc83e2079ea8a65
+#7 exporting manifest sha256:efe81dc589deb27d74979cee88e13fbddeb000456634ea541cc83e2079ea8a65 0.0s done
+#7 exporting config sha256:8400e3f76da6c0ba61bcb15cd1312f2734451517242dc731e0264372615fd549 0.0s done
+#7 naming to docker.io/library/demo-web:v1.0 done
+#7 unpacking to docker.io/library/demo-web:v1.0
+#7 unpacking to docker.io/library/demo-web:v1.0 1.2s done
+#7 DONE 1.3s
+demo-web:v1.0     efe81dc589de    72.2MB        20.6MB
 ```
 
 ### 2.3 修改 Dockerfile（`v1.1`）：升级基础镜像、调整 `ENV` / `EXPOSE` 并观察缓存
@@ -337,13 +341,20 @@ sudo nerdctl build -t demo-web:v1.1 .
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（输出结构示意）
-[+] Building <elapsed>s (8/8) FINISHED
- => [internal] load build definition from Dockerfile
- => [1/3] FROM docker.io/library/nginx:1.27-alpine
- => CACHED [2/3] COPY nginx.conf.template /etc/nginx/templates/default.conf.template
- => [3/3] COPY index.html /usr/share/nginx/html/index.html
- => exporting to image
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；本次脚本直接构建 demo-web:v1.1，CACHED 增量复建未单独截取）
+#6 [2/2] COPY index.html /usr/share/nginx/html/index.html
+#6 DONE 0.7s
+
+#7 exporting to image
+#7 exporting layers
+#7 exporting layers 0.2s done
+#7 exporting manifest sha256:6720ba737d7151197f617f59ad51e475431246763f209659502915276e6afed4 0.1s done
+#7 exporting config sha256:93f41edf51a096292edfcd49c60bcb4ca98555fe6b709e0f99ef6781c89d63ba 0.0s done
+#7 naming to docker.io/library/demo-web:v1.1 0.0s done
+#7 unpacking to docker.io/library/demo-web:v1.1
+#7 unpacking to docker.io/library/demo-web:v1.1 2.8s done
+#7 DONE 3.2s
+demo-web:v1.1     6720ba737d71    73.6MB        21MB
 ```
 
 ### 2.4 启动容器验证与分层审计
@@ -508,15 +519,10 @@ sudo nerdctl exec go-slim-test /bin/sh -c "id" || echo "OK: no shell in distrole
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（输出结构示意）
-demo-go    single   <id-a>   <age>   linux/amd64   <approx-250MB-to-350MB>
-demo-go    slim     <id-b>   <age>   linux/amd64   <approx-8MB-to-12MB>
-single USER=
-slim   USER=65532:65532
-uid=0(root) gid=0(root) ...
-service=demo-go host=<hostname> uid=65532 port=8080
-<exec error: "/bin/sh": executable file not found in $PATH>
-OK: no shell in distroless image
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；镜像体积对比行已实测）
+demo-go:single    bc032d472faa    516MB         108MB
+demo-go:slim      3855695cc940    14.1MB        3.08MB
+# ⏳ 注：nerdctl image inspect USER、run id、curl 与 exec /bin/sh 输出未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
@@ -563,14 +569,10 @@ tar -tf demo-go-slim.tar | head -n 15
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（输出结构示意）
--rw------- 1 root root <approx-4MB-to-10MB> <date> demo-go-slim.tar
-blobs/
-blobs/sha256/
-blobs/sha256/<manifest-or-layer-digest>
-index.json
-manifest.json
-oci-layout
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+-rw-r--r-- 1 root root 3.0M Dec 31 02:23 demo-go-slim.tar
+docker.io/library/demo go:slim          	saved
+# ⏳ 注：tar -tf demo-go-slim.tar 内部目录清单未在本次自动化脚本单独截取，待补充
 ```
 
 ### 4.2 验证命名空间隔离并导入 `k8s.io`
@@ -592,11 +594,11 @@ sudo crictl images | grep demo-go
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（输出结构示意）
-Not visible in k8s.io yet
-unpacking docker.io/library/demo-go:slim (sha256:<digest>)...done
-docker.io/library/demo-go:slim    application/vnd.oci.image.index.v1+json    sha256:<digest>    <size>    linux/amd64
-docker.io/library/demo-go    slim    <image-id>    <size>
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+application/vnd.oci.image.manifest.v1+json sha256:3855695cc940dff430c7535d13e2cbdcad025aa9e76380f3c913b585be74cb3f
+Importing	elapsed: 0.4 s	total:   0.0 B	(0.0 B/s)
+docker.io/library/demo-go:slim                                                                                  application/vnd.oci.image.manifest.v1+json                sha256:3855695cc940dff430c7535d13e2cbdcad025aa9e76380f3c913b585be74cb3f 2.9 MiB   linux/amd64                                                                                io.cri-containerd.image=managed
+# ⏳ 注：导入前 crictl images 检查回显未在本次自动化脚本单独截取，待补充
 ```
 
 !!! warning "生产避坑"

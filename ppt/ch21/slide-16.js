@@ -49,6 +49,6 @@ module.exports = {
     });
 
     calloutBar(s, "安全底线：CI 与集群之间最小权限解耦——镜像签发用 OIDC 免密，部署端启用只读拉取 + 准入校验。", 4.78);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

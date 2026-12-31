@@ -1,30 +1,47 @@
-// slide-13.js — 9.4.1-9.4.2 Ingress 原理：对象 + 控制器
-const { C, sectionTitle, calloutBar } = require("./common");
+// slide-13.js — 本章小结与实验 09 指引
+const { C, FONT, sectionTitle, numBadge, card, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "process", index: 13, title: "Ingress 原理：对象 + 控制器" },
+  slideConfig: { type: "summary", index: 13, title: "本章小结与实验 09 指引" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgWhite };
-    sectionTitle(s, "Ingress 原理：对象 + 控制器");
-    s.addText("NodePort / LoadBalancer 是四层（IP+端口）：每个服务都要开一个端口（端口资源有限、管理混乱）；没有“按域名 / 路径路由”能力（两个域名共用 80 端口做不到）。Ingress = 七层（HTTP/HTTPS）入口。", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.75,
-      fontSize: 12, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    const steps = [
-      "① Ingress 对象：声明路由规则——哪个域名 / 路径 → 哪个 Service",
-      "② 控制器（ingress-nginx，实验 07 安装）Watch 它",
-      "③ 控制器生成 nginx 配置（server_name / location 规则）并加载",
-      "④ 外部流量 → ingress-nginx（NodePort / LoadBalancer）→ 按规则路由",
+    sectionTitle(s, "本章小结与实验 09 指引", C.bgWhite, "4 个必做 Lab");
+
+    const items = [
+      "四层网络与 CNI：节点 / Pod / Service / 外部四网段互不重叠；Calico 提供成熟 BGP/VXLAN 与标准 NetworkPolicy，Cilium 以 eBPF 引领高性能与可观测融合。",
+      "Service 底层原理：EndpointSlice 追踪 Ready Pod + kube-proxy 把规则同步进 Linux 内核（iptables / IPVS / nftables），业务流量全程内核态 DNAT；externalTrafficPolicy: Local 可保留真实源 IP。",
+      "四种类型与 Headless：ClusterIP 内部互访，NodePort / LoadBalancer 外部接入，ExternalName 返回 CNAME；Headless（clusterIP: None）返回 Pod IP 列表，是 StatefulSet 稳定 DNS 的基石。",
+      "CoreDNS 服务发现：同命名空间可简写，跨命名空间须写 <svc>.<ns>.svc；高并发调用外网域名时留意 ndots:5 放大效应与 NodeLocal DNSCache。",
     ];
-    steps.forEach((st, i) => {
-      const y = 2.0 + i * 0.62;
-      s.addShape("rect", { x: 0.6, y, w: 8.8, h: 0.52, fill: { color: i % 2 ? C.bgWhite : C.bgCard } });
-      s.addShape("rect", { x: 0.6, y, w: 0.06, h: 0.52, fill: { color: C.primary } });
-      s.addText(st, {
-        x: 0.85, y, w: 8.3, h: 0.52,
-        fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, valign: "middle", margin: 0
+    items.forEach((g, i) => {
+      const y = 1.06 + i * 0.64;
+      numBadge(s, 0.65, y + 0.08, i + 1);
+      s.addText(g, {
+        x: 1.24, y, w: 8.16, h: 0.54,
+        fontSize: 10.8, fontFace: FONT.SANS,
+        color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.2,
       });
     });
-    calloutBar(s, "关键认知：Ingress 对象本身不做转发——它只是“规则声明”；真正转发的是 Ingress 控制器。没有控制器，Ingress 对象是死的。", 4.75);
-  }
+
+    s.addText("配套实验 09：集群内部网络、Service 与 CoreDNS（4 必做 / 0 推荐）", {
+      x: 0.6, y: 3.74, w: 8.8, h: 0.26,
+      fontSize: 11, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0,
+    });
+    const labs = [
+      { n: "Lab 1（必做）", t: "创建 3 副本 katacoda Deployment，直连 Pod IP 体会临时性" },
+      { n: "Lab 2（必做）", t: "创建 ClusterIP Service，核查 EndpointSlice 与负载均衡" },
+      { n: "Lab 3（必做）", t: "创建 NodePort Service，固定端口 30080 验证外部访问" },
+      { n: "Lab 4（必做）", t: "创建 Headless Service，nslookup 对比 CoreDNS 解析差异" },
+    ];
+    labs.forEach((l, i) => {
+      const x = 0.6 + i * 2.24;
+      card(s, x, 4.04, 2.08, 0.86, C.accent);
+      s.addText(l.n, { x: x + 0.16, y: 4.1, w: 1.82, h: 0.22, fontSize: 9.6, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0 });
+      s.addText(l.t, { x: x + 0.16, y: 4.34, w: 1.82, h: 0.5, fontSize: 8.8, fontFace: FONT.SANS, color: C.textBody, margin: 0, lineSpacingMultiple: 1.18 });
+    });
+
+    s.addText("衔接下一章：第 10 章《南北向流量与微隔离》将打通 Gateway API（Envoy Gateway）、Traefik Ingress TLS 与 NetworkPolicy。", {
+      x: 0.6, y: 4.98, w: 8.8, h: 0.28, fontSize: 10, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0,
+    });
+    slideFooter(s, "第 9 章 集群内部网络、Service 与 CoreDNS · v4.0 (K8s v1.38)");
+  },
 };

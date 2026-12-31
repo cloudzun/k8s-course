@@ -22,7 +22,7 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.15
       });
     });
-    s.addText("衔接：第 11 章讲认证与授权（谁能读哪个 PVC / Secret）；第 18 章 WordPress 持久化落地本章 PV/PVC 与 local-path。", {
+    s.addText("衔接：第 12 章讲认证与授权（谁能读哪个 PVC / Secret）；第 23 章 WordPress 持久化落地本章 PV/PVC 与 local-path。", {
       x: 0.6, y: 4.95, w: 8.8, h: 0.36,
       fontSize: 10.8, fontFace: FONT.SANS, color: C.textMid, valign: "middle", margin: 0
     });

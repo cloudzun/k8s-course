@@ -46,6 +46,6 @@ module.exports = {
       "ssh <node>  # → 修复操作 → exit 回 base 机   # ③ 严禁多层嵌套 SSH",
       10.1);
     calloutBar(s, "铁律：切换 context 与退出节点 SSH 要形成肌肉记忆——这比多背 10 个参数更能稳住及格线。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

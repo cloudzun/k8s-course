@@ -27,6 +27,6 @@ module.exports = {
     );
 
     warnBar(s, "架构铁律：存储访问模式（RWO vs RWX）决定了无状态前端是否真正具备跨节点水平扩展能力。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

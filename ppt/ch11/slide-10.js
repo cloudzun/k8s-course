@@ -37,6 +37,6 @@ spec:
       fontSize: 11, fontFace: "Microsoft YaHei", bold: true, color: C.textDark,
       lineSpacingMultiple: 1.25, margin: 0
     });
-    warnBar(s, "⚠ 实测易错点：有默认 StorageClass 时，PVC 不写 storageClassName 会走动态供应——静态绑定必须写 \"\"（实验 08 Lab 3）", 4.5);
+    warnBar(s, "⚠ 实测易错点：有默认 StorageClass 时，PVC 不写 storageClassName 会走动态供应——静态绑定必须写 \"\"（实验 11 Lab 3）", 4.5);
   }
 };

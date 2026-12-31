@@ -44,7 +44,7 @@ module.exports = {
       fontFace: FONT.SANS, x: 0.55, y: 3.64, w: 8.9, colW: [1.35, 3.775, 3.775],
       border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.36
     });
-    s.addText("配套实操：实验 08 Lab 3 手动建 PV + PVC 静态绑定；Lab 4 安装 local-path 体验动态供应。", {
+    s.addText("配套实操：实验 11 Lab 3 手动建 PV + PVC 静态绑定；Lab 4 安装 local-path 体验动态供应。", {
       x: 0.55, y: 5.14, w: 8.9, h: 0.28,
       fontSize: 10.5, fontFace: FONT.SANS, color: C.textMid, margin: 0, valign: "middle"
     });

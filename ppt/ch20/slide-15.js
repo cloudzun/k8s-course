@@ -44,6 +44,6 @@ module.exports = {
       fontSize: 10.2, fontFace: FONT.SANS, color: C.textMid, margin: 0
     });
     calloutBar(s, "生产标配：maxUnavailable: 0 + readinessProbe + preStop sleep + 足够的 terminationGracePeriodSeconds。", 4.76);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

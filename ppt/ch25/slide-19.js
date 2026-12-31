@@ -1,33 +1,38 @@
-// slide-19.js — 思考题（考前自测）
-const { C, FONT, SHAPE, sectionTitle, calloutBar, slideFooter } = require("./common");
+// slide-19.js — CKAD 高频实操速写卡（8 张必背模板）
+const { C, FONT, sectionTitle, card, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "questions", index: 19, title: "思考题（自测）" },
+  slideConfig: { type: "cards", index: 19, title: "CKAD 高频速写卡" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "思考题（考前自测）", C.bgWhite, "终极演练");
-    const qs = [
-      "在 PSI 远程桌面中，每题开考前最先做的两个动作是什么？允许打开哪 4 个官方白名单域名？",
-      "HTTPRoute 出现 Accepted=False 或 ResolvedRefs=False 时，各自优先排查哪 2 个字段？",
-      "写出一道“只读 default ns Pod 与日志”的 RBAC 完整命令序列（含 auth can-i 验证）。",
-      "不看资料写出 etcd 快照备份、查看状态、恢复并修改静态 Pod 的关键步骤。",
-      "120 分钟 17 题，某道题卡壳 8 分钟毫无头绪，你的时间止损策略是什么？",
-      "列出 6 个 v1.37/v1.38（含 Helm v4）与旧教程的关键语法或生态差异。",
+    sectionTitle(s, "CKAD 高频实操速写卡（8 张必背模板）", C.bgLight, "考场提速");
+    const cards = [
+      { n: 1, t: "镜像构建与 OCI tar 导出", d: "nerdctl build -t app:1.0 .\nnerdctl save -o app.tar app:1.0（附 docker 等价）", c: C.primary },
+      { n: 2, t: "Job / CronJob 高频字段", d: "completions / parallelism / backoffLimit\nrestartPolicy 仅限 Never 或 OnFailure；concurrencyPolicy", c: C.cyan },
+      { n: 3, t: "多容器共享 emptyDir", d: "Sidecar/Adapter 共享卷路径可不同；\nAmbassador 走 localhost 回环代理", c: C.accent },
+      { n: 4, t: "原生蓝绿与金丝雀发布", d: "蓝绿：patch svc selector 切 version 标签；\n金丝雀：共享 app 标签，副本比 4:1（80%/20%）", c: C.accentWarm },
+      { n: 5, t: "API 弃用排查与迁移", d: "kubectl api-versions / pluto / kubectl-convert\nIngress→networking/v1，CronJob→batch/v1", c: C.danger },
+      { n: 6, t: "CRD / CR 查询与导出", d: "kubectl get crd · api-resources --api-group\nexplain <kind>.spec --recursive > /tmp/cr.txt", c: C.primaryDark },
+      { n: 7, t: "SecurityContext + Capabilities", d: "automountServiceAccountToken: false\ncapabilities（drop ALL）只能写在容器级！", c: C.danger },
+      { n: 8, t: "Ingress 速写命令（Traefik）", d: "kubectl create ingress --class=traefik\n--rule=\"host/api*=svc:8080,tls=app-tls\"", c: C.accent },
     ];
-    qs.forEach((q, i) => {
-      const y = 1.15 + i * 0.57;
-      s.addShape(SHAPE.ELLIPSE, { x: 0.68, y: y + 0.08, w: 0.36, h: 0.36, fill: { color: C.primary } });
-      s.addText(String(i + 1), {
-        x: 0.68, y: y + 0.08, w: 0.36, h: 0.36,
-        fontSize: 11.5, fontFace: FONT.SANS, color: C.textLight, bold: true,
-        align: "center", valign: "middle", margin: 0
+    cards.forEach((it, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = col === 0 ? 0.55 : 5.13;
+      const y = 1.06 + row * 0.88;
+      card(s, x, y, 4.32, 0.78, it.c);
+      numBadge(s, x + 0.14, y + 0.18, it.n, it.c);
+      s.addText(it.t, {
+        x: x + 0.66, y: y + 0.08, w: 3.54, h: 0.24,
+        fontSize: 10.6, fontFace: FONT.SANS, bold: true, color: C.textDark, margin: 0,
       });
-      s.addText(q, {
-        x: 1.2, y, w: 8.2, h: 0.52,
-        fontSize: 12, fontFace: FONT.SANS,
-        color: C.textDark, valign: "middle", margin: 0
+      s.addText(it.d, {
+        x: x + 0.66, y: y + 0.32, w: 3.54, h: 0.40,
+        fontSize: 8.6, fontFace: FONT.MONO, color: C.textBody, margin: 0, lineSpacingMultiple: 1.22,
       });
     });
-    calloutBar(s, "祝考试顺利！全部 6 题折叠参考答案见教材 textbook/ch19-cka-exam-guide.md 末尾。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南 · Kubernetes 容器云原生实战课程 v3.0");
+
+    calloutBar(s, "审题警示：ingress-nginx 已退役，考场先 get ingressclass 抄准类名——要 Ingress 写 Ingress，要 Gateway 写 HTTPRoute！", 4.68, C.bgWarn);
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

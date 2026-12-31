@@ -35,6 +35,6 @@ module.exports = {
       rowH: 0.27,
     });
     calloutBar(s, "记忆法：这 12 类高频故障覆盖 90% 的日常运维与 CKA 域 5 考题，核心入口始终是 Events + Logs。", 4.78);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

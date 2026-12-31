@@ -43,14 +43,14 @@ module.exports = {
     const mkF = (i) => ({ fill: { color: i % 2 ? C.bgWhite : C.bgCard }, fontFace: FONT.SANS, fontSize: 10.2, color: C.primary, bold: true, valign: "middle", align: "center" });
     s.addTable([
       [{ text: "门", options: hdr }, { text: "典型机制", options: hdr }, { text: "拒绝状态", options: hdr }, { text: "对应章节 / 实验", options: hdr }],
-      [{ text: "认证", options: mkF(0) }, { text: "X.509 / OIDC / Bound SA Token", options: celA }, { text: "401 Unauthorized", options: celB }, { text: "第 11 章 · Lab 1/2", options: celA }],
-      [{ text: "授权", options: mkF(1) }, { text: "RBAC（Role / ClusterRole / Binding）", options: celB }, { text: "403 Forbidden", options: celA }, { text: "第 11 章 · Lab 3/4/5", options: celB }],
-      [{ text: "准入", options: mkF(0) }, { text: "PSA / CEL 原生策略 / Webhook", options: celA }, { text: "Forbidden（策略不符）", options: celB }, { text: "第 12 章 · Lab 7/8", options: celA }],
+      [{ text: "认证", options: mkF(0) }, { text: "X.509 / OIDC / Bound SA Token", options: celA }, { text: "401 Unauthorized", options: celB }, { text: "第 12 章 · Lab 2/3", options: celA }],
+      [{ text: "授权", options: mkF(1) }, { text: "RBAC（Role / ClusterRole / Binding）", options: celB }, { text: "403 Forbidden", options: celA }, { text: "第 12 章 · Lab 4/5", options: celB }],
+      [{ text: "准入", options: mkF(0) }, { text: "PSA / CEL 原生策略 / Webhook", options: celA }, { text: "Forbidden（策略不符）", options: celB }, { text: "第 13 章 · Lab 2/4", options: celA }],
     ], {
       fontFace: FONT.SANS, x: 0.55, y: 3.06, w: 8.9, colW: [0.95, 3.35, 2.3, 2.3],
       border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.39
     });
 
-    calloutBar(s, "核心排障思路：遇到拒绝先看报错码——401 查身份凭据/CA；403 查 RBAC 绑定；带策略名拒绝查第 12 章准入控制。", 4.82);
+    calloutBar(s, "核心排障思路：遇到拒绝先看报错码——401 查身份凭据/CA；403 查 RBAC 绑定；带策略名拒绝查第 13 章准入控制。", 4.82);
   }
 };

@@ -16,7 +16,7 @@
 - **本章定位**：把教材 [第 22 章](../textbook/ch22-crd-operator-and-gitops.md) 中的 **CRD（`apiextensions.k8s.io/v1`）**、**Operator 调和循环（Informer → WorkQueue → Reconcile）** 与 **GitOps（Argo CD）** 落地为真机实操，覆盖“发现内置 CRD → 自建带校验 Schema 的 CRD/CR → 观察并故障注入 Operator 调和 → Argo CD 声明式部署与配置漂移自愈”完整闭环。
 
 !!! info "参考输出说明"
-    本手册所有终端参考输出均为新增未实测内容，均已显式标注 **`⏳ 待 GCP v1.38 集群实测回填`**，仅示意输出结构与关键字段；实际对象 `AGE`、`UID`、资源版本号与集群已装插件数量会因环境而异。
+    Lab 2 中 `backups.db.example.com` CRD 创建、OpenAPI Schema 拒绝 `retentionDays: 999`、放行合法 CR（`retentionDays: 30`）与 `kubectl get bk` 已于 **GCP 3 节点 v1.38.0 集群实测验证并脱敏回填**。Lab 1、Lab 3、Lab 2 未单独截取的子步骤以及 **Lab 4（Argo CD GitOps）** 均未在本次自动化脚本执行，继续诚实保留 **`⏳ 待 GCP v1.38 集群实测回填`** 标注，仅示意输出结构与关键字段。
 
 **实验分级**：
 
@@ -268,9 +268,10 @@ kubectl apply -f ~/k8slab/crd-operator/backup-invalid-range.yaml
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-The Backup "invalid-missing" is invalid: spec.schedule: Required value
-The Backup "invalid-range" is invalid: spec.retentionDays: Invalid value: 999: spec.retentionDays in body should be less than or equal to 365
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；脚本同时实测了 CRD 创建与 retentionDays=999 越界拦截）
+customresourcedefinition.apiextensions.k8s.io/backups.db.example.com created
+The Backup "bad-bk" is invalid: spec.retentionDays: Invalid value: 999: spec.retentionDays in body should be less than or equal to 365
+# ⏳ 注：缺失必填字段 schedule 用例（invalid-missing）未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
@@ -296,11 +297,11 @@ kubectl describe bk mysql-daily -n crd-demo
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；脚本使用示例值 target=mysql、retention=30）
 backup.db.example.com/mysql-daily created
-
-NAME          TARGET         SCHEDULE    RETENTIONDAYS   PHASE   AGE
-mysql-daily   mysql.wp.svc   0 2 * * *   7                       4s
+NAME          TARGET   RETENTION
+mysql-daily   mysql    30
+customresourcedefinition.apiextensions.k8s.io "backups.db.example.com" deleted
 ```
 
 !!! info "观察点"

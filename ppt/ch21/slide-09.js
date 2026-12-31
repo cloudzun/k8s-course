@@ -39,6 +39,6 @@ module.exports = {
       });
     });
     warnBar(s, "生产规范：复杂配置严禁堆叠超长 --set；统一收口到 Git 管理的 values-<env>.yaml 中审查留痕。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

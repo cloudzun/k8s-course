@@ -44,6 +44,6 @@ module.exports = {
     });
 
     warnBar(s, "铁律：PDB 卡住时先“查清原因”而不是习惯性加 --disable-eviction 绕开保护。", 4.8);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

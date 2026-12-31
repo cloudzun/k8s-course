@@ -40,7 +40,7 @@ module.exports = {
         valign: "top", lineSpacingMultiple: 1.2, margin: 0
       });
     });
-    s.addText("（实验 09 Lab 9）完整实操：enc.yaml → 改 apiserver manifest → 容器内 etcdctl 验证加密前缀。", {
+    s.addText("（实验 14 Lab 1）完整实操：enc.yaml → 改 apiserver manifest → 容器内 etcdctl 验证加密前缀。", {
       x: 0.6, y: 5.15, w: 8.8, h: 0.35,
       fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });

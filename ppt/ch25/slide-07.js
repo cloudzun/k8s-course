@@ -43,6 +43,6 @@ module.exports = {
     });
 
     calloutBar(s, "白名单提示：考场可访问 https://helm.sh/docs 快速核对 Helm 子命令与 values 示例。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

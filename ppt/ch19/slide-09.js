@@ -59,6 +59,6 @@ module.exports = {
     });
 
     calloutBar(s, "告警铁律：优先对“用户症状 / SLO Burn Rate”半夜叫人，而不是单台机器 CPU > 80%！", 4.76);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

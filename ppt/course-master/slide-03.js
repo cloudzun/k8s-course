@@ -1,46 +1,53 @@
-// slide-03.js — 课程目录 2/2（v3.0 现代云原生母版）
-const { C, SHAPE, FONT, sectionTitle, calloutBar, slideFooter } = require("./common");
+// slide-03.js — 课程目录 2/2（v4.0 模块五–八 · Ch 14–26）
+const { C, SHAPE, FONT, sectionTitle, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "toc", index: 3, title: "课程目录（安全、运维与综合）" },
+  slideConfig: { type: "toc", index: 3, title: "课程目录（模块五至八）" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "课程目录（第二部分：安全、运维与综合）", C.bgLight, "Ch 11–19");
+    sectionTitle(s, "课程目录（下）：模块五至八", C.bgLight, "Ch 14–26");
     const items = [
-      ["11", "认证与授权", "实验 09 · RBAC / OIDC / Token"],
-      ["12", "准入与容器安全", "实验 09 · CEL 准入 / PSA v1.38"],
-      ["13", "集群安全加固", "实验 09 · KMS v2 / 审计 / CIS"],
-      ["14", "集群维护与运维", "实验 12 · v1.37→v1.38 / etcd"],
-      ["15", "可观测性：监控、日志与事件", "实验 05 / 14 · OTel + Prom + Loki"],
-      ["16", "故障排查与可靠性", "实验 10 · CKA 域 5（30%）"],
-      ["17", "Helm v4 与 Kustomize", "实验 13 · OCI / GitOps 闭环"],
-      ["18", "综合实战：WordPress 全流程", "实验 11 · Gateway API / Operator"],
-      ["19", "新版 CKA 考试指南", "全书重刷 · PSI 白名单 / kuberc"],
+      ["14", "集群安全加固与 CIS 合规", "CKA · CKS", "实验 14 · KMS v2 / kube-bench", C.danger],
+      ["15", "OS、内核加固与微服务隔离", "CKS", "实验 15 · AppArmor / gVisor", C.danger],
+      ["16", "容器与软件供应链安全", "CKS · CKAD", "实验 16 · Trivy / SBOM / Cosign", C.danger],
+      ["17", "运行时威胁检测与应急取证", "CKS", "实验 17 · Falco / strace / Audit", C.danger],
+      ["18", "集群运维、升级与 API 弃用迁移", "CKA · CKAD · CKS", "实验 18 · etcd / v1.37→v1.38", C.primary],
+      ["19", "可观测性：监控、日志与事件", "Core · CKA · CKAD", "实验 19（可选）· OTel + LGTM", C.primary],
+      ["20", "故障排查与可靠性工程", "Core · CKA · CKAD", "实验 20 · CKA 域 5（30%）", C.primary],
+      ["21", "Helm v4 与 Kustomize", "Core · CKA · CKAD", "实验 21 · OCI Chart / Overlay", C.accent],
+      ["22", "平台扩展（CRD / Operator）与 GitOps", "Core · CKA · CKAD", "实验 22 · CRD / Argo CD", C.accent],
+      ["23", "综合实战：安全合规企业级发布", "Core·CKA·CKAD·CKS", "实验 23 · WordPress + 安全验收", C.accentWarm],
+      ["24", "【选修】AI 算力与异构调度", "选修 · AI", "实验 24（可选）· DRA / Gang", C.secondary],
+      ["25", "CKA & CKAD 双证考试指南", "CKA · CKAD", "考场冲刺 · 白名单 / 速写卡", C.cyan],
+      ["26", "CKS 安全专家考试指南与攻防速查", "CKS", "安全冲刺 · 6 大域 26 项考点", C.danger],
     ];
     items.forEach((it, i) => {
-      const y = 1.08 + i * 0.4;
+      const y = 1.02 + i * 0.32;
       const bg = i % 2 ? C.bgLight : C.bgWhite;
       s.addShape(SHAPE.ROUND_RECT, {
-        x: 0.6, y, w: 8.8, h: 0.35, rectRadius: 0.04,
-        fill: { color: bg }, line: { color: C.borderLight, width: 0.5 },
+        x: 0.55, y, w: 8.9, h: 0.28, rectRadius: 0.03,
+        fill: { color: bg }, line: { color: C.borderLight, width: 0.45 },
       });
       s.addShape(SHAPE.RECT, {
-        x: 0.6, y: y + 0.03, w: 0.055, h: 0.29,
-        fill: { color: i >= 6 ? C.accent : C.primary },
+        x: 0.55, y: y + 0.025, w: 0.05, h: 0.23,
+        fill: { color: it[4] },
       });
       s.addText(it[0], {
-        x: 0.78, y, w: 0.52, h: 0.35,
-        fontSize: 11, fontFace: FONT.MONO, bold: true, color: C.primary, valign: "middle", margin: 0,
+        x: 0.68, y, w: 0.36, h: 0.28,
+        fontSize: 9.8, fontFace: FONT.MONO, bold: true, color: it[4], valign: "middle", margin: 0,
       });
       s.addText("第 " + it[0] + " 章  " + it[1], {
-        x: 1.32, y, w: 4.15, h: 0.35,
-        fontSize: 12, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0,
+        x: 1.04, y, w: 4.18, h: 0.28,
+        fontSize: 10.2, fontFace: FONT.SANS, bold: true, color: C.textDark, valign: "middle", margin: 0,
       });
       s.addText(it[2], {
-        x: 5.55, y, w: 3.68, h: 0.35,
-        fontSize: 10.5, fontFace: FONT.SANS, color: C.textMid, align: "right", valign: "middle", margin: 0,
+        x: 5.24, y, w: 1.72, h: 0.28,
+        fontSize: 8.6, fontFace: FONT.SANS, bold: true, color: C.primaryDark, align: "center", valign: "middle", margin: 0,
+      });
+      s.addText(it[3], {
+        x: 6.98, y, w: 2.36, h: 0.28,
+        fontSize: 8.9, fontFace: FONT.SANS, color: C.textMid, align: "right", valign: "middle", margin: 0,
       });
     });
-    calloutBar(s, "实验手册：实验 01–14（共 98 个 Lab：必做 67 / 推荐 23 / 可选·进阶 8），全链路对齐 K8s v1.38。", 4.78, C.bgBlue);
-    slideFooter(s, "Kubernetes 容器云原生实战课程 v3.0 · 课程目录 2/2");
+    slideFooter(s, "Kubernetes 容器云原生实战课程 v4.0 · 目录 2/2（五 CKS 进阶｜六 运维排障｜七 扩展交付｜八 综合与三证冲刺）");
   }
 };

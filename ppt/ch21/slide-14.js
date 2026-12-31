@@ -25,6 +25,6 @@ module.exports = {
       rowH: [0.44, 0.48, 0.48, 0.48, 0.48, 0.48, 0.48],
     });
     calloutBar(s, "生产组合模式：Helm 打包/引用第三方 Chart（如 Envoy Gateway）+ Kustomize helmCharts/patches 叠加强制环境差异。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

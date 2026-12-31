@@ -57,6 +57,6 @@ module.exports = {
     });
 
     calloutBar(s, "所有 kubectl / Worker 只连统一 --control-plane-endpoint (VIP:6443)；CM/Scheduler 靠 Leader 选举主备切换。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

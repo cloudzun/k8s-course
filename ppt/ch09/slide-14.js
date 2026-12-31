@@ -1,60 +1,27 @@
-// slide-14.js — 9.4.3 路由规则：host 与 path
-const { C, sectionTitle, card, codeBlock } = require("./common");
+// slide-14.js — 思考题与认证考点
+const { C, FONT, sectionTitle, numBadge, calloutBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "code", index: 14, title: "路由规则：host 与 path" },
+  slideConfig: { type: "questions", index: 14, title: "思考题与认证考点" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "路由规则：host 与 path", C.bgLight);
-    codeBlock(s, 0.6, 1.3, 4.5, 3.9, [
-      "apiVersion: networking.k8s.io/v1",
-      "kind: Ingress",
-      "metadata:",
-      "  name: web-ingress",
-      "spec:",
-      "  ingressClassName: nginx   # 指定控制器",
-      "  rules:",
-      "  - host: shop.example.com  # 域名 A",
-      "    http:",
-      "      paths:",
-      "      - path: /",
-      "        pathType: Prefix",
-      "        backend:",
-      "          service: { name: shop-svc, port: 80 }",
-      "  - host: blog.example.com  # 域名 B",
-      "    http:",
-      "      paths:",
-      "      - path: /admin        # 按路径再细分",
-      "        pathType: Prefix",
-      "        backend:",
-      "          service: { name: blog-admin, port: 80 }",
-    ].join("\n"), 10);
-    card(s, 5.3, 1.3, 4.1, 1.2, C.primary);
-    s.addText("host 匹配域名（Host 头）", {
-      x: 5.55, y: 1.4, w: 3.6, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+    sectionTitle(s, "思考题与认证考点", C.bgLight, "CKA · CKAD");
+    const qs = [
+      "业务流量真的经过 kube-proxy 进程吗？iptables、IPVS 与 nftables 三种模式的本质差异是什么？",
+      "Headless Service 的 DNS 查询返回什么？为什么 StatefulSet 必须依赖 Headless Service？",
+      "跨命名空间访问 prod 里的 mysql Service，DNS 名称应该怎么写？只写 mysql 会发生什么？",
+      "Service 创建后一直超时而直连 Pod IP 正常；同时 NodePort 希望看到客户端真实源 IP，分别怎么处理？",
+    ];
+    qs.forEach((q, i) => {
+      const y = 1.24 + i * 0.78;
+      numBadge(s, 0.7, y + 0.08, i + 1);
+      s.addText(q, {
+        x: 1.32, y, w: 8.08, h: 0.6,
+        fontSize: 12.2, fontFace: FONT.SANS,
+        color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.25,
+      });
     });
-    s.addText("· pathType: Prefix 前缀 / Exact 精确\n· 无 host 的规则 = 兜底（匹配所有域名）", {
-      x: 5.55, y: 1.78, w: 3.6, h: 0.65,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, lineSpacingMultiple: 1.2, margin: 0
-    });
-    card(s, 5.3, 2.65, 4.1, 1.15, C.accent);
-    s.addText("backend 指向 Service（不是 Pod）", {
-      x: 5.55, y: 2.75, w: 3.6, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
-    });
-    s.addText("Ingress 只做路由决策，实际转发由 Service + kube-proxy 完成", {
-      x: 5.55, y: 3.13, w: 3.6, h: 0.6,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
-    });
-    card(s, 5.3, 3.95, 4.1, 1.25, C.accentWarm);
-    s.addText("访问验证（无 DNS 时）", {
-      x: 5.55, y: 4.05, w: 3.6, h: 0.3,
-      fontSize: 12, fontFace: "Microsoft YaHei", bold: true, color: C.textDark, margin: 0
-    });
-    s.addText("curl -H \"Host: shop.example.com\"\n     http://节点IP:NodePort", {
-      x: 5.55, y: 4.38, w: 3.6, h: 0.7,
-      fontSize: 11, fontFace: "Consolas", color: C.textDark, margin: 0
-    });
-  }
+
+    calloutBar(s, "考点聚焦：CKA 域 3（20%）kubectl expose / EndpointSlice / CoreDNS · CKAD 域 5（20%）四类 Service / Headless / 多端口命名。", 4.78);
+    slideFooter(s, "第 9 章 集群内部网络、Service 与 CoreDNS · v4.0 (K8s v1.38)");
+  },
 };

@@ -4,7 +4,7 @@ module.exports = {
   slideConfig: { type: "flow", index: 6, title: "维护窗口四步曲" },
   createSlide(pres) {
     const s = pres.addSlide();
-    sectionTitle(s, "维护窗口四步曲（流程化）", C.bgLight, "实验 12 Lab 3");
+    sectionTitle(s, "维护窗口四步曲（流程化）", C.bgLight, "实验 18 Lab 3");
     s.addText("先挡新 → 再腾空 → 做维护 → 后恢复，每一步都有明确的验证条件：", {
       x: 0.6, y: 1.05, w: 8.8, h: 0.3,
       fontSize: 12.5, fontFace: FONT.SANS, color: C.textBody, margin: 0
@@ -36,6 +36,6 @@ module.exports = {
     );
 
     calloutBar(s, "业务无感迁移的底层前提：Pod 配有 readinessProbe + 优雅终止（preStop）+ 多副本 + 合理的 PDB。", 4.72);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

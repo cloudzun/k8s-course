@@ -15,7 +15,7 @@
 - **自包含说明**：本手册所有 YAML 文件已内嵌在对应 Lab 中，**无需克隆任何外部仓库**；按 Lab 中的 `nano xxx.yaml` 步骤创建文件即可
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。新增的 Lab 13 原生 Sidecar 已于 2026-12 在 3 节点 Kubernetes v1.38.0 集群实测通过并回填真实回显；**新增的 Lab 14 参考输出暂标 `⏳ 待 GCP v1.38 集群实测回填`**。
+    各 Lab 中的终端输出为参考示例（基于本手册约定的 `192.168.0.x` 环境），实际 Pod IP、节点分布、`AGE` 等会因环境不同而不同，请重点关注输出**结构**而非具体数值。新增的 Lab 13 原生 Sidecar 与 **Lab 14 步骤 A（Adapter 日志格式适配）** 已在 3 节点 Kubernetes v1.38.0 集群实测通过并回填真实回显；**Lab 14 步骤 B（Ambassador）参考输出暂标 `⏳ 待 GCP v1.38 集群实测回填`**。
 
 **实验分级**：
 
@@ -1417,21 +1417,18 @@ kubectl logs adapter-demo -c log-adapter --tail=5
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意）
-pod/adapter-demo created
-pod/adapter-demo condition met
-
-# raw.log（主容器原始非结构化日志）
-INFO|2026-12-31T01:00:01Z|order-api|req_1_ok
-INFO|2026-12-31T01:00:04Z|order-api|req_2_ok
-
-# kubectl logs adapter-demo -c log-adapter（Adapter 适配后的标准 JSON）
-{"level":"INFO","ts":"2026-12-31T01:00:01Z","service":"order-api","msg":"req_1_ok"}
-{"level":"INFO","ts":"2026-12-31T01:00:04Z","service":"order-api","msg":"req_2_ok"}
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏，自动化脚本以 lab04-mc/log-adapter-demo 等价验证）
+namespace/lab04-mc created
+pod/log-adapter-demo created
+pod/log-adapter-demo condition met
+{"ts":"2026-12-30T10:00:01Z","level":"INFO","msg":"order-1"}
+{"ts":"2026-12-30T10:00:02Z","level":"INFO","msg":"order-2"}
+{"ts":"2026-12-30T10:00:03Z","level":"INFO","msg":"order-3"}
+namespace "lab04-mc" deleted
 ```
 
 !!! info "观察点"
-    主容器 `raw.log` 仍保留原有管道符格式，而 `kubectl logs adapter-demo -c log-adapter`（及共享卷中的 `structured.json`）已变为可直接被日志平台解析的标准 JSON 行——验证了 **Adapter 对主业务零侵入完成格式转换**。
+    主容器 `raw.log` 仍保留原有管道符格式，而 `kubectl logs <pod> -c log-adapter`（及共享卷中的 `structured.json`）已变为可直接被日志平台解析的标准 JSON 行——验证了 **Adapter 对主业务零侵入完成格式转换**（按本手册 YAML 执行时，每行会额外包含 `"service":"order-api"` 与对应 `req_1_ok` 消息字段）。
 
 ### 步骤 B：Ambassador 模式（本地端口代理转发）
 

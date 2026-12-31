@@ -21,6 +21,6 @@ module.exports = {
       ], { x: 1.3, y, w: 8.1, h: 0.56, fontSize: 11.8, fontFace: FONT.SANS, valign: "middle", margin: 0, lineSpacingMultiple: 1.2 });
     });
     calloutBar(s, "“能跑起来”与“敢上生产”的差距就在这 5 层护城河——教材 §18.3.2 提供完整 12 项上线前 Checklist。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

@@ -36,6 +36,6 @@ module.exports = {
     archBox(s, 7.72, 3.55, 1.73, 1.0, "灾备 / 新集群", "整应用拉起\n跨集群无缝迁移", "green");
 
     calloutBar(s, "决策分工：etcd 快照保“集群本身（元数据）”，Velero 保“业务应用（对象 + PV 数据）”——L2+ 生产标配双保险。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

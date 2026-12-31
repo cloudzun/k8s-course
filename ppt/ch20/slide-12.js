@@ -51,6 +51,6 @@ module.exports = {
     });
 
     warnBar(s, "Nodes NotReady 默认 40s 标记未知，等待 300s 驱逐容忍期后 Pod 才会在健康节点重建。", 4.78);
-    slideFooter(s, "第 16 章 · 故障排查与可靠性");
+    slideFooter(s, "第 20 章 · 故障排查与可靠性");
   }
 };

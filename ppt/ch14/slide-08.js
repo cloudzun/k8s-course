@@ -12,7 +12,7 @@ module.exports = {
       x: 0.85, y: 1.45, w: 3.8, h: 0.35,
       fontSize: 13, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
     });
-    s.addText("kubeconfig 里的 client-certificate-data 就是用户身份证书（第 11 章 Lab 1 亲手签发过）——“身份”在 Kubernetes 里就是一张 CA 签发的证书，这条线从安装贯穿到用户管理。", {
+    s.addText("kubeconfig 里的 client-certificate-data 就是用户身份证书（第 12 章 Lab 2 亲手签发过）——“身份”在 Kubernetes 里就是一张 CA 签发的证书，这条线从安装贯穿到用户管理。", {
       x: 0.85, y: 1.85, w: 3.8, h: 1.1,
       fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark,
       valign: "top", lineSpacingMultiple: 1.3, margin: 0

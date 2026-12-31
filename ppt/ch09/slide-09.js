@@ -1,37 +1,42 @@
-// slide-09.js — 9.2.4 headless Service
-const { C, sectionTitle, card, codeBlock, calloutBar } = require("./common");
+// slide-09.js — Headless Service：无头服务与稳定 DNS
+const { C, FONT, sectionTitle, card, codeBlock, warnBar, slideFooter } = require("./common");
 module.exports = {
-  slideConfig: { type: "content", index: 9, title: "headless Service" },
+  slideConfig: { type: "content", index: 9, title: "Headless Service：无头服务与稳定 DNS" },
   createSlide(pres) {
     const s = pres.addSlide();
-    s.background = { color: C.bgLight };
-    sectionTitle(s, "headless Service：不要虚拟 IP", C.bgLight);
-    s.addText("clusterIP: None 的 Service 不创建虚拟 IP——DNS 直接返回所有后端 Pod IP 列表，调用方自己选（轮询 / 随机）", {
-      x: 0.6, y: 1.12, w: 8.8, h: 0.4,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    sectionTitle(s, "Headless Service：无头服务与稳定 DNS", C.bgLight, "clusterIP: None");
+    s.addText("将 spec.clusterIP 设为 None 即创建无头服务——不分配虚拟 IP，也无需 kube-proxy 写规则，CoreDNS 直接返回健康后端 Pod 的 A 记录列表。", {
+      x: 0.6, y: 1.06, w: 8.8, h: 0.44,
+      fontSize: 11.4, fontFace: FONT.SANS, color: C.textBody, margin: 0, valign: "middle", lineSpacingMultiple: 1.25,
     });
-    codeBlock(s, 0.6, 1.62, 8.8, 1.15, [
-      "普通 Service：DNS 解析 web-svc → 1 个 ClusterIP（kube-proxy 转发）",
-      "headless：   DNS 解析 web-svc → N 个 Pod IP（调用方自行选择）",
-    ].join("\n"), 12.5);
-    card(s, 0.6, 3.0, 4.3, 1.5, C.primary);
-    s.addText("典型用途 ①：StatefulSet 稳定 DNS 名", {
-      x: 0.9, y: 3.1, w: 3.7, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.primary, margin: 0
+
+    codeBlock(s, 0.6, 1.58, 8.8, 1.22, [
+      "# 普通 Service vs Headless Service 的 CoreDNS 解析差异",
+      "普通 Service：DNS 查询 web-svc  →  返回 1 个固定虚拟 IP（10.96.12.8） → 由内核转发负载均衡",
+      "Headless：    DNS 查询 web-svc  →  返回 N 个后端 Pod IP（10.244.x.1, .2, .3）→ 调用方自行挑选",
+    ].join("\n"), 10.6);
+
+    card(s, 0.6, 3.02, 4.25, 1.56, C.primary);
+    s.addText("典型用途 ①：配合 StatefulSet", {
+      x: 0.85, y: 3.12, w: 3.8, h: 0.3,
+      fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.primaryDark, margin: 0,
     });
-    s.addText("web-0.web-svc.namespace.svc——Pod 名解析由 StatefulSet 控制器写入 DNS，要求 Service 是 headless", {
-      x: 0.9, y: 3.48, w: 3.7, h: 0.9,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    s.addText("为 MySQL 主从、Kafka Broker 等有状态集群的每个有序 Pod 生成永久稳定的独立域名：\nweb-0.web-svc.<ns>.svc.cluster.local\n重启或漂移后域名不变，自动指向新 Pod IP。", {
+      x: 0.85, y: 3.46, w: 3.8, h: 1.02,
+      fontSize: 10.1, fontFace: FONT.SANS, color: C.textBody, margin: 0, lineSpacingMultiple: 1.28,
     });
-    card(s, 5.1, 3.0, 4.3, 1.5, C.accent);
-    s.addText("典型用途 ②：自己控制负载", {
-      x: 5.4, y: 3.1, w: 3.7, h: 0.35,
-      fontSize: 12.5, fontFace: "Microsoft YaHei", bold: true, color: C.accent, margin: 0
+
+    card(s, 5.15, 3.02, 4.25, 1.56, C.accent);
+    s.addText("典型用途 ②：客户端自控负载均衡", {
+      x: 5.4, y: 3.12, w: 3.8, h: 0.3,
+      fontSize: 11.8, fontFace: FONT.SANS, bold: true, color: C.accent, margin: 0,
     });
-    s.addText("需要“拿到所有后端 IP 自己选”的场景——如数据库客户端自己挑从库", {
-      x: 5.4, y: 3.48, w: 3.7, h: 0.9,
-      fontSize: 11, fontFace: "Microsoft YaHei", color: C.textDark, margin: 0
+    s.addText("适用于 gRPC 长连接或数据库驱动等场景：客户端需要感知全部健康后端实例 IP 列表，并自行维护连接池、主从读写分离或自定义负载策略。", {
+      x: 5.4, y: 3.46, w: 3.8, h: 1.02,
+      fontSize: 10.1, fontFace: FONT.SANS, color: C.textBody, margin: 0, lineSpacingMultiple: 1.28,
     });
-    calloutBar(s, "关键点：headless 的“稳定 DNS 名”只有配合 StatefulSet 才有——普通 Deployment 的 Pod 没有 pod名.svc 解析。", 4.7);
-  }
+
+    warnBar(s, "关键边界：单 Pod 稳定 DNS 名（pod-0.svc.<ns>.svc）只有绑定 StatefulSet 时才会注册，普通 Deployment 不会生成。", 4.78);
+    slideFooter(s, "第 9 章 集群内部网络、Service 与 CoreDNS · v4.0 (K8s v1.38)");
+  },
 };

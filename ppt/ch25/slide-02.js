@@ -22,6 +22,6 @@ module.exports = {
       });
     });
     calloutBar(s, "核心心法：CKA 是 100% 实操考试——“会查白名单文档、手快、切对集群、验证结果”决定通过率。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

@@ -25,6 +25,6 @@ module.exports = {
       rowH: [0.42, 0.48, 0.48, 0.48, 0.48, 0.48, 0.48],
     });
     warnBar(s, "迁移利好：现有 apiVersion: v2 Chart 本身完全兼容；迁移前重点审计 CI 脚本参数与 RBAC watch 权限。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

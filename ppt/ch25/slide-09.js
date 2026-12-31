@@ -30,6 +30,6 @@ module.exports = {
     s.addTable(rowsL, { fontFace: FONT.SANS, x: 0.55, y: 1.38, w: 4.35, colW: [3.35, 1.0], border: { type: "solid", pt: 0.5, color: C.border }, rowH: [0.36, 0.56, 0.56, 0.56, 0.56, 0.56] });
     s.addTable(rowsR, { fontFace: FONT.SANS, x: 5.1, y: 1.38, w: 4.35, colW: [3.35, 1.0], border: { type: "solid", pt: 0.5, color: C.border }, rowH: [0.36, 0.56, 0.56, 0.56, 0.56, 0.56] });
     calloutBar(s, "域 2 + 域 3 合计 35%：重点攻克 Gateway API 路由权重与 NetworkPolicy 出入站规则陷阱。", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

@@ -27,12 +27,12 @@ module.exports = {
     );
 
     codeBlock(s, 0.58, 3.62, 8.84, 0.94,
-      "# 验证 Gateway API 路由与完整访问链路（实验 11 Lab 4）\n" +
+      "# 验证 Gateway API 路由与完整访问链路（实验 23 Lab 4）\n" +
       "kubectl describe httproute wordpress-route -n wordpress   # 确认 Accepted=True / ResolvedRefs=True\n" +
       "curl -L -H \"Host: wp.example.com\" http://<GATEWAY_IP>/wp-admin/install.php",
       10.2);
 
     calloutBar(s, "逐层验证习惯：先 curl ClusterIP 确认 Service 转发正常，再验 HTTPRoute 状态与外部域名访问。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

@@ -51,6 +51,6 @@ module.exports = {
     });
 
     calloutBar(s, "核心价值：应用只接入一次 OpenTelemetry (OTLP)，后端替换 Jaeger→Tempo 或 ES→Loki 业务代码零改动。", 4.76);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

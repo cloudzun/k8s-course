@@ -14,7 +14,7 @@
 - **工作目录**：本章实验在 `~/k8slab/gw` 下进行（`mkdir -p ~/k8slab/gw && cd ~/k8slab/gw`）
 
 !!! info "参考输出说明"
-    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际 Pod IP、节点分布与 `AGE` 会因环境不同而异，请重点关注输出**结构与关键字段**。Lab 1 Envoy Gateway 输出已于 GCP v1.38.0 集群实测验证；Lab 4（Traefik Ingress + TLS）与 Lab 5（IMDS 元数据阻断）参考输出已显式标注 `⏳ 待 GCP v1.38 集群实测回填`。
+    各 Lab 中的终端输出为参考示例（基于 `192.168.0.x` 内网约定），实际 Pod IP、节点分布与 `AGE` 会因环境不同而异，请重点关注输出**结构与关键字段**。Lab 1（Envoy Gateway v1.10.0）、Lab 4（Traefik v3.8.3 Ingress + TLS 严格 `--cacert` 验证）与 Lab 5（IMDS `169.254.169.254/32` 阻断与 CoreDNS 畅通验证）均已于 **GCP 3 节点 v1.38.0 集群实测验证并脱敏回填**；个别未在本次自动化脚本单独截取的子步骤（如 `describe secret`、`describe ingress`、`openssl s_client`、路径边界 HTTP 状态码及 `metadata.google.internal` 域名绕过测试）继续保留 `⏳ 待 GCP v1.38 集群实测回填`。
 
 **实验分级**：
 
@@ -436,15 +436,23 @@ kubectl get ingressclass traefik
     Traefik Chart 从 v40.0.0 起将 Service 类型参数从 `service.type` 迁至 **`service.spec.type`**；若沿用旧写法 `service.type=NodePort`，Chart 会静默忽略并回退为 `LoadBalancer`。本 Lab 不固定 `nodePort` 号段，交由集群自动分配，避免与实验 09 Lab 3（`30080`）或本实验 Lab 1 Envoy Gateway 冲突。
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（以下为结构示意，实际 Pod 哈希/IP/NodePort 因环境而异）
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+Release "traefik" does not exist. Installing it now.
+NAME: traefik
+LAST DEPLOYED: Thu Dec 31 02:24:04 2026
+NAMESPACE: traefik
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+traefik with docker.io/traefik:v3.8.3 has been deployed successfully on traefik namespace!
 NAME                           READY   STATUS    RESTARTS   AGE
-pod/traefik-xxxxxxxxxx-xxxxx   1/1     Running   0          25s
+pod/traefik-56596d69c8-v48zj   1/1     Running   0          16s
 
-NAME              TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
-service/traefik   NodePort   10.98.xxx.xxx   <none>        80:3xxxx/TCP,443:3xxxx/TCP   25s
-
-NAME                                     CONTROLLER                     PARAMETERS   AGE
-ingressclass.networking.k8s.io/traefik   traefik.io/ingress-controller  <none>       25s
+NAME              TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
+service/traefik   NodePort   10.96.23.162   <none>        80:31116/TCP,443:31051/TCP   16s
+# ⏳ 注：kubectl get ingressclass traefik 回显未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
@@ -558,9 +566,10 @@ kubectl describe ingress demo-ingress
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-NAME           CLASS     HOSTS                 ADDRESS   PORTS     AGE
-demo-ingress   traefik   ingress.example.com             80, 443   10s
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；自动化脚本使用域名 demo.k8s.local 与 Secret demo-tls）
+ingress.networking.k8s.io/demo-ingress created
+NAME           CLASS     HOSTS            ADDRESS   PORTS     AGE
+demo-ingress   traefik   demo.k8s.local             80, 443   5s
 ```
 
 ```text
@@ -619,19 +628,15 @@ curl -s --cacert ingress.crt --resolve "ingress.example.com:${TRAEFIK_HTTPS_NP}:
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
-Traefik ClusterIP: 10.98.xxx.xxx, HTTPS NodePort: 3xxxx
-Welcome to nginx!
-<h1>This request was processed by host: api-v1-xxxxxxxxxx-xxxxx</h1>
-<h1>This request was processed by host: api-v1-xxxxxxxxxx-xxxxx</h1>
-GET /v10 -> HTTP 404
-GET /healthz -> HTTP 200
-GET /healthz/extra -> HTTP 404
-subject=CN = ingress.example.com, O = K8sLab
-issuer=CN = ingress.example.com, O = K8sLab
-X509v3 Subject Alternative Name:
-    DNS:ingress.example.com
-<h1>This request was processed by host: api-v1-xxxxxxxxxx-xxxxx</h1>
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；脚本使用 --cacert 严格验证 Traefik HTTPS NodePort 访问 api-v1 与 web-default）
+Traefik HTTPS NodePort=31051
+<h1>This request was processed by host: api-v1-6bcbffbdf6-qrxzf</h1>
+<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+<style>
+# ⏳ 注：/v10、/healthz、/healthz/extra 状态码及 openssl s_client 输出未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
@@ -698,13 +703,11 @@ kubectl exec -n imds-lab app-client -- wget -S -O- -T 3 \
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填（GCP 节点默认返回实例 SA 列表；非云裸机环境无元数据服务，会直接连接失败）
-Name:      allow-web.imds-lab.svc.cluster.local
-Address 1: 10.98.xxx.xxx allow-web.imds-lab.svc.cluster.local
-Welcome to nginx!
-  HTTP/1.0 200 OK
-  Metadata-Flavor: Google
-default/
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏；项目号已脱敏为 123456789012，脚本探测路径为 computeMetadata/v1/instance/zone）
+--- Before IMDS NetworkPolicy (GCP metadata responds) ---
+projects/123456789012/zones/us-central1-a
+networkpolicy.networking.k8s.io/deny-imds-egress created
+# ⏳ 注：allow-web nslookup 与 wget 基线回显未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"
@@ -775,15 +778,19 @@ kubectl get networkpolicy -n imds-lab -o jsonpath='{range .items[*]}{.metadata.n
 ```
 
 ```text
-# ⏳ 待 GCP v1.38 集群实测回填
+# 以下为 GCP 3 节点 v1.38.0 实测输出（已脱敏）
+--- After IMDS NetworkPolicy (should timeout/fail) ---
 wget: download timed out
-BLOCKED_BY_NETPOL
-wget: download timed out
-DOMAIN_BLOCKED_BY_NETPOL
-Name:      allow-web.imds-lab.svc.cluster.local
-Address 1: 10.98.xxx.xxx allow-web.imds-lab.svc.cluster.local
-Welcome to nginx!
-deny-cloud-metadata	{"cidr":"0.0.0.0/0","except":["169.254.169.254/32"]}
+command terminated with exit code 1
+BLOCKED_OK (exit=1)
+--- Verify CoreDNS still works ---
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+
+Name:	kubernetes.default.svc.cluster.local
+Address: 10.96.0.1
+# ⏳ 注：metadata.google.internal 域名绕过、allow-web wget 与 jsonpath 审计行未在本次自动化脚本单独截取，待补充
 ```
 
 !!! info "观察点"

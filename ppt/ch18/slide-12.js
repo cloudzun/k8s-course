@@ -29,6 +29,6 @@ module.exports = {
     });
 
     calloutBar(s, "生产教训：K8s 升级后“节点全绿但业务异常”，八成是 Addons 不兼容；存量 ingress-nginx 须规划迁往 Gateway API。", 4.74);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

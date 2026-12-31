@@ -1,4 +1,4 @@
-// scripts/merge_ppt.js — 从统一 slide 源码直接合成全课程完整版 PPTX（总封面+目录 → ch01..ch19 → 课程结尾）
+// scripts/merge_ppt.js — 从统一 slide 源码直接合成全课程完整版 PPTX（总封面+目录 → ch01..ch26 → 课程结尾）
 // 用法: NODE_PATH=<pptxgenjs目录> node scripts/merge_ppt.js
 "use strict";
 const fs = require("fs");
@@ -14,7 +14,7 @@ async function main() {
   const pres = new pptxgen();
   pres.layout = "LAYOUT_16x9";
   pres.author = "Kubernetes 容器云原生实战课程";
-  pres.title = "Kubernetes 容器云原生实战课程（v3.0 完整版 · K8s v1.38）";
+  pres.title = "Kubernetes 容器云原生实战课程（v4.0 完整版 · CKA + CKAD + CKS · K8s v1.38）";
 
   let count = 0;
 
@@ -26,10 +26,11 @@ async function main() {
     if (fs.existsSync(p)) count += runSlideWithNotes(pres, masterDir, name, masterNotes);
   }
 
-  // 2. 第 1–19 章全部页面
-  for (let ch = 1; ch <= 19; ch++) {
+  // 2. 第 1–26 章全部页面
+  for (let ch = 1; ch <= 26; ch++) {
     const pad = String(ch).padStart(2, "0");
     const dir = path.join(PPT_DIR, `ch${pad}`);
+    if (!fs.existsSync(dir)) continue;
     const notesMap = loadChapterNotes(dir);
     const files = fs.readdirSync(dir).filter((f) => /^slide-\d+\.js$/.test(f)).sort();
     for (const f of files) {

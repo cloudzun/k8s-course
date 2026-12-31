@@ -22,6 +22,6 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.2
       });
     });
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程 · 下章：新版 CKA 考试指南");
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程 · 下章：AI 算力选修与双证冲刺");
   }
 };

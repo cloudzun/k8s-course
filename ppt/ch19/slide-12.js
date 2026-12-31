@@ -46,6 +46,6 @@ module.exports = {
     );
 
     calloutBar(s, "选型共识：默认 DaemonSet + stdout + Grafana Loki（低成本 + 与 LGTM 生态无缝联动）。", 4.76);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

@@ -29,7 +29,7 @@ module.exports = {
       fontSize: 10.5, fontFace: "Microsoft YaHei", color: C.textDark,
       lineSpacingMultiple: 1.25, margin: 0
     });
-    s.addText("（实验 11 WordPress 多副本共享 PVC 受限的根源）", {
+    s.addText("（实验 23 WordPress 多副本共享 PVC 受限的根源）", {
       x: 0.8, y: 3.9, w: 3.95, h: 0.3,
       fontSize: 10, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0
     });
@@ -47,7 +47,7 @@ module.exports = {
       fontFace: "Microsoft YaHei", x: 5.1, y: 1.15, w: 4.3, colW: [1.15, 3.15],
       border: { type: "solid", pt: 0.5, color: C.border }, rowH: 0.85
     });
-    calloutBar(s, "水平扩展的前提是存储可共享——这也是 local-path 最本质的局限（实验 11 的教训）", 4.75);
+    calloutBar(s, "水平扩展的前提是存储可共享——这也是 local-path 最本质的局限（实验 23 的教训）", 4.75);
     s.addText("选型要点：要共享 → 必须 RWX 方案（local-path 不行）；要生产 → 必须可托底的方案（云盘 / 分布式）", {
       x: 0.6, y: 5.25, w: 8.8, h: 0.3,
       fontSize: 11, fontFace: "Microsoft YaHei", color: C.textMid, margin: 0

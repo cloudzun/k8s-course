@@ -30,6 +30,6 @@ module.exports = {
     });
 
     calloutBar(s, "选型建议：多云通用托管集群选 CA（成熟稳健）；AWS / 突发弹性 / Spot 降本 / GPU 混部优先评估 Karpenter。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

@@ -27,6 +27,6 @@ module.exports = {
       rowH: 0.62,
     });
     calloutBar(s, "关键边界：etcd 快照只保护“集群元数据”（对象定义），不保护 PV 中的业务文件或数据库行数据！", 4.65);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

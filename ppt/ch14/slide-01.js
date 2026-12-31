@@ -1,4 +1,4 @@
-// slide-01.js — 第 13 章封面（v3.0 现代云原生设计系统）
+// slide-01.js — 第 14 章封面（v4.0 现代云原生设计系统）
 const { C, SHAPE, FONT, topAccentBar, bottomAccentBar, pillTag } = require("./common");
 module.exports = {
   slideConfig: { type: "cover", index: 1, title: "集群安全加固" },
@@ -11,9 +11,9 @@ module.exports = {
     s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 1.4, h: 5.505, fill: { color: "1E3A8A" } });
     s.addShape(SHAPE.RECT, { x: 8.6, y: 0.06, w: 0.06, h: 5.505, fill: { color: C.cyan } });
     // 顶部徽章
-    pillTag(s, 0.9, 0.78, 1.55, "CHAPTER 13", "1E3A8A", "93C5FD");
+    pillTag(s, 0.9, 0.78, 1.55, "CHAPTER 14", "1E3A8A", "93C5FD");
     pillTag(s, 2.6, 0.78, 2.35, "K8s v1.38 · KMS v2", "064E3B", "6EE7B7");
-    pillTag(s, 5.1, 0.78, 1.95, "CKA 域 1 / 域 3", "312E81", "C7D2FE");
+    pillTag(s, 5.1, 0.78, 1.95, "CKA · CKS", "312E81", "C7D2FE");
     // 主标题
     s.addShape(SHAPE.RECT, { x: 0.9, y: 1.45, w: 0.07, h: 1.95, fill: { color: C.cyan } });
     s.addText("集群安全加固", {
@@ -26,7 +26,7 @@ module.exports = {
     });
     // 底部信息条
     s.addShape(SHAPE.RECT, { x: 0.9, y: 4.35, w: 7.3, h: 0.02, fill: { color: "334155" } });
-    s.addText("Kubernetes 容器云原生实战课程 v3.0   |   配套：实验 09（Lab 9 证书续期与加密）", {
+    s.addText("Kubernetes 容器云原生实战课程 v4.0   |   配套：实验 14（证书续期 / KMS v2 / 审计 / kube-bench）", {
       x: 0.9, y: 4.55, w: 7.3, h: 0.4,
       fontSize: 11.5, fontFace: FONT.SANS, color: "94A3B8", margin: 0, valign: "middle"
     });

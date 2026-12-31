@@ -47,6 +47,6 @@ module.exports = {
     );
 
     warnBar(s, "白名单提示：考场可直接打开 gateway-api.sigs.k8s.io 复制标准 HTTPRoute 与 ReferenceGrant 模板！", 4.76);
-    slideFooter(s, "第 19 章 新版 CKA 考试指南");
+    slideFooter(s, "第 25 章 CKA & CKAD 双证考试指南");
   }
 };

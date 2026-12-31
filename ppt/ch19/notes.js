@@ -2,10 +2,10 @@
 
 module.exports = {
   "slide-01":
-    "集群维护好了，但如果半夜两点线上突然报警，你连系统里面正在发生什么都看不清，那就等于蒙着眼睛开车。传统虚拟机时代，出事了我们还能 SSH 登机器去 tail 日志，但在 Kubernetes 里，Pod 随时会崩溃重建、甚至直接漂移到另一台节点上，老案发现场转眼就被清理掉了。\n\n第 15 章《可观测性：监控、日志与事件》，就是帮大家给集群装上一双“透视眼”。它不仅是生产排障的数据底座，更直接支撑 CKA 考试里权重最高的域 5，占比高达 30%。今天我们会把指标、日志、追踪、事件四大信号，以及 OpenTelemetry 加 LGTM 现代落地栈一次打通，翻到下一页看看学习目标。",
+    "集群维护好了，但如果半夜两点线上突然报警，你连系统里面正在发生什么都看不清，那就等于蒙着眼睛开车。传统虚拟机时代，出事了我们还能 SSH 登机器去 tail 日志，但在 Kubernetes 里，Pod 随时会崩溃重建、甚至直接漂移到另一台节点上，老案发现场转眼就被清理掉了。\n\n第 19 章《可观测性：监控、日志与事件》，就是帮大家给集群装上一双“透视眼”。它不仅是生产排障的数据底座，更直接支撑 CKA 考试里权重最高的域 5，占比高达 30%。今天我们会把指标、日志、追踪、事件四大信号，以及 OpenTelemetry 加 LGTM 现代落地栈一次打通，翻到下一页看看学习目标。",
 
   "slide-02":
-    "这 7 条学习目标听起来点多，其实结构特别清晰，就是“三大支柱加一个事件面，再用一套统一栈串起来”。我们会先理清四大信号各自解决什么问题，然后依次深挖指标体系、日志铁律和事件审计的边界，最后用 OpenTelemetry 把 Prometheus、Loki、Tempo 和 Grafana 拼成一键跳转的排障闭环。\n\n动手方面，本章横跨三个实验：实验 05 练 metrics-server 和 kubectl top，实验 10 练排障取证，有余力的同学强烈建议敲完进阶实验 14，亲手在集群里把 Prometheus、Loki 和 Grafana 大盘搭起来。我们进入第一小节，先建全局视野。",
+    "这 7 条学习目标听起来点多，其实结构特别清晰，就是“三大支柱加一个事件面，再用一套统一栈串起来”。我们会先理清四大信号各自解决什么问题，然后依次深挖指标体系、日志铁律和事件审计的边界，最后用 OpenTelemetry 把 Prometheus、Loki、Tempo 和 Grafana 拼成一键跳转的排障闭环。\n\n动手方面，本章横跨三个实验：实验 07 练 metrics-server 和 kubectl top，实验 20 练排障取证，有余力的同学强烈建议敲完进阶实验 19，亲手在集群里把 Prometheus、Loki 和 Grafana 大盘搭起来。我们进入第一小节，先建全局视野。",
 
   "slide-03":
     "传统监控只回答“CPU 和内存高不高”，但在微服务动辄几十跳的调用链里，光看资源曲线根本定位不了未知故障。可观测性真正要回答的是：我们能不能只靠系统吐出来的外部信号，就把内部发生的未知根因推理出来？\n\n大家一定要养成“按问题选信号”的条件反射，别一出事就把所有面板瞎点一遍。打个看病的比方：Metrics 指标就像心率体温监护仪，告诉你现在到底正不正常；Events 事件像护士刚记的用药变更单，告诉你集群刚才对 Pod 做了什么动作；Traces 追踪就像全身血管造影，一眼看出请求慢在哪一截下游；Logs 日志则是详细的化验单，把代码报错堆栈清清楚楚打出来。下一页我们看这四个信号怎么在集群里连成一张网。",
@@ -50,11 +50,11 @@ module.exports = {
     "我们把分布式追踪和 OTel Collector 放大细看。先看上半部分的 Trace 瀑布图，直观感受它定位瓶颈的威力：一条用户下单请求总耗时 120 毫秒，如果只看业务均值你根本不知道慢在哪；展开 Span 一眼就看穿了——Envoy Gateway 做 TLS 终止只花 5 毫秒，stock-api 扣库存 40 毫秒也正常，偏偏下游 MySQL 一条慢查询吃掉了 95 毫秒，占总耗时 79%，直接锁定缺索引或锁等待！\n\n在高并发线上环境，全量存追踪数据太烧钱，但传统头部采样在一进门就随机扔掉 99%，极容易把偏偏报错的那 1% 给扔了。OTel Collector 的尾部采样 Tail Sampling 就非常聪明：等整条调用链在内存里拼完整了再做决定，正常 200 毫秒内的请求只留 1% 省成本，但所有报错和超长慢请求 100% 保留，绝不漏掉案发现场。下面看 Collector 的三段式 Pipeline：receivers 负责收、processors 负责洗和打标、exporters 负责分发。写配置时有两个老运维实战细节：第一，memory_limiter 必须放在 processors 链最前面，防止流量突发把 Collector 自己打 OOM；第二，启用 k8sattributes 处理器，它会自动给所有遥测数据注入 namespace、pod、node 和 deployment 标签，完全省去业务代码手工拼接的麻烦。",
 
   "slide-17":
-    "前面把理论和工具栈都讲透了，现在我们来一场真实线上故障的实战串烧，看看四信号是怎么配合闭环定位“订单 API 突发 502 与延迟暴增”的，这也正好预热下一章的排障框架。\n\n第一步，Prometheus 监控触发 OrderApiHighErrorRate 告警，5xx 错误率冲破 1%，由 Metrics 拉响警报；第二步，不要盲目去重启 Pod，立刻敲 kubectl get events -n prod 按时间排序，马上看到某个副本连续冒出 Unhealthy 就绪探针失败，紧接着 BackOff 和 Killing，一秒锁定问题 Pod；第三步，对这个 Pod 敲 kubectl logs --previous 或者在 Loki 用 LogQL 过滤，立刻抓到上次崩溃临终前吐出的 Java OutOfMemoryError 报错堆栈；第四步，拿指标和追踪做双佐证——敲 kubectl top pod 或看 Grafana Working Set 曲线，确认内存卡在 508Mi 紧贴 512Mi 的 limit，如果同时伴随超时慢请求，就点开 Tempo 火焰图看是不是下游 MySQL 锁等待拖垮了连接池；第五步，先回滚或调高内存止损，确认 5xx 曲线归零再复盘补告警。底下这三条命令，在实验 10 Lab 1 里会反复练到形成肌肉记忆。",
+    "前面把理论和工具栈都讲透了，现在我们来一场真实线上故障的实战串烧，看看四信号是怎么配合闭环定位“订单 API 突发 502 与延迟暴增”的，这也正好预热下一章的排障框架。\n\n第一步，Prometheus 监控触发 OrderApiHighErrorRate 告警，5xx 错误率冲破 1%，由 Metrics 拉响警报；第二步，不要盲目去重启 Pod，立刻敲 kubectl get events -n prod 按时间排序，马上看到某个副本连续冒出 Unhealthy 就绪探针失败，紧接着 BackOff 和 Killing，一秒锁定问题 Pod；第三步，对这个 Pod 敲 kubectl logs --previous 或者在 Loki 用 LogQL 过滤，立刻抓到上次崩溃临终前吐出的 Java OutOfMemoryError 报错堆栈；第四步，拿指标和追踪做双佐证——敲 kubectl top pod 或看 Grafana Working Set 曲线，确认内存卡在 508Mi 紧贴 512Mi 的 limit，如果同时伴随超时慢请求，就点开 Tempo 火焰图看是不是下游 MySQL 锁等待拖垮了连接池；第五步，先回滚或调高内存止损，确认 5xx 曲线归零再复盘补告警。底下这三条命令，在实验 20 Lab 1 里会反复练到形成肌肉记忆。",
 
   "slide-18":
-    "我们来用六条主干把第 15 章的完整拼图收个口。第一，可观测性靠 Metrics、Logs、Traces 和 Events 四大信号织网协同，按“发现异常、锁定变化、定位慢环、看清细节”分工；第二，metrics-server 服务实时 top 和 HPA，Prometheus 加 kube-state-metrics 扛历史趋势和告警，生产双轨并行；第三，对外业务盯 RED、对内设施盯 USE，Alertmanager 必配 for 防抖、group_by 聚合和 inhibit_rules 抑制；第四，日志铁律是写 stdout 和 stderr，由 containerd v2.4.3 按 CRI 落盘并软链至 /var/log/containers，集中采集默认 DaemonSet 加低成本 Loki；第五，Events 只有约 1 小时 TTL 要趁热看，Audit Logs 专职安全合规取证；第六，用 OpenTelemetry Collector 解耦收口，打通 LGTM 一键关联下钻。\n\n课后大家记得把实验 05、实验 10 扎实过一遍，有条件再把实验 14 跑通。手握这双清晰的数据眼睛，下一章我们就正式挺进 CKA 权重最高的第 16 章，构建完整的五层排障决策树。",
+    "我们来用六条主干把第 19 章的完整拼图收个口。第一，可观测性靠 Metrics、Logs、Traces 和 Events 四大信号织网协同，按“发现异常、锁定变化、定位慢环、看清细节”分工；第二，metrics-server 服务实时 top 和 HPA，Prometheus 加 kube-state-metrics 扛历史趋势和告警，生产双轨并行；第三，对外业务盯 RED、对内设施盯 USE，Alertmanager 必配 for 防抖、group_by 聚合和 inhibit_rules 抑制；第四，日志铁律是写 stdout 和 stderr，由 containerd v2.4.3 按 CRI 落盘并软链至 /var/log/containers，集中采集默认 DaemonSet 加低成本 Loki；第五，Events 只有约 1 小时 TTL 要趁热看，Audit Logs 专职安全合规取证；第六，用 OpenTelemetry Collector 解耦收口，打通 LGTM 一键关联下钻。\n\n课后大家记得把实验 07、实验 20 扎实过一遍，有条件再把实验 19 跑通。手握这双清晰的数据眼睛，下一章我们就正式挺进 CKA 权重最高的第 20 章，构建完整的五层排障决策树。",
 
   "slide-19":
-    "收尾前，大家对照这 6 道思考题在心里做个快速检验。我挑两道面试和线上最值钱的题帮大家再强化一下记忆：第一，为什么绝对不能把 user_id 或动态 URL 塞进 Prometheus 标签？因为高基数会导致活跃时间序列指数级爆炸，分分钟把 Prometheus 内存打到 OOMKilled，让整个监控和告警系统失明；第二，为什么 Alertmanager 必须配置 inhibit_rules 和 group_by？因为一旦某台节点失联，没有抑制和分组，衍生出的几百条 Pod 告警会瞬间淹没真正根因，把值班员拖入告警风暴。\n\n剩下的四个问题，尤其是 kubectl logs --previous 的排障边界、containerd 的 stdout 落盘链路、Events 临时性以及 OTel 的零代码切后端架构，大家都对照底部 CKA 域 5 考点清单核对一遍。第 15 章就讲到这里，下一章我们迎来课程的压轴重头戏——第 16 章《故障排查与可靠性》。"
+    "收尾前，大家对照这 6 道思考题在心里做个快速检验。我挑两道面试和线上最值钱的题帮大家再强化一下记忆：第一，为什么绝对不能把 user_id 或动态 URL 塞进 Prometheus 标签？因为高基数会导致活跃时间序列指数级爆炸，分分钟把 Prometheus 内存打到 OOMKilled，让整个监控和告警系统失明；第二，为什么 Alertmanager 必须配置 inhibit_rules 和 group_by？因为一旦某台节点失联，没有抑制和分组，衍生出的几百条 Pod 告警会瞬间淹没真正根因，把值班员拖入告警风暴。\n\n剩下的四个问题，尤其是 kubectl logs --previous 的排障边界、containerd 的 stdout 落盘链路、Events 临时性以及 OTel 的零代码切后端架构，大家都对照底部 CKA 域 5 考点清单核对一遍。第 19 章就讲到这里，下一章我们迎来课程的压轴重头戏——第 20 章《故障排查与可靠性》。"
 };

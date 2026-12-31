@@ -32,6 +32,6 @@ module.exports = {
     );
 
     warnBar(s, "高基数陷阱：严禁把 user_id / order_id / 动态 URL 放进指标标签，否则时间序列爆炸打爆 Prometheus 内存！", 4.74);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

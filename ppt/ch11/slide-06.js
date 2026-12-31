@@ -12,9 +12,9 @@ module.exports = {
     });
     const vols = [
       { t: "emptyDir · 临时共享盘", strip: C.primary,
-        lines: ["创建时为空目录：容器重启不丢，Pod 删除即清空", "典型用途：容器间共享（sidecar 读主容器日志）、临时缓存", "Pod 被调度到别的节点 = 新 Pod = 新 emptyDir（数据不迁移）", "（实验 08 Lab 1：emptyDir 随 Pod 消失）"] },
+        lines: ["创建时为空目录：容器重启不丢，Pod 删除即清空", "典型用途：容器间共享（sidecar 读主容器日志）、临时缓存", "Pod 被调度到别的节点 = 新 Pod = 新 emptyDir（数据不迁移）", "（实验 11 Lab 1：emptyDir 随 Pod 消失）"] },
       { t: "hostPath · 宿主机目录", strip: C.accent,
-        lines: ["直接挂宿主机的一个目录（如 /data/mysql）", "数据在节点磁盘上——Pod 删了还在，但只在该节点", "Pod 漂移到其他节点就找不到数据", "典型用途：单节点实验、kubelet 等系统组件（实验 08 Lab 2）"] },
+        lines: ["直接挂宿主机的一个目录（如 /data/mysql）", "数据在节点磁盘上——Pod 删了还在，但只在该节点", "Pod 漂移到其他节点就找不到数据", "典型用途：单节点实验、kubelet 等系统组件（实验 11 Lab 2）"] },
       { t: "configMap / secret · 配置卷", strip: C.secondary,
         lines: ["第 8 章的配置注入：键变文件", "本质也是卷——只读配置卷", "用途：配置与密钥以文件形式挂进容器"] },
     ];

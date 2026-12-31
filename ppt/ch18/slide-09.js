@@ -31,6 +31,6 @@ module.exports = {
     archBox(s, 0.55, 3.06, 2.6, 1.32, "⑦ 端到端验证", "kubectl get nodes 全 Ready\nVERSION = v1.38.x\n业务探针与告警全绿", "green");
 
     calloutBar(s, "顺序铁律：先工具 → 首控制面 apply → 其余节点 upgrade node → Worker 逐台排空升级 → Addons 核对。", 4.76);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

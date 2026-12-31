@@ -44,6 +44,6 @@ module.exports = {
     });
 
     calloutBar(s, "排障习惯：生产 install/upgrade 前先执行 helm template 或 --dry-run=server 预检最终渲染 YAML。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

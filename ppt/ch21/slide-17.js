@@ -22,6 +22,6 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0, lineSpacingMultiple: 1.2
       });
     });
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize · 下章：WordPress 综合实战与 Operator");
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize · 下章：平台扩展（CRD / Operator）与 GitOps");
   }
 };

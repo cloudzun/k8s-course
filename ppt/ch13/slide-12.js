@@ -5,7 +5,7 @@ module.exports = {
   createSlide(pres) {
     const s = pres.addSlide();
     sectionTitle(s, "SecurityContext：容器与 Pod 加固", C.bgLight);
-    s.addText("默认风险：容器内 whoami 常为 root（实验 09 Lab 7 实测）——共享宿主机内核，被攻破后存在逃逸风险。", {
+    s.addText("默认风险：容器内 whoami 常为 root（实验 13 Lab 1 实测）——共享宿主机内核，被攻破后存在逃逸风险。", {
       x: 0.55, y: 1.08, w: 8.9, h: 0.45,
       fontSize: 11.8, fontFace: FONT.SANS, color: C.textDark, valign: "middle", margin: 0
     });

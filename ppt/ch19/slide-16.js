@@ -39,6 +39,6 @@ module.exports = {
     );
 
     calloutBar(s, "k8sattributes 处理器自动注入 namespace / pod / node 标签，无需业务代码手工拼接集群元数据。", 4.76);
-    slideFooter(s, "第 15 章 · 可观测性：监控、日志与事件");
+    slideFooter(s, "第 19 章 · 可观测性：监控、日志与事件");
   }
 };

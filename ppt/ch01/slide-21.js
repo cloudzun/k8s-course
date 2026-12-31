@@ -1,4 +1,4 @@
-﻿// slide-21.js — 分隔页 1.5
+// slide-21.js — 分隔页 1.5
 const { divider } = require("./common");
 module.exports = {
   slideConfig: { type: "divider", index: 21, title: "容器编排器对比" },

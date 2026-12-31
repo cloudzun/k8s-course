@@ -16,8 +16,8 @@ module.exports = {
     const rows = [
       [{ text: "运维对象", options: hdr }, { text: "例行动作", options: hdr }, { text: "机制来源", options: hdr }],
       [{ text: "节点", options: mkF(0) }, { text: "维护窗口（cordon / drain / uncordon）、污点隔离", options: celA }, { text: "第 6 章、本章", options: celA }],
-      [{ text: "控制面", options: mkF(1) }, { text: "证书续期、HA 冗余、etcd 快照", options: celB }, { text: "第 13 章、本章", options: celB }],
-      [{ text: "数据", options: mkF(0) }, { text: "备份四要素、Velero 灾备、恢复演练", options: celA }, { text: "第 10 章、本章", options: celA }],
+      [{ text: "控制面", options: mkF(1) }, { text: "证书续期、HA 冗余、etcd 快照", options: celB }, { text: "第 14 章、本章", options: celB }],
+      [{ text: "数据", options: mkF(0) }, { text: "备份四要素、Velero 灾备、恢复演练", options: celA }, { text: "第 11 章、本章", options: celA }],
       [{ text: "版本", options: mkF(1) }, { text: "v1.37 → v1.38 升级、Addons 核对、回滚预案", options: celB }, { text: "本章", options: celB }],
     ];
     s.addTable(rows, {
@@ -27,6 +27,6 @@ module.exports = {
       rowH: 0.54,
     });
     calloutBar(s, "运维铁律：先备份再动集群（升级 / 维护 / 恢复前），先演练再上生产——流程的价值在于“出事时有预案”。", 4.65);
-    slideFooter(s, "第 14 章 · 集群维护与运维");
+    slideFooter(s, "第 18 章 · 集群维护与运维");
   }
 };

@@ -35,7 +35,7 @@ module.exports = {
         fontSize: 10.2, fontFace: FONT.SANS, color: C.textBody, lineSpacingMultiple: 1.24, margin: 0
       });
     });
-    calloutBar(s, "kubectl 内置支持：先 kubectl kustomize overlays/prod 预览，再 kubectl apply -k overlays/prod 应用（实验 13 Lab 3）。", 4.76);
-    slideFooter(s, "第 17 章 Helm v4 与 Kustomize");
+    calloutBar(s, "kubectl 内置支持：先 kubectl kustomize overlays/prod 预览，再 kubectl apply -k overlays/prod 应用（实验 21 Lab 3）。", 4.76);
+    slideFooter(s, "第 21 章 Helm v4 与 Kustomize");
   }
 };

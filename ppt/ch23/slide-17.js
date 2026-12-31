@@ -27,7 +27,7 @@ module.exports = {
         color: C.textDark, valign: "middle", margin: 0
       });
     });
-    calloutBar(s, "CKA 全 5 域综合：Secret / PVC / Gateway API / NetworkPolicy / HPA / PDB / CRD——独立完成实验 11 即达标。", 4.76);
-    slideFooter(s, "第 18 章 综合实战：WordPress 全流程");
+    calloutBar(s, "CKA 全 5 域综合：Secret / PVC / Gateway API / NetworkPolicy / HPA / PDB / CRD——独立完成实验 23 即达标。", 4.76);
+    slideFooter(s, "第 23 章 综合实战：WordPress 全流程");
   }
 };

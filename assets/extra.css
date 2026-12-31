@@ -610,48 +610,58 @@ html .md-typeset__table table,
   border-color: #334155;
 }
 
-/* ---------- 章节顶部学习信息横条 (.k8s-chapter-meta) ---------- */
+/* ---------- 章节顶部学习信息表 (.k8s-chapter-meta) ---------- */
 .k8s-chapter-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.75rem 1.75rem;
-  padding: 0.85rem 1.1rem;
-  margin: 0.75rem 0 1.45rem;
-  background-color: var(--k8s-surface-alt);
-  border: 1px solid var(--k8s-border-subtle);
-  border-left: 4px solid var(--k8s-primary);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0.85rem 0 1.45rem;
+  background-color: var(--k8s-border-subtle);
+  border: 1px solid var(--k8s-border);
+  border-left: 3.5px solid var(--k8s-primary);
   border-radius: 6px;
+  overflow: hidden;
 }
 .k8s-meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.14rem;
-  flex: 0 1 auto;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.65rem;
+  padding: 0.52rem 0.9rem;
+  background-color: var(--k8s-surface-alt);
   min-width: 0;
-  max-width: 100%;
+}
+.k8s-meta-item:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .k8s-meta-label {
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--k8s-text-muted);
   white-space: nowrap;
 }
 .k8s-meta-value {
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.45;
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--k8s-text);
+  overflow-wrap: anywhere;
 }
 .k8s-meta-value a {
   text-decoration: none;
+  font-weight: 600;
   color: var(--md-typeset-a-color);
-  white-space: nowrap;
 }
 .k8s-meta-value a:hover {
   text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .k8s-chapter-meta {
+    grid-template-columns: 1fr;
+  }
+  .k8s-meta-item:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
 }
 
 /* ---------- 首页 Hero & Docsy 阶段卡片 ---------- */

@@ -1,3 +1,12 @@
+## v3.0.3 全站排版优化、Kubernetes 官方 Docsy 视觉对齐与独立样式固化（2026-12-30）
+
+> **覆盖范围**：全站主题与构建脚本（`mkdocs.yml`、`scripts/build_docs.py`、`assets/extra.css`、`SITE-STYLE-GUIDE.md`）+ 课程大纲 + 19 章教材 + 15 篇实验手册 + 3 篇辅助索引 + 2 份标准 Markdown 合集。
+
+- **对标 Kubernetes 官方文档（Docsy）视觉体系并独立固化**：将全站 CSS 设计系统提取为独立可维护源文件 `assets/extra.css`（`scripts/build_docs.py` 直接复制同步），并新增 `SITE-STYLE-GUIDE.md` 固化色板 Token、轻噪左强调条 Callout、全宽极简水平线表格、Flex 章节元信息条、顶栏滚动防叠字、移动端表格/代码块体验与 8 条 Markdown 硬性排版规范；`mkdocs.yml` 开启 `sane_lists` 与 `toc_depth: 4`，构建时为 `课程大纲.md` 自动隐藏空白左侧栏。
+- **全站 38 篇源文档渲染错乱清零**：修复 `manual/08` 与 `manual/09` 的“表格吞 `## Lab 1` 标题”及“围栏后紧跟 `---` 触发 Setext `<h2>`”共 4 处致命破版 Bug；清零全站顶层/Admonition/引用块列表坍缩、164 处 2 空格子列表改 4 空格、39 处标题紧贴正文及残留 `「」`；修正课程大纲推荐 Lab 数（19→23）与第六部分学时（14h→16h，总计 98h），补齐 42 条站内链接，同步重导 `合集/` 并通过 `ci/ci_validate.py` 与 `mkdocs build` 校验。
+
+---
+
 ## v3.0.2 全量 439 页课件回归教材的讲师逐字口播稿（2026-12-28）
 
 > **覆盖范围**：总封面/目录（`course-master` 4 页）+ 第 1–19 章（435 页），共 **439 / 439 页（100% 覆盖）**；同源写入全部 **21 个 PPTX 文件**（含完整版 `ppt/Kubernetes-容器云原生实战课程-完整版.pptx`）与 **19 份 reveal.js 网页课件**。

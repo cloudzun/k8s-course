@@ -18,6 +18,7 @@
 
 | 文件 | 约束内容 |
 |---|---|
+| `SITE-STYLE-GUIDE.md` / `assets/extra.css` | **全站样式与排版规范**（对标 `kubernetes.io/docs/` Docsy 视觉 Token、独立 CSS 源文件、MkDocs `sane_lists`/`toc_depth=4` 配置与 8 条全站 Markdown 硬性排版规范） |
 | `manual/STYLE-GUIDE.md` | 实验六要素、**实验分级标注体系 §2.2.1**（必做 / 推荐 / 可选·进阶，标注在分级表 + Lab 标题 + 小结级别列 三处）、语义化 Admonition、fence 偶数等 |
 | `textbook/TEXTBOOK-STYLE-GUIDE.md` | 教材只写 what/why；章节 `k8s-chapter-meta` 导航卡；术语统一查 `GLOSSARY.md`；折叠参考答案与站内链接规范 |
 | `textbook/mermaid_specification.md` | 教材图表 Mermaid 规范（配色 / 模板 / 读图要点） |
@@ -54,7 +55,7 @@
 |---|---|---|
 | `scripts/merge_ppt.js` | 直接从 `ppt/course-master` 与 `ppt/ch01`–`ch19` 源码（含 `notes.js`）合成全课程 439 页完整版 PPTX | `node scripts/merge_ppt.js` |
 | `scripts/render_slides.js` | 直接复用 `ppt/chXX/slide-NN.js` 与 `notes.js`，渲染为 reveal.js 网页课件 HTML（内置快捷键 `N` 讲师备注面板，输出至 `build/slides/`） | `node scripts/render_slides.js` |
-| `scripts/build_docs.py` | 同步 `textbook/`、`manual/`、`课程大纲.md`、`build/slides/` 与 `assets/reveal/` 到 `docs/`，生成首页、深浅双模 CSS Token 与 Mermaid 适配脚本 | `python3 scripts/build_docs.py` |
+| `scripts/build_docs.py` | 同步 `textbook/`、`manual/`、`课程大纲.md`（自动注入隐藏左侧空白栏 frontmatter）、`assets/extra.css`、`build/slides/` 与 `assets/reveal/` 到 `docs/`，生成首页与 Mermaid 适配脚本 | `python3 scripts/build_docs.py` |
 | `scripts/export_standard_md.py` | **一源多出降级转译**：将 MkDocs Material 扩展语法（`!!!`、`???`、`===`、`<div class="k8s-chapter-meta">`）自动降级为飞书/GitHub 兼容标准 Markdown，输出到 `合集/` | `python3 scripts/export_standard_md.py` |
 | `ci/ci_validate.py` | 五重校验：① fence 偶数 ② 敏感信息扫描 ③ PPTX 越界 ④ LaTeX/损坏字符巡检 ⑤ 实验 Lab 编号连续性 | `python3 ci/ci_validate.py [--skip-pptx]` |
 

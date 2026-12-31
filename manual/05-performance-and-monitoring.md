@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 安装 metrics-server | 指标链路数据源 | 必做 |
 | Lab 2 启用 HPA 实现工作负载水平扩展 | CPU/内存自动扩缩 | 必做 |
 | Lab 3 使用 LimitRange 定义 Pod 资源限额 | 单 Pod 资源约束 | 必做 |
@@ -54,6 +54,7 @@ kubectl apply -f metrics-server.yaml
 ```
 
 !!! note "配置要点"
+
     - `curl` 下载官方最新版 `components.yaml`（内含 Deployment + Service + RBAC）
     - 第一条 `sed`：用 `--secure-port=` 通用匹配（兼容新版 `10250` 端口）插入 `--kubelet-insecure-tls`，避免 [实验 01](01-cluster-installation.md) 附录 F #7 踩过的“匹配 4443 失败导致 `Metrics API not available`”坑
     - 第二条 `sed`（可选）：国内网络拉取失败时替换为加速站前缀（或使用阿里云镜像/曲线导入法）
@@ -111,6 +112,7 @@ kube-system     metrics-server-756db4c674-gxm6h             5m           15Mi
 ```
 
 !!! info "观察点"
+
     - `node1`（master）CPU 最高（控制面组件集中运行）；`kube-apiserver-node1` 内存最高。
     - （说明：上面保留的是历史快照输出，其中出现的 `ingress-nginx` 命名空间在新部署集群中已由 [实验 07](07-network-and-service.md) 的 `envoy-gateway-system` 替代。）
 
@@ -213,6 +215,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `replicas: 2`：初始副本数
     - `resources.requests`（`cpu: 1m` / `memory: 32Mi`）：**HPA 计算 CPU 利用率的分母**（`实际用量 ÷ requests`）
     - `downwardAPI` 卷：把 Pod 的 `labels`/`annotations` 注入为文件（详见 [实验 06](06-configmap-and-secret.md) Lab 9）
@@ -264,6 +267,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `autoscaling/v2` 是当前标准 API 版本
     - `metrics` 两条规则（满足其一即触发）：`cpu` 按利用率（> 80%），`memory` 按均值（> 200M）
     - 如需自定义扩缩容窗口，可在 `spec` 下增加 `behavior.scaleDown.stabilizationWindowSeconds`（默认 300s）与 `behavior.scaleUp.policies`
@@ -304,6 +308,7 @@ Events:
 ```
 
 !!! info "观察点"
+
     - 刚创建时 `TARGETS` 显示 `<unknown>` 属正常现象（等待 `metrics-server` 采样周期）
     - 因为 `requests.cpu` 仅 `1m`，正常空载使用 `1m` 即达 `100% > 80%`，HPA 自动将副本数从 `2 → 3 → 4 → 5 → 7`
     - `kubectl describe deploy podinfo` 中可见 `ScalingReplicaSet` 与 HPA 的 `SuccessfulRescale` 一一对应
@@ -357,6 +362,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `type: Container`：约束容器 CPU `200m–800m`、内存 `500Mi–1Gi`，未写时自动注入 `defaultRequest`（`500m`/`500Mi`）与 `default`（`800m`/`500Mi`）
     - `type: PersistentVolumeClaim`：约束 PVC 容量在 `1Gi–2Gi`
 
@@ -740,6 +746,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `resizePolicy[].restartPolicy: NotRequired`：允许 kubelet 直接通过 cgroup v2 在线调整配额，不重启容器进程；设为 `RestartContainer` 则在内存等无法原地缩减的场景下安全重启容器。
     - 调整**只能通过 `resize` 子资源**（`kubectl patch --subresource resize`），直接修改 `spec.containers[].resources` 仍会被拒绝。
 
@@ -776,6 +783,7 @@ resize-demo   0          10.244.135.7   200m        400m         256Mi
 ```
 
 !!! info "观察点（v1.38.0 实测验证）"
+
     1. 原地扩容完成后，**`RESTARTS` 仍为 `0`**，且 **`IP` 保持 `10.244.135.7` 未变**（全程未触发 Pod 重建或容器重启）。
     2. `ALLOC_CPU`、`ACTUAL_CPU` 与 `ACTUAL_MEM` 即时更新为新值（`100m→200m`、`200m→400m`、`128Mi→256Mi`）。
     3. 若节点剩余资源不足以容纳新的 `requests`，`status.conditions` 中会出现 `PodResizePending`（原因如 `Deferred` 或 `Infeasible`），不会盲目驱逐现有 Pod。
@@ -796,7 +804,7 @@ kubectl delete -f resize-demo.yaml
 本章通过 7 个实验，掌握了 Kubernetes 的资源观测、弹性伸缩与治理体系：
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 安装 metrics-server | 采集节点/Pod 指标；`kubectl top` 查看实时用量 | `metrics-server`、`--kubelet-insecure-tls`、`sort`/`awk` | 必做 |
 | Lab 2 启用 HPA 实现工作负载水平扩展 | 按 CPU/内存指标自动扩缩容（2–10） | `autoscaling/v2`、`scaleTargetRef`、`behavior` | 必做 |
 | Lab 3 使用 LimitRange 定义 Pod 资源限额 | 命名空间内**单 Pod** 资源上下限与默认值 | `min`/`max`、`default`/`defaultRequest`、`Forbidden` | 必做 |

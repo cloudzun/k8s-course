@@ -18,7 +18,7 @@
 2. 明确区分实时快照（`metrics-server` / `kubectl top`）与生产监控栈（Prometheus 体系）的定位边界与选型逻辑
 3. 画出 **OpenTelemetry + Prometheus + Loki + Tempo + Grafana** 现代云原生可观测性全景架构图，并说明 `traceID` 如何打通三信号关联
 4. 掌握 `ServiceMonitor` 采集模型与核心 `PromQL` 查询思路（计数器 `rate()`、按标签聚合与告警防抖 `for:`）
-5. 解释 Kubernetes 的日志铁律（`stdout/stderr` 落盘路径）并对比 **DaemonSet 采集 vs Sidecar 采集** 的架构取舍
+5. 解释 Kubernetes 的日志铁律（`stdout/stderr` 落盘路径）并对比 **DaemonSet 采集 vs Sidecar 采集**的架构取舍
 6. 区分 **Events（事件）** 与 **Audit Logs（审计日志）** 的来源、生命周期与安全合规用途
 7. 依据 **RED / USE 方法论**设计分层监控指标与 Alertmanager 告警收敛策略，避免“告警风暴”
 
@@ -64,7 +64,7 @@ flowchart TB
 > 读图要点：**四大信号不是四个孤岛，而是互相跳转的证据网**——告警（Metrics）发现延迟飙升 → 查事件（Events）确认是否有 Pod 重启/驱逐/拉镜像失败 → 下钻日志（Logs）拿报错堆栈与 `traceID` → 打开追踪（Traces）火焰图一眼锁定拖慢请求的下游依赖或慢 SQL。
 
 | 信号类型 | 核心回答问题 | 数据形态与成本 | 典型工具 | CKA 考试相关性 |
-|---|---|---|---|---|
+|:---|:---|:---|:---|:---|
 | **指标（Metrics）** | “现在和过去趋势如何？” | 聚合数值时序，存储成本低，适合长期保留与告警 | `kubectl top` / Prometheus | `kubectl top` 必考；Prometheus 了解 |
 | **日志（Logs）** | “应用内部具体说了什么？” | 非结构化/JSON 文本，体积大，需分级与轮转 | `kubectl logs` / Loki / ES | **`kubectl logs --previous` 必考** |
 | **追踪（Traces）** | “一次跨服务请求慢在哪？” | 树状 Span 链路，按比例采样降低开销 | OpenTelemetry / Tempo / Jaeger | 生产必备（非 CKA 直接考题） |
@@ -82,7 +82,7 @@ flowchart TB
 Kubernetes 生态里存在两条完全不同的指标链路，很多初学者容易混淆：
 
 | 对比维度 | `metrics-server` | Prometheus 体系 |
-|---|---|---|
+|:---|:---|:---|
 | **核心定位** | 集群内**实时资源快照**（Core Metrics API：`metrics.k8s.io`） | **生产级时序监控平台**（自定义/业务/集群全量指标） |
 | **数据保留期** | **不落盘、无历史**（仅保留内存中最近约 1 分钟窗口） | 长期持久化（本地 TSDB + 远程对象存储 Thanos/Mimir/VM） |
 | **指标粒度** | 仅节点与 Pod/容器级 CPU、内存当前值 | 节点、Pod、cAdvisor、API Server、etcd、应用业务 QPS/延迟/错误率 |
@@ -191,6 +191,7 @@ kubectl logs <pod> --since=10m            # 只看最近 10 分钟输出
 ```
 
 **必须牢记两个边界**：
+
 1. 容器崩溃重启后，`kubectl logs <pod>` 只能看到**新启动的当前容器**输出；要看崩溃前的报错堆栈，必须加 **`--previous`**（简写 `-p`）。
 2. Pod 一旦被删除，节点上的容器日志文件会被垃圾回收，**`kubectl logs` 彻底失效**——这就是生产必须把日志“送出集群”集中存储的根本原因。
 
@@ -205,12 +206,12 @@ Kubernetes 约定：**容器直接把日志输出到 `stdout` / `stderr`**（推
   → kubelet 对外提供 kubectl logs 读取接口；日志采集 DaemonSet 统一尾随读取
 ```
 
-> **核心原则**：**“打日志 = 打 `stdout/stderr`”**。把日志写进容器内普通文件（或 `emptyDir`）会导致无法被 `kubectl logs` 直接查看，且容易写满节点磁盘触发 `DiskPressure` 驱逐。
+> **核心原则**：“**打日志 = 打 `stdout/stderr`**”。把日志写进容器内普通文件（或 `emptyDir`）会导致无法被 `kubectl logs` 直接查看，且容易写满节点磁盘触发 `DiskPressure` 驱逐。
 
 ### 15.3.3 两种集中采集模式对比
 
 | 维度 | DaemonSet 模式（节点级 · 主流默认） | Sidecar 模式（Pod 级 · 特殊场景） |
-|---|---|---|
+|:---|:---|:---|
 | **架构形态** | 每节点运行 1 个采集器（OTel Collector / Grafana Alloy / Vector / Fluent Bit），读取 `/var/log/containers/` | 每个业务 Pod 内多挂载 1 个辅助容器（或原生 Sidecar），共享 `emptyDir` 读取业务文件日志 |
 | **应用侵入性** | **零侵入**：业务只需写 `stdout/stderr`，运维统一纳管全集群 | 需修改每个工作负载 YAML 注入 Sidecar |
 | **资源开销** | 低（按节点数线性增长，与 Pod 密度解耦） | 高（随 Pod 数量翻倍，且多容器管理复杂） |
@@ -223,8 +224,8 @@ Kubernetes 约定：**容器直接把日志输出到 `stdout` / `stderr`**（推
 - **结构化与分级**：输出单行 JSON（含 `ts`、`level`、`msg`、`trace_id`、`service`），严格区分 `ERROR / WARN / INFO / DEBUG`，生产默认关闭 `DEBUG` 防日志爆炸。
 - **敏感信息脱敏**：严禁打印密码、Token、身份证号、银行卡号或完整的 Secret 内容。
 - **集中存储选型**：
-  - **Grafana Loki**：号称“日志界的 Prometheus”，**只对低基数标签（如 `namespace`、`app`、`env`）建索引，不对全文建倒排索引**，日志块压缩直存 S3/OSS 对象存储——存储成本仅为 ELK 的 `1/5–1/10`，且与 Grafana/Prometheus/Tempo 原生无缝下钻，是现代云原生首选。
-  - **Elasticsearch / OpenSearch（ELK）**：全文倒排索引极强，适合超复杂 ad-hoc 关键词模糊搜索、审计取证与长文本分析，但集群内存/磁盘与运维成本显著更高。
+    - **Grafana Loki**：号称“日志界的 Prometheus”，**只对低基数标签（如 `namespace`、`app`、`env`）建索引，不对全文建倒排索引**，日志块压缩直存 S3/OSS 对象存储——存储成本仅为 ELK 的 `1/5–1/10`，且与 Grafana/Prometheus/Tempo 原生无缝下钻，是现代云原生首选。
+    - **Elasticsearch / OpenSearch（ELK）**：全文倒排索引极强，适合超复杂 ad-hoc 关键词模糊搜索、审计取证与长文本分析，但集群内存/磁盘与运维成本显著更高。
 
 ```logql
 # Loki LogQL 典型排障查询：过滤 prod 命名空间 order-api 最近 5xx 错误 JSON 日志
@@ -304,7 +305,7 @@ flowchart TB
     style GRAF fill:#F5F5F5,stroke:#666666,stroke-width:2px
 ```
 
-> 读图要点：**OTel Collector 是解耦核心**——应用代码只向 Collector 输出一种标准协议（OTLP），后续无论底层后端从 Jaeger 换成 Tempo，还是从 ES 换成 Loki，**业务代码零改动**。同时 Collector 的 **`k8sattributes` 处理器**会自动给遥测数据打上 `namespace`、`pod`、`node`、`deployment` 标签，**尾部采样（Tail Sampling）**则可做到“正常 200ms 请求只留 1%，所有报错或慢请求 100% 保留”。
+> 读图要点：**OTel Collector 是解耦核心**——应用代码只向 Collector 输出一种标准协议（OTLP），后续无论底层后端从 Jaeger 换成 Tempo，还是从 ES 换成 Loki，**业务代码零改动**。同时 Collector 的 **`k8sattributes` 处理器**会自动给遥测数据打上 `namespace`、`pod`、`node`、`deployment` 标签，**尾部采样**（Tail Sampling）则可做到“正常 200ms 请求只留 1%，所有报错或慢请求 100% 保留”。
 
 ### 15.5.2 OTel Collector 最小管道配置与 LGTM 关联闭环
 
@@ -347,7 +348,7 @@ service:
 - **Logs → Traces**：在 Loki 看到 `NullPointerException` 或超时日志时，通过日志字段里的 `trace_id` 反向还原整条跨服务调用链。
 
 | 查询语言 | 对应后端 | 擅长场景 | 极简示例 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **PromQL** | Prometheus / Mimir | 趋势曲线、聚合统计、SLA/告警阈值 | `rate(http_requests_total{status=~"5.."}[5m])` |
 | **LogQL** | Grafana Loki | 关键字过滤、JSON 字段提取、错误聚类 | `{namespace="prod"} \|= "timeout" \| json` |
 | **TraceQL** | Grafana Tempo | 按服务、耗时或错误状态筛选跨链路火焰图 | `{status=error && duration>1s}` |
@@ -361,7 +362,7 @@ service:
 监控最忌“把所有指标全堆到大盘上”。生产设计应遵循两套业界经典模型，按层级拆解：
 
 | 方法论 | 适用层级 | 核心指标定义 | Kubernetes 典型映射 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **RED**（面向服务/请求） | 微服务、Gateway、API、前端 | **R**ate（请求速率/QPS）、**E**rrors（错误率）、**D**uration（延迟分布 P50/P95/P99） | `http_requests_total`、`http_request_duration_seconds_bucket`、Envoy Gateway 指标 |
 | **USE**（面向资源/节点） | Node、CPU、内存、磁盘、网络、etcd | **U**tilization（利用率）、**S**aturation（饱和度/排队）、**E**rrors（硬件/系统错误） | CPU Throttling、磁盘 IO wait、内存 Working Set / Limit、网络丢包、etcd fsync 延迟 |
 
@@ -372,13 +373,13 @@ service:
 “每天收 200 条微信/钉钉告警”等于没有告警（工程师会直接免打扰）。生产 Alertmanager 必须落实四条收敛规则：
 
 1. **分级路由（只把“可立即行动的症状”半夜叫人）**：
-   - **P0 / Critical（电话/短信，立即醒来）**：直接面向用户的 SLO 违背（如核心支付 5xx 错误率 > 1% 持续 5m、多控制面集群 API 不可用、磁盘即将 100% 写满）。
-   - **P1 / Warning（IM 群通知，工作时间处理）**：预测性/局部风险（如单节点 CPU 持续高水位、证书剩余 < 30 天、某非核心 Pod 重启次数增加）。
-   - **Info / Ticket（自动建单或大盘巡检，不弹窗）**：容量趋势、低优先级配置漂移。
+    - **P0 / Critical（电话/短信，立即醒来）**：直接面向用户的 SLO 违背（如核心支付 5xx 错误率 > 1% 持续 5m、多控制面集群 API 不可用、磁盘即将 100% 写满）。
+    - **P1 / Warning（IM 群通知，工作时间处理）**：预测性/局部风险（如单节点 CPU 持续高水位、证书剩余 < 30 天、某非核心 Pod 重启次数增加）。
+    - **Info / Ticket（自动建单或大盘巡检，不弹窗）**：容量趋势、低优先级配置漂移。
 2. **防抖动延迟（`for:`）**：所有告警规则必须设置合理的 `for` 窗口（如 `for: 5m`），避免瞬时毛刺误报。
 3. **Alertmanager 分组与抑制（`group_by` & `inhibit_rules`）**：
-   - **分组**：按 `cluster`、`namespace`、`alertname` 聚合，节点宕机时合并为 **1 条消息**而不是 50 条 Pod 告警。
-   - **抑制**：当触发 `NodeNotReady` 时，自动抑制该节点上所有衍生的 `PodPending` / `ContainerDown` 告警（只报根因，不报连带噪音）。
+    - **分组**：按 `cluster`、`namespace`、`alertname` 聚合，节点宕机时合并为 **1 条消息**而不是 50 条 Pod 告警。
+    - **抑制**：当触发 `NodeNotReady` 时，自动抑制该节点上所有衍生的 `PodPending` / `ContainerDown` 告警（只报根因，不报连带噪音）。
 4. **基于症状而非原因（SLO Burn Rate）**：优先对“错误预算消耗速率”告警（例如 5 分钟内烧掉了本月 2% 的故障预算），而非仅盯着“单台机器 CPU > 85%”。
 
 ```yaml
@@ -434,10 +435,10 @@ groups:
 本章配套两组实验：
 
 - **基础必做**：
-  - [实验 05“资源管理与监控”](../manual/05-performance-and-monitoring.md) Lab 1–2：安装 `metrics-server` 并验证 `kubectl top` 与 HPA 指标闭环（§15.2.1）
-  - [实验 10“故障排查”](../manual/10-troubleshooting.md) Lab 1：排查三板斧（`describe` 事件 / `logs --previous` / `events`）标准动作（§15.7）
+    - [实验 05“资源管理与监控”](../manual/05-performance-and-monitoring.md) Lab 1–2：安装 `metrics-server` 并验证 `kubectl top` 与 HPA 指标闭环（§15.2.1）
+    - [实验 10“故障排查”](../manual/10-troubleshooting.md) Lab 1：排查三板斧（`describe` 事件 / `logs --previous` / `events`）标准动作（§15.7）
 - **可选·进阶**：
-  - [实验 14“生产可观测性（可选·进阶）”](../manual/14-observability-optional.md)（3 个 Lab）：部署 `kube-prometheus-stack`（Prometheus + Grafana）→ 编写 `ServiceMonitor` 与执行 PromQL → 部署 DaemonSet 模式日志收集（§15.2.2–15.3.3）
+    - [实验 14“生产可观测性（可选·进阶）”](../manual/14-observability-optional.md)（3 个 Lab）：部署 `kube-prometheus-stack`（Prometheus + Grafana）→ 编写 `ServiceMonitor` 与执行 PromQL → 部署 DaemonSet 模式日志收集（§15.2.2–15.3.3）
 
 ---
 
@@ -490,6 +491,7 @@ groups:
         **RED** 面向业务与服务体验（Rate 请求速率、Errors 错误率、Duration 延迟分布），**USE** 面向底层基础设施资源（Utilization 利用率、Saturation 饱和度/排队、Errors 系统错误）（§15.6.1）。防告警风暴四大手段：① 严格分级路由（仅可立即行动的 P0/SLO 症状半夜弹窗）；② 合理设置 `for:` 防抖窗口；③ Alertmanager `group_by` 聚合推送；④ 配置 `inhibit_rules` 抑制（如 `NodeNotReady` 时屏蔽该节点下全部衍生 Pod 告警）（§15.6.2）。
 
 !!! tip "CKA 考点标注（域 5：故障排查 30% 数据底座）"
+
     - **必考命令**：`kubectl logs <pod> --previous`（以及 `-c <容器>`、`--tail`）、`kubectl top node / pod`、`kubectl get events -A --sort-by=.lastTimestamp`、`kubectl describe pod <pod>`（Events 段）
     - **必考机制**：`stdout/stderr` 标准日志路径、Event 临时性（1 小时 TTL）、`metrics-server` 与 `kubectl top` / HPA 依赖链路
     - **生产进阶（非 CKA 直接考题）**：OpenTelemetry Collector、Prometheus + `ServiceMonitor` + `PromQL`、Loki / Tempo / Grafana 关联与告警收敛

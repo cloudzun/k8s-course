@@ -108,7 +108,7 @@ spec:
 **访问模式（Access Modes）速查**——这是**底层存储硬件/协议的能力约束**，而非权限开关：
 
 | 模式 | 缩写 | 语义与约束 | 典型底层存储 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | `ReadWriteOnce` | **RWO** | 允许被**单个节点**以读写模式挂载（同一节点上的多个 Pod 可同时挂载） | 云盘（EBS/ESSD）、`local-path`、`hostPath` |
 | `ReadOnlyMany` | **ROX** | 允许被**多个节点**以只读模式同时挂载 | NFS、CephFS、只读快照云盘 |
 | `ReadWriteMany` | **RWX** | 允许被**多个节点**以读写模式同时挂载 | NFS、CephFS、Azure Files、EFS |
@@ -119,7 +119,7 @@ spec:
 **回收策略（Reclaim Policy）速查**——决定 PVC 被删除后 PV 与底层数据的命运：
 
 | 策略 | 行为 | 适用场景 |
-|---|---|---|
+| :--- | :--- | :--- |
 | **`Retain`（保留）** | PVC 删除后 PV 变为 `Released`，底层盘与数据**原样保留**；需管理员核查并手动清理 `spec.claimRef` 后才可复用或销毁 | **核心数据库与生产重要数据首选**（防止误删 `kubectl delete pvc` 酿成事故） |
 | **`Delete`（删除）** | PVC 删除后，控制器自动删除 PV 并调用存储插件**物理销毁底层盘或目录** | 动态供应的临时数据、可重建缓存、无状态 CI 工作空间 |
 | `Recycle`（已废弃） | 旧版执行 `rm -rf /volume/*` 后重置为 `Available` | 已淘汰，生产禁用，应由动态供应替代 |
@@ -141,7 +141,7 @@ spec:
       storage: 5Gi
 ```
 
-静态绑定时，控制面按照 **一对一独占** 原则匹配可用 PV，必须同时满足四项条件：
+静态绑定时，控制面按照**一对一独占**原则匹配可用 PV，必须同时满足四项条件：
 
 1. **PV 状态**：必须处于 `Available`
 2. **存储类一致**：`PV.spec.storageClassName` 与 `PVC.spec.storageClassName` 完全相等（含同为空字符串 `""`）
@@ -181,7 +181,7 @@ stateDiagram-v2
 ### 10.3.5 静态绑定 vs 动态供应
 
 | 维度 | 静态绑定（Static） | 动态供应（Dynamic） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 谁创建 PV | 管理员预先手工创建 | `StorageClass` 指定的 Provisioner 自动创建 |
 | 容量灵活性 | 固定死板（易浪费或不够匹配） | 按 PVC 请求精确创建（如要 `8Gi` 就建 `8Gi`） |
 | 运维成本 | 高，每新增服务都要提工单建盘 | 极低，声明 `storageClassName` 即用 |
@@ -303,7 +303,7 @@ kubectl get pvc mysqldata -w
 **VolumeSnapshot（`snapshot.storage.k8s.io/v1`）** 为有状态应用提供时间点一致快照能力，对象关系与 PV/PVC 高度对称：
 
 | 快照对象 | 级别 | 类比对象 | 职责 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | `VolumeSnapshotClass` | 集群级 | `StorageClass` | 声明快照驱动（`driver`）与删除策略（`deletionPolicy: Retain/Delete`） |
 | `VolumeSnapshot` | 命名空间级 | `PVC` | 用户提交的快照请求，指向源 PVC |
 | `VolumeSnapshotContent` | 集群级 | `PV` | 实际对应底层存储系统里的物理快照元数据 |
@@ -348,6 +348,7 @@ spec:
     **根因**：`StatefulSet` 的 `volumeClaimTemplates` 字段属于**不可变字段（Immutable）**——直接 `apply` 修改模板会被 API Server 校验拦下；同时，单纯手动扩大现有 3 个 PVC 虽能救急，却会导致以后扩容 `replicas: 4` 时新建出来的 `data-mysql-3` 依然只有 `50Gi`！
 
     **生产标准无损修复三步法**（零业务中断、不删 Pod）：
+
     1. **先扩现有全部 PVC**：逐个对 `data-mysql-0`、`data-mysql-1`、`data-mysql-2` 执行 `kubectl patch pvc ...` 扩容至 `100Gi`，确认状态全部完成扩容。
     2. **仅删除 StatefulSet 控制器壳子（保留运行中 Pod！）**：
        `kubectl delete statefulset mysql --cascade=orphan`
@@ -405,7 +406,7 @@ spec:
 ### 10.4.7 存储常见故障速查表
 
 | 现象 / 报错关键词 | 高概率根因 | 第一时间定位与修复 |
-|---|---|---|
+| :--- | :--- | :--- |
 | PVC 长期 `Pending`（无匹配 PV） | 静态绑定容量/访问模式/SC 不匹配，或漏写 `storageClassName: ""` | `kubectl describe pvc <名>` 看 `Events`，逐项核对四项匹配规则 |
 | PVC `Pending`（`waiting for first consumer`） | `WaitForFirstConsumer` 模式下尚未创建挂载该 PVC 的 Pod | **属正常等待状态**，部署引用它的 Pod 后会自动绑定 |
 | PVC 卡在 `Terminating` 删不掉 | 仍有运行中或未清理的 Pod 正在引用该 PVC（存储保护 finalizer） | `kubectl get pod -o json` 查引用者并先删除该 Pod |
@@ -423,14 +424,14 @@ spec:
 
 - **优点**：零外部依赖、部署极快、直写本地 SSD 延迟极低，是学习动态供应与单机试验的绝佳方案。
 - **三大局限（生产必须清醒认知）**：
-  1. **强绑定单节点**：节点宕机或 Pod 漂移时，其他节点访问不到该目录，Pod 永久卡在 `Pending`
-  2. **不支持 `RWX` 共享**：无法让多副本 Deployment 同时挂载同一个 PVC 读写（这正是实验 11 WordPress 水平扩展受限的根本原因）
-  3. **无副本冗余、无原生快照/硬配额**：底层盘损坏即数据丢失，且目录写入可能超出 PVC 声明容量
+    1. **强绑定单节点**：节点宕机或 Pod 漂移时，其他节点访问不到该目录，Pod 永久卡在 `Pending`
+    2. **不支持 `RWX` 共享**：无法让多副本 Deployment 同时挂载同一个 PVC 读写（这正是实验 11 WordPress 水平扩展受限的根本原因）
+    3. **无副本冗余、无原生快照/硬配额**：底层盘损坏即数据丢失，且目录写入可能超出 PVC 声明容量
 
 ### 10.5.2 主流存储方案对比
 
 | 方案 | 访问模式 | 冗余与容灾 | 性能与延迟 | 运维复杂度 | 典型适用场景 |
-|---|---|---|---|---|---|
+| :--- | :---: | :--- | :---: | :---: | :--- |
 | **`local-path` / Local PV** | RWO | 无（依赖应用自身主从复制） | 极高（本地 NVMe） | 低 | 教学实验、自带多副本的数据库/MQ（Kafka/ES/Cassandra） |
 | **NFS** | RWO / ROX / **RWX** | 视服务端而定（常单点） | 中（网络协议开销） | 低 | 自建集群多副本共享静态文件、WordPress 媒体库、低频归档 |
 | **公有云盘 CSI**（EBS/ESSD/PD） | RWO / RWOP | 高（云端三副本） | 高 | 极低（托管） | 公有云生产有状态服务、核心单实例数据库首选 |
@@ -529,6 +530,7 @@ flowchart TD
         无状态/共享型应用水平扩展时，新增副本往往被调度到不同节点；如果存储绑定在单节点（如 `local-path`），新节点上的副本就读不到共享数据，扩展便失去意义（§10.5.1）。对于每副本独占盘的 StatefulSet，直接修改 `volumeClaimTemplates` 会被 API Server 以不可变字段拒绝；正确无损步骤是：① 逐个 `patch` 现有 PVC 扩容（依赖 `allowVolumeExpansion: true`）；② `kubectl delete sts <name> --cascade=orphan` 仅删控制器保留运行中 Pod；③ 更新 YAML 的 `volumeClaimTemplates` 后重新 `apply` 接管现有 Pod（§10.4.6）。
 
 !!! tip "CKA 考点标注（域 4：存储 · 权重 10%）"
+
     - **必考操作**：`kubectl apply -f pv.yaml / pvc.yaml`、`kubectl get pv,pvc,sc`、`kubectl describe pvc <name>` 查看绑定事件、`kubectl patch pvc` 在线扩容、通过 `VolumeSnapshot` 创建/恢复 PVC
     - **必考机制**：PV/PVC 一对一绑定条件（容量/模式/`storageClassName: ""`）、四大访问模式（`RWO`/`ROX`/`RWX`/`RWOP`）、回收策略（`Retain` vs `Delete`）、StorageClass（`provisioner`/默认类/`WaitForFirstConsumer`/`allowVolumeExpansion`）
     - **高频场景题**：为应用配置持久化（静态 vs 动态）、将 PVC 挂入 Pod 特定路径、扩容现有 PVC 与 StatefulSet 模板、多副本共享存储选型

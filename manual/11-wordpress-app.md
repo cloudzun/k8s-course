@@ -34,7 +34,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 MySQL 数据库 | Secret + PVC 持久化 | 必做 |
 | Lab 2 发布 WordPress | Deployment + Service + PVC | 必做 |
 | Lab 3 水平扩展 | 多副本 + HPA | 必做 |
@@ -272,11 +272,13 @@ spec:
 
 !!! warning "生产避坑（大镜像拉取慢应对）"
     `wordpress:php8.2-apache` 镜像体积约 600MB，在国内网络下部分免费加速站可能限速。若拉取超时，可在运行节点用 `ctr` 预拉取后打标：
+
     ```bash
     ctr -n k8s.io images pull docker.m.daocloud.io/library/wordpress:php8.2-apache \
       && ctr -n k8s.io images tag docker.m.daocloud.io/library/wordpress:php8.2-apache \
          docker.io/library/wordpress:php8.2-apache
     ```
+
     拉取完成后删除卡住的 Pod 触发重建，kubelet 会直接使用本地镜像秒级启动。
 
 部署并暴露 Service：
@@ -492,6 +494,7 @@ HTTP 302 -> http://wp.example.com/wp-admin/install.php
 
 !!! note "传统 Ingress 对照与 ingress-nginx 退役说明"
     在存量老集群中，你可能仍会遇到以下 `networking.k8s.io/v1` Ingress 写法（**新集群严禁继续部署社区 `ingress-nginx`**，该仓库已于 **2026-03-24 归档退役**）：
+
     ```yaml
     apiVersion: networking.k8s.io/v1
     kind: Ingress
@@ -512,6 +515,7 @@ HTTP 302 -> http://wp.example.com/wp-admin/install.php
                 port:
                   number: 80
     ```
+
     迁移工具参考：`ingress2gateway print --providers=ingress-nginx` 可将存量 Ingress 自动转为标准 `Gateway` + `HTTPRoute` YAML 草案。
 
 **清理**
@@ -667,7 +671,7 @@ kubectl delete ns wordpress
 ## 本章小结
 
 | 实验 | 验证的知识点（对应实验） | 关键资源 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 MySQL 数据库 | Secret 密码（[实验 06](06-configmap-and-secret.md)）、PVC 持久化（[实验 08](08-storage.md)） | `mysql` Deployment、`mysql-pvc`、`mysql-pass` | 必做 |
 | Lab 2 发布 WordPress | env 注入（[实验 06](06-configmap-and-secret.md)）、`readinessProbe`（[实验 02](02-pod.md)）、Service/DNS（[实验 07](07-network-and-service.md)） | `wordpress` Deployment/Service、`wordpress-pvc` | 必做 |
 | Lab 3 水平扩展 | Deployment 扩缩容（[实验 03](03-workload-scheduling.md)）、HPA（[实验 05](05-performance-and-monitoring.md)） | `scale`、`autoscale --cpu=60%` | 必做 |
@@ -676,6 +680,7 @@ kubectl delete ns wordpress
 | Lab 6 WordPress 生产化 | PDB（[实验 04](04-resource-scheduling.md)）、配额（[实验 05](05-performance-and-monitoring.md)）、探针/preStop（[实验 02](02-pod.md)） | `PodDisruptionBudget`、`ResourceQuota`、`livenessProbe`、`preStop` | 可选·进阶 |
 
 **核心认知**：
+
 1. **完整链路**：`域名 → Gateway API（Gateway + HTTPRoute）→ Service → Deployment(Pod) → PVC / MySQL`——每一步缺一不可
 2. **数据与应用分离**：WordPress 前端无状态、数据库与上传文件进 PVC——这是云原生应用的根本设计原则
 3. **Secret 贯穿全程**：数据库密码只在 `mysql-pass` Secret 里定义一次，两端通过 `secretKeyRef` 引用，YAML 不存明文

@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 labels 和 nodeSelector | 标签定向调度 | 必做 |
 | Lab 2 节点亲和 nodeAffinity / Pod 亲和反亲和 | 表达式与分散 | 必做 |
 | Lab 3 taint 和 tolerations | 污点与容忍 | 必做 |
@@ -68,6 +68,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `replicas: 3`——先看它们**默认**被调度到哪些节点（对照组）
     - `selector.matchLabels: app: katacoda` + `template.metadata.labels`——Deployment 与 Pod 的标签匹配关系（[实验 03](03-workload-scheduling.md) 已学）
     - 此时**没有任何调度约束**——Pod 会分布到所有可调度节点
@@ -143,6 +144,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `spec.template.spec.nodeSelector: {proxy: enable}`——“我只接受带有 `proxy=enable` 标签的节点”
     - `nodeSelector` 与 `containers` 平级
     - 调度器匹配规则：节点必须**同时满足所有** `nodeSelector` 键值对；一个都不满足 → Pod 永远 `Pending`
@@ -278,6 +280,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `requiredDuringSchedulingIgnoredDuringExecution`：**硬性要求**，支持 `In`/`NotIn`/`Exists`/`DoesNotExist` 等操作符
     - `preferredDuringSchedulingIgnoredDuringExecution`：**软偏好**，`weight: 100` 加权偏好 `zone=east`（`node2`）
     - `IgnoredDuringExecution` 含义：**调度后节点标签变了也不驱逐**（“存量不动”原则）
@@ -334,6 +337,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `podAntiAffinity`：新 Pod 避免与匹配 `labelSelector` 的 Pod 部署在同一拓扑域
     - `topologyKey: kubernetes.io/hostname`：按**节点级**互斥（跨 AZ 高可用则用 `topology.kubernetes.io/zone`）
 
@@ -367,7 +371,7 @@ kubectl label node node3 zone-
 
 ## Lab 3 taint 和 tolerations
 
-> **目标**：给节点打**污点（`taint`）**驱逐其上负载，再给 Pod 加**容忍（`tolerations`）**让指定负载能调度回污点节点。
+> **目标**：给节点打**污点**（`taint`）驱逐其上负载，再给 Pod 加**容忍**（`tolerations`）让指定负载能调度回污点节点。
 > **验证概念**：`taint` 是节点侧的“拒绝标记”，`tolerations` 是 Pod 侧的“豁免许可”。本 Lab 用 `NoExecute` 效果（**立刻驱逐**节点上所有不容忍的 Pod），与 Lab 1 的 `nodeSelector` 形成对比。
 
 重新部署无约束的 `katacoda.yaml`（对照组）：
@@ -413,6 +417,7 @@ katacoda-56dbd65b59-nlzdq   1/1     Running   0          58s   10.244.104.35   n
 ```
 
 !!! info "观察点"
+
     - **三种 effect**：`NoSchedule`（拒绝新 Pod，不驱逐存量）、`NoExecute`（拒绝新 Pod **且立刻驱逐存量**）、`PreferNoSchedule`（尽量不调度，软约束）
     - `Unschedulable: false`——`taint` 不等于 `cordon`（Lab 4 讲 `cordon`/`drain`）
     - `node3` 上原有的 `katacoda` Pod 被立刻驱逐，Deployment 自动在 `node2` 上重建了 `nlzdq`
@@ -453,6 +458,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - 四个字段逐一对应污点 `aa=bb:NoExecute`：`key: "aa"`、`operator: "Equal"`、`value: "bb"`、`effect: "NoExecute"`
     - Pod 容忍完整覆盖节点污点时才能调度上去
 
@@ -506,6 +512,7 @@ cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): kube-s
 
 !!! info "观察点"
     首次 `drain` 报错是教学重点：
+
     - `node/node2 already cordoned`——`drain` 第一步（`cordon`）已执行
     - 报错原因：`node2` 上有 **DaemonSet 管理的 Pod**（`calico-node`、`kube-proxy`），需要显式加上 `--ignore-daemonsets`
 
@@ -614,6 +621,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `minAvailable: 2`——**最少可用数**（等价写法 `maxUnavailable: 1`，二选一）：3 副本应用最多允许 1 个同时下线
     - `selector.matchLabels: app: katacoda`——与 Deployment 的 `selector` 一致
     - 仅约束**自愿中断**（`drain`/升级/驱逐 API）
@@ -818,6 +826,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `operator: Exists` 只看 `key` 是否存在，不关心 `value`（master 污点无 value，用 `Equal` 会匹配不上）
     - 生产案例：`calico-node`、`kube-proxy` 等系统 DaemonSet 都带类似容忍（还记得 Lab 4 `drain` 时它们被 ignore 吗）
 
@@ -897,6 +906,7 @@ spread-demo-xxx4   1/1   Running   0   30s   10.244.x.x   node2
 ```
 
 !!! note "配置要点"
+
     - `topologyKey: kubernetes.io/hostname`——以节点为拓扑域（跨 AZ 用 `topology.kubernetes.io/zone`）
     - `maxSkew: 1`——任意拓扑域之间的副本数差不超过 1
     - `whenUnsatisfiable: ScheduleAnyway`——软约束；`DoNotSchedule` 为硬约束（可能 `Pending`）
@@ -963,6 +973,7 @@ compute-xx2 1/1   Running   0   30s  10.244.x.x   node3
 ```
 
 !!! note "配置要点"
+
     - `podAffinityTerm.labelSelector` 匹配目标 Pod 的标签（`app=cache`）、`topologyKey` 定义“同处”（`hostname`=同节点）
     - `preferred...`（软）尽量同节点，不满足也能调度
 
@@ -982,7 +993,7 @@ kubectl delete deployment cache compute
 本章通过 9 个实验，掌握了 Kubernetes 调度器的筛选与打分机制：
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 labels 和 nodeSelector | 节点打标签；`nodeSelector` 定向调度；标签删除只影响新 Pod | 节点标签、`nodeSelector`、`Pending` 排查 | 必做 |
 | Lab 2 节点亲和 nodeAffinity / Pod 亲和反亲和 | 硬性要求 vs 软偏好；副本跨节点高可用 | `matchExpressions`、`required`/`preferred`、`topologyKey` | 必做 |
 | Lab 3 taint 和 tolerations | 节点污点驱逐存量 Pod（`NoExecute`）；Pod 容忍豁免 | `taint`、`tolerations`、三种 effect | 必做 |

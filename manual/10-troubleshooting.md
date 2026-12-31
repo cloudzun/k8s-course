@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 排查三板斧 | `describe` / `logs` / `events` | 必做 |
 | Lab 2 排查 CrashLoopBackOff | 崩溃循环与退出码 | 必做 |
 | Lab 3 排查节点 NotReady | `kubelet` 心跳与日志定位 | 必做 |
@@ -632,7 +632,7 @@ kubectl delete svc probe-demo
 本章通过 8 个实验，将前 9 个实验的排障手段系统化为“**三板斧 + 分层排查 + 可靠性演练**”：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 排查三板斧 | `describe` / `logs` / `events` 取证顺序 | `kubectl describe`、`kubectl logs`、`kubectl get events` | 必做 |
 | Lab 2 排查 CrashLoopBackOff | `ImagePullBackOff` / `CrashLoopBackOff` 与退出码 | `ErrImagePull`、`logs --previous`、Exit Code 0/1/127/137/143 | 必做 |
 | Lab 3 排查节点 NotReady | `kubelet` 心跳决定节点状态；服务与日志定位 | `systemctl status kubelet`、`journalctl -u kubelet -n 50` | 必做 |
@@ -643,12 +643,14 @@ kubectl delete svc probe-demo
 | Lab 8 探针失败动态观察 | `readinessProbe` 摘流量 → 恢复回流量（不重启） | `0/1 READY`、`EndpointSlice <unset>`、`patch` 修复 | 推荐 |
 
 **核心认知**：
+
 1. **排查三板斧**：`describe` → `logs` → `events`，90% 的故障在前两步即可定位
 2. **报错信息就是答案**：`manifest not found`、`violates PodSecurity`、`exceeded quota`、`didn't match Pod's node affinity` 都直接指明根因
 3. **分层定位**：节点级（`NotReady` → `kubelet`）→ Pod 级（`ImagePullBackOff`/`CrashLoop` → `describe`/`logs`）→ 网络级（`EndpointSlice`/DNS → `selector`/CoreDNS）
 4. **可靠性三件套**：`maxUnavailable: 0` 零中断发布、`preStop` 优雅排空、PDB 驱逐保护
 
 **与前后实验的正确衔接**：
+
 - `describe` Events → [实验 04](04-resource-scheduling.md) `FailedScheduling`、[实验 05](05-performance-and-monitoring.md) `exceeded quota`、[实验 09](09-authentication-and-authorization.md) `Forbidden`/PSA 拒绝
 - 退出码与探针 → [实验 02](02-pod.md) Lab 8/9/10（探针、`preStop`/143、`OOM`/137）
 - Service / `EndpointSlice` / DNS → [实验 07](07-network-and-service.md) 网络与 Gateway API 全链路

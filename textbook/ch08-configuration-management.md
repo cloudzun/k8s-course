@@ -40,6 +40,7 @@
 > 云原生应用设计铁律：**代码/镜像与配置严格分离**——用同一份不可变镜像，通过运行时动态注入不同配置驱动所有环境。
 
 Kubernetes 提供两个同构但安全等级不同的原生对象：
+
 - **ConfigMap**：承载**非敏感配置**（地址、端口、开关、日志级别、完整配置文件）。
 - **Secret**：承载**敏感凭据**（数据库密码、API Token、TLS 私钥、镜像仓库凭据）。
 
@@ -65,6 +66,7 @@ data:
 ```
 
 常见创建方式：
+
 - 字面量：`kubectl create configmap app-config --from-literal=LOG_LEVEL=info`
 - 单文件：`kubectl create configmap app-config --from-file=app.conf`
 - 整目录：`kubectl create configmap app-config --from-file=conf.d/`（目录下每个文件名作为一个键）
@@ -121,7 +123,7 @@ spec:
 ### 8.2.4 两种消费方式对比与选型
 
 | 对比维度 | 卷挂载（Volume） | 环境变量（`env` / `envFrom`） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 呈现形态 | 键 → 目录内文件 | 键 → 进程环境变量 |
 | 适用配置 | 多行配置文件（Nginx/Prometheus/YAML） | 少量键值开关、端口、简单连接串 |
 | **热更新能力** | **支持（`subPath` 除外）** | **不支持（必须重启 Pod）** |
@@ -180,6 +182,7 @@ sequenceDiagram
 ```
 
 > 读图要点：
+>
 > 1. **零撕裂原子切换**：因为所有业务文件都软链到 `..data/<key>`，而 Linux 的 `rename(2)` 系统调用是**原子操作**，应用任何时刻读取到的要么全是旧配置、要么全是新配置。
 > 2. **存在同步延迟**：热更新并非瞬间完成，最大延迟约等于 `kubelet` 的同步周期（`--sync-frequency`，默认 1 分钟）叠加 ConfigMap 缓存 TTL（默认约 1 分钟），通常需要几十秒到 1–2 分钟生效。
 > 3. **应用侧责任**：Kubernetes 只负责把磁盘上的文件内容替换掉；**进程是否重新加载新内容，取决于应用代码本身**（如使用 `fsnotify`/`inotify` 监听或响应 `SIGHUP`）。
@@ -201,6 +204,7 @@ volumeMounts:
 
 !!! tip "规避方案"
     需要热更新的单文件配置，**绝不要用 `subPath`**：
+
     - 方案 A：挂载整个独立子目录（如 `/etc/nginx/conf.d/`），让应用程序加载该目录；
     - 方案 B：若应用必须保留原目录其他文件，使用 `ConfigMap` + `subPath` 但搭配 **Reloader**（§8.2.7）在配置变更时自动滚动重启 Pod。
 
@@ -249,7 +253,7 @@ kubectl get secret mysql-pass -o jsonpath='{.data.password}' | base64 -d
 ### 8.3.3 Secret 的四种核心类型
 
 | `type` 类型 | 典型用途 | 必须包含的键名 | 系统消费方式 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `Opaque`（默认） | 通用敏感信息（密码、Token、API Key） | 任意自定义键 | `secret` 卷挂载 / `secretKeyRef` 环境变量 |
 | `kubernetes.io/tls` | HTTPS TLS 证书与私钥 | 固定 **`tls.crt`** + **`tls.key`** | `Gateway.spec.listeners[].tls.certificateRefs` / 存量 Ingress `spec.tls[].secretName` |
 | `kubernetes.io/dockerconfigjson` | 私有镜像仓库认证凭据 | 固定 **`.dockerconfigjson`** | Pod 的 `spec.imagePullSecrets` |
@@ -367,7 +371,7 @@ spec:
 ### 8.4.3 外部密钥方案选型对比矩阵
 
 | 对比维度 | External Secrets Operator（ESO） | Secrets Store CSI Driver | Sealed Secrets / SOPS |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **核心形态** | 同步生成原生 K8s Secret | CSI 卷直挂 `tmpfs` 内存盘 | Git 内保存加密密文，集群内解密 |
 | **是否落盘 `etcd`** | 是（必须配 `etcd` 静态加密） | **否**（默认不建 K8s Secret） | 是（解密后仍生成 K8s Secret） |
 | **支持 `env` 注入** | 原生支持 | 默认不支持（须开可选同步） | 原生支持 |
@@ -385,7 +389,7 @@ spec:
 学习完 ConfigMap 与 Secret 后，需要把它们与第 4 章的 **Downward API** 放在一张图里彻底分清边界：
 
 | 注入来源 | 数据归属 | 典型内容 | 回答的问题 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **ConfigMap** | 外部非敏感配置 | 数据库地址、超时阈值、开关、配置文件 | 应用“要什么环境配置” |
 | **Secret** | 外部敏感凭据 | 密码、API Token、TLS 证书、仓库凭据 | 应用“凭什么认证授权” |
 | **Downward API** | **Pod 自身元数据** | Pod 名、Namespace、Pod IP、节点名、Labels/Annotations、资源配额 | 应用“**我自己是谁**” |
@@ -502,6 +506,7 @@ flowchart LR
         金融平台应选 **Secrets Store CSI Driver**：它直接由节点 `DaemonSet` 从外部保险库拉取密钥挂载进 Pod 内存盘 `tmpfs`，默认完全不创建 Kubernetes Secret、不落盘 `etcd`。通用微服务平台应选 **External Secrets Operator（ESO）**：它将外部密钥同步为标准 K8s Secret，零改造成本兼容 `env`、Gateway/Ingress `tls` Secret 与现有 Helm 生态，且在外部密钥库短暂抖动时仍保留集群内缓存（§8.4.3）。
 
 !!! tip "CKA 考点标注（域 1/2 配置管理 · 域 5 排障）"
+
     - **必考操作**：`kubectl create configmap` / `secret`（`--from-literal` / `--from-file`）、`kubectl create secret tls` / `docker-registry`、`kubectl get secret -o jsonpath='{.data.xxx}' | base64 -d`
     - **必考配置**：`configMapKeyRef` / `secretKeyRef`（`env`）、`envFrom`、`configMap` / `secret` 卷挂载、`spec.imagePullSecrets`、`fieldRef`（Downward API）
     - **必考认知**：卷挂载热更新（`..data` 原子切换）vs `env` / `subPath` 需重启、base64 是编码不是加密

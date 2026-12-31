@@ -8,7 +8,7 @@
   <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1/2/3 安全与策略（高频必考）</span></div>
 </div>
 
-> 本章讲解安全模型的**第三道门（准入控制）**与**容器/供应链级安全加固**——第 11 章管“谁能访问集群”（认证与授权），本章管“提交的 YAML 合不合规、容器镜像可不可信、进程跑得安不安全”。全章基于 **Kubernetes v1.38**，全面升级 **Pod Security Admission（`v1.38` 版本锁定）** 与原生 **ValidatingAdmissionPolicy（CEL 表达式准入策略，GA）**，并涵盖 Cosign/Sigstore 镜像签名与现代容器运行时基线。配套 [实验 09“认证与授权”](../manual/09-authentication-and-authorization.md) Lab 7–8。
+> 本章讲解安全模型的**第三道门**（准入控制）与**容器/供应链级安全加固**——第 11 章管“谁能访问集群”（认证与授权），本章管“提交的 YAML 合不合规、容器镜像可不可信、进程跑得安不安全”。全章基于 **Kubernetes v1.38**，全面升级 **Pod Security Admission（`v1.38` 版本锁定）** 与原生 **ValidatingAdmissionPolicy（CEL 表达式准入策略，GA）**，并涵盖 Cosign/Sigstore 镜像签名与现代容器运行时基线。配套 [实验 09“认证与授权”](../manual/09-authentication-and-authorization.md) Lab 7–8。
 
 ## 学习目标
 
@@ -31,6 +31,7 @@
 第 11 章的三道门中，**准入控制（Admission Control）发生在认证和授权之后、对象写入 `etcd` 之前**——它是资源落盘前的最后一道技术闸门。更细粒度地看，准入阶段本身分为两个严格有序的阶段：**先修改（Mutating），再做对象 Schema 校验，最后做合规校验（Validating）**。
 
 <!-- 原 ASCII 图已转为 Mermaid -->
+
 ```mermaid
 flowchart LR
     auth["认证 + 授权\n（第 11 章）"] --> mut["阶段 1：Mutating\n· 内置修改控制器\n· MutatingWebhook\n（如注入默认值/Sidecar）"]
@@ -52,7 +53,7 @@ flowchart LR
 ### 12.1.2 内置准入控制器（前后知识点的汇聚点）
 
 | 准入控制器 | 类型 | 核心职责 | 关联章节 |
-|---|---|---|---|
+|:---|:---:|:---|:---|
 | `LimitRange` | Mutating + Validating | 给未写资源的容器自动填默认值 + 拦截单 Pod 资源超限 | 第 7 章 |
 | `ResourceQuota` | Validating | 拦截命名空间累计资源/对象数量超配（`exceeded quota`） | 第 7 章 |
 | `ServiceAccount` | Mutating | 校验 SA 存在性并按需注入 Bound Token 投影卷 | 第 11 章 |
@@ -75,7 +76,7 @@ flowchart LR
 PSA 将官方《Pod Security Standards（PSS）》固化为三个标准安全级别：
 
 | 级别 | 安全定位 | 核心限制与要求（逐级叠加） | 适用场景 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **`privileged`** | 完全放开 | 无任何限制，等同于不启用 PSA | 极少数系统组件命名空间（如 `kube-system`、CNI/CSI 驱动） |
 | **`baseline`** | **最小安全底线（默认推荐）** | 禁止 `privileged: true`、`hostNetwork`/`hostPID`/`hostIPC`、`hostPath`、特权端口（非标准）、危险 `capabilities`（如 `SYS_ADMIN`）等 | **大多数常规业务命名空间的起步标准** |
 | **`restricted`** | **纵深加固（核心/多租户）** | 包含 `baseline` 全部限制 **+** 强制 `runAsNonRoot: true`、`allowPrivilegeEscalation: false`、`capabilities.drop: ["ALL"]`（仅允许 `add: ["NET_BIND_SERVICE"]`）、`seccompProfile.type: RuntimeDefault`（或 `Localhost`）及受限卷类型 | **生产核心业务、金融、多租户共享集群与新上线微服务** |
@@ -85,7 +86,7 @@ PSA 将官方《Pod Security Standards（PSS）》固化为三个标准安全级
 **PSS 核心控制项对照速查**：
 
 | 检查维度 | `privileged` | `baseline` | `restricted` |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | `hostNetwork` / `hostPID` / `hostIPC` | 允许 | **禁止** | **禁止** |
 | `securityContext.privileged: true` | 允许 | **禁止** | **禁止** |
 | `capabilities` | 无限制 | 仅允许默认安全子集（禁 `SYS_ADMIN`/`NET_ADMIN` 等） | **必须 `drop: ["ALL"]`**，仅允许 `add: ["NET_BIND_SERVICE"]` |
@@ -99,10 +100,10 @@ PSA 将官方《Pod Security Standards（PSS）》固化为三个标准安全级
 
 ### 12.2.2 实施方式：命名空间标签与 `v1.38` 版本锁定
 
-PSA 通过给 **Namespace 打标签** 生效，包含三个**动作**（可同时叠加使用）：
+PSA 通过给 **Namespace 打标签**生效，包含三个**动作**（可同时叠加使用）：
 
 | 动作标签 | 违规行为 | 典型用途 |
-|---|---|---|
+|:---|:---|:---|
 | `pod-security.kubernetes.io/enforce` | **直接拒绝创建**（返回 `403 Forbidden`） | 已经改造合规的命名空间强卡红线 |
 | `pod-security.kubernetes.io/audit` | 允许创建，但写入 **API Server 审计日志** | 存量业务盘点与长期安全合规追踪 |
 | `pod-security.kubernetes.io/warn` | 允许创建，但向客户端终端返回 **Warning 警告** | 开发者联调提示与上线前灰度观察 |
@@ -145,6 +146,7 @@ privileged (container "bad" must not set securityContext.privileged=true)
 过去多年，PSA 只能管“Pod 安全”这一件事；如果想强制实施“**所有业务镜像必须来自公司内网 Harbor**”“**禁止使用 `:latest` 标签**”“**所有 Deployment 至少 2 副本**”这类组织级策略，唯一办法是部署外部 `ValidatingAdmissionWebhook`（例如 Kyverno 或 OPA Gatekeeper）。
 
 但外部 Webhook 有三个绕不开的工程痛点：
+
 1. **网络延迟与可用性放大**：每次 API 写请求都要跨网络调一次外部策略 Pod；一旦 Webhook Pod 崩溃且配置了 `failurePolicy: Fail`，**整个集群控制面都可能锁死**（甚至连修复 Webhook 自己的更新都被拦住！）。
 2. **TLS 证书运维负担**：Webhook Server 必须持续维护与轮换自签 TLS 证书及 `caBundle`。
 3. **资源开销**：为了保证控制面高可用，策略控制器本身往往需要多副本 HA 部署与监控。
@@ -208,7 +210,7 @@ spec:
 ### 12.3.4 全景对比：PSA vs CEL 原生策略 vs Webhook（Kyverno / OPA）
 
 | 对比维度 | 内置 PSA | `ValidatingAdmissionPolicy`（CEL） | Kyverno / OPA Gatekeeper |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **执行位置** | `kube-apiserver` 进程内 | `kube-apiserver` 进程内 | 外部 Webhook Pod（HTTP 回调） |
 | **延迟与故障域** | 极低，无外部依赖 | **极低（微秒/毫秒级），零控制面锁死风险** | 相对较高，需保障 Webhook HA 与证书 |
 | **策略语言** | 预置 3 级别（不可自定义） | **CEL 表达式**（简洁强类型，非图灵完备） | Kyverno：YAML 声明式；OPA：Rego（表达力极强） |
@@ -218,8 +220,9 @@ spec:
 | **策略报告/CLI** | 靠 `audit`/`warn` | 轻量原生 | 生态完善（`PolicyReport` CRD、CI 离线测试） |
 
 > **选型决策逻辑**：
+>
 > - **第一层（必开）**：用内置 **PSA** 定死 Pod 安全底线（`baseline` / `restricted` + 锁定 `v1.38`）。
-> - **第二层（优先）**：纯资源校验规则（镜像仓库白名单、禁 `:latest`、必带 `limits`、命名规范）优先用 **原生 `ValidatingAdmissionPolicy`（CEL）**，性能最优、运维零负担。
+> - **第二层（优先）**：纯资源校验规则（镜像仓库白名单、禁 `:latest`、必带 `limits`、命名规范）优先用**原生 `ValidatingAdmissionPolicy`**（CEL），性能最优、运维零负担。
 > - **第三层（按需）**：需要自动注入/生成资源（Mutate/Generate）、跨资源查外部数据、校验 Cosign 镜像签名或统一合规大盘报告时，再引入 **Kyverno**（YAML 友好，上手快）或 **OPA Gatekeeper**（跨云/微服务统一 Rego 策略复用）。
 
 #### 进阶技巧：`matchConditions` 豁免与 Kyverno 对照示例
@@ -358,7 +361,7 @@ spec:
 **关键字段速查表**：
 
 | 字段 | 作用与防什么 | 生产标准建议 |
-|---|---|---|
+|:---|:---|:---|
 | `runAsNonRoot: true` + `runAsUser: 1000` | 禁止 UID 0 启动并明确固定非特权 UID，防 root 权限滥用 | **必填组合**（单写 `runAsUser` 易被改回 0；单写 `runAsNonRoot` 对默认 root 镜像会启动失败） |
 | `readOnlyRootFilesystem: true` | 容器镜像层只读，防恶意写入/篡改二进制 | 搭配 `emptyDir`（挂载 `/tmp`、`/var/cache`）使用 |
 | `capabilities.drop: ["ALL"]` | 剥离 `SYS_ADMIN`、`NET_RAW` 等高危内核能力 | 搭配 `add: ["NET_BIND_SERVICE"]`（若非必要，端口改用 8080 连 add 都不需要） |
@@ -421,13 +424,14 @@ flowchart LR
     **根因**：官方基础镜像 `nginx:1.27` 的 `Dockerfile` 默认 `USER root`（因为需要写 `/var/cache/nginx`、`/var/run/nginx.pid` 并绑定 80 端口）。只写 `runAsNonRoot: true` 而不更换镜像或设置非特权 `runAsUser`，`kubelet` 在启动容器时会直接拦截。
 
     **修复方案（按推荐优先级）**：
+
     1. **首选**：改用非 root 官方镜像（如 `nginxinc/nginx-unprivileged:1.27`，默认以 UID `101` 监听 `8080` 端口），同时为 `/var/cache/nginx` 与 `/var/run` 挂载可写 `emptyDir`。
     2. **备选**：若为短期难以改造的遗留 root 镜像，优先评估是否可启用 `hostUsers: false`（User Namespace 隔离）；否则将该老应用临时放入独立命名空间并设置为 `enforce=baseline` + `warn=restricted`，制定限期改造计划，**绝不为单个老应用把整个生产命名空间降级成 `privileged`**！
 
 #### 准入与容器安全故障速查表
 
 | 报错关键词 / 现象 | 高概率根因 | 第一时间定位与修复 |
-|---|---|---|
+|:---|:---|:---|
 | `violates PodSecurity "baseline:v1.38"` | 命名空间开启了 `enforce=baseline`，清单含 `privileged`/`hostPath`/`hostNetwork` 等 | 按报错提示逐项移除高危字段，确需特权的系统组件迁移至专属 ns |
 | `violates PodSecurity "restricted:v1.38"` | 缺少 `runAsNonRoot`/`allowPrivilegeEscalation: false`/`drop: ["ALL"]`/`seccompProfile` | 对照 §12.4.1 模板补齐 Pod/容器级 `securityContext` |
 | `CreateContainerConfigError`（runAsNonRoot） | 设了 `runAsNonRoot: true`，但基础镜像默认 `USER root` 且未指定非零 UID | 更换 unprivileged 镜像或显式设非零 `runAsUser` 并挂载可写 `emptyDir` |
@@ -464,12 +468,12 @@ flowchart LR
 1. 准入控制在请求处理流程的哪个位置？“补默认值”和“拒绝请求”分别是哪类控制器？为什么 Mutating 必须排在 Validating 之前？
 
     ??? success "查看参考答案"
-        准入控制位于认证和授权之后、对象持久化写入 `etcd` 之前（§12.1.1）。“补默认值”是 **Mutating（修改型）**控制器（如 `LimitRange` 填默认 `requests`、`ServiceAccount` 挂 Token）；“拒绝请求”是 **Validating（校验型）**控制器（如 `ResourceQuota` 超限、PSA 违规、CEL 策略拦截）。Mutating 必须排在 Validating 之前，因为校验需要针对“已经修改定型的最终对象”执行，既防止未补默认值前误拒，也防止 Mutating 注入的内容（如 Sidecar 容器）绕过安全检查。
+        准入控制位于认证和授权之后、对象持久化写入 `etcd` 之前（§12.1.1）。“补默认值”是 **Mutating**（修改型）控制器（如 `LimitRange` 填默认 `requests`、`ServiceAccount` 挂 Token）；“拒绝请求”是 **Validating**（校验型）控制器（如 `ResourceQuota` 超限、PSA 违规、CEL 策略拦截）。Mutating 必须排在 Validating 之前，因为校验需要针对“已经修改定型的最终对象”执行，既防止未补默认值前误拒，也防止 Mutating 注入的内容（如 Sidecar 容器）绕过安全检查。
 
 2. 第 7 章的 `exceeded quota` 报错，是哪道门拦下的？为什么不是授权问题？
 
     ??? success "查看参考答案"
-        是第三道门——**准入控制（Admission）**拦下的（§12.1.2）。用户已经通过了身份验证（认证）并拥有创建 Pod 的 RBAC 权限（授权），但在写入 `etcd` 前被 `ResourceQuota`（Validating 准入控制器）检查出命名空间累计资源超出上限，因此以 `Forbidden / exceeded quota` 拒绝。
+        是第三道门——**准入控制**（Admission）拦下的（§12.1.2）。用户已经通过了身份验证（认证）并拥有创建 Pod 的 RBAC 权限（授权），但在写入 `etcd` 前被 `ResourceQuota`（Validating 准入控制器）检查出命名空间累计资源超出上限，因此以 `Forbidden / exceeded quota` 拒绝。
 
 3. `baseline` 和 `restricted` 的核心区别是什么？生产默认推荐哪个？为什么要给 PSA 标签加 `enforce-version=v1.38`？
 
@@ -494,9 +498,10 @@ flowchart LR
 7. 相比传统的 Kyverno / OPA Webhook，Kubernetes 原生 `ValidatingAdmissionPolicy`（CEL）最大的三个优势是什么？什么场景下仍需要外部策略引擎？
 
     ??? success "查看参考答案"
-        三大优势：① **进程内执行，极低延迟**（无需跨网络调 HTTP Webhook）；② **高可用与零死锁风险**（不依赖外部策略 Pod 存活，避免 `failurePolicy: Fail` 锁死控制面）；③ **零证书运维与零额外组件**（无需维护 TLS 轮换与 `caBundle`）（§12.3.1）。当需要 **Mutate（自动注入/改写字段）**、**Generate（自动派生配套资源）**、**外部网络校验（如验证 Cosign 镜像签名）**或完整 `PolicyReport` 合规报告时，仍需引入 Kyverno 或 OPA Gatekeeper（§12.3.4）。
+        三大优势：① **进程内执行，极低延迟**（无需跨网络调 HTTP Webhook）；② **高可用与零死锁风险**（不依赖外部策略 Pod 存活，避免 `failurePolicy: Fail` 锁死控制面）；③ **零证书运维与零额外组件**（无需维护 TLS 轮换与 `caBundle`）（§12.3.1）。当需要 **Mutate（自动注入/改写字段）**、**Generate（自动派生配套资源）**、**外部网络校验**（如验证 Cosign 镜像签名）或完整 `PolicyReport` 合规报告时，仍需引入 Kyverno 或 OPA Gatekeeper（§12.3.4）。
 
 !!! tip "CKA 考点标注（域 1/2/3 · 准入与容器安全）"
+
     - **必考操作**：`kubectl label ns <ns> pod-security.kubernetes.io/enforce=baseline`（含 `enforce-version=v1.38`）、编写 `SecurityContext` 加固组合、创建 `docker-registry` Secret 并挂载 `imagePullSecrets`、阅读/应用 `ValidatingAdmissionPolicy`（CEL）与 Binding
     - **必考机制**：Mutating → Validating 顺序、PSA 三级别三动作与版本锁定、CEL 原生策略 vs Webhook 选型、`runAsNonRoot` + `runAsUser` + `drop: ["ALL"]` + `seccompProfile: RuntimeDefault`
     - **高频场景题**：按 `restricted` 标准加固 Pod、排查老镜像在 PSA 命名空间下启动失败、用 CEL 禁止 `:latest` 镜像或强制指定仓库前缀

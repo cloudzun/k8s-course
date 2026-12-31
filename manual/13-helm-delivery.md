@@ -15,6 +15,7 @@
 
 !!! warning "Helm v4 版本升级与 Helm v3 EOL 说明"
     本课程全面适配 **Helm v4.3.3**。官方 **Helm v3 将于 2027 年 2 月结束生命周期（EOL）**，不再接收安全修复。**Helm v4 核心变化**：
+
     - 默认启用 **Server-Side Apply（SSA）**（替代旧的客户端 3-way strategic merge patch，减少字段冲突）
     - `--wait` 默认基于 `kstatus` 状态机判定资源就绪（对 CRD/Gateway 等自定义资源判定更准确）
     - 全面强化 **OCI Registry** 分发与供应链验证（如 `oci://` 协议一等公民支持）
@@ -28,7 +29,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 认识 Chart 结构并打包 | `Chart.yaml`/`values.yaml`/`templates` 解剖 + `helm create`/`package` | 必做 |
 | Lab 2 install / upgrade / rollback | Release 全生命周期（revision 回滚与 SSA 观察） | 必做 |
 | Lab 3 values 多环境 + Kustomize（推荐） | `-f` 环境覆盖 + `kubectl apply -k` | 推荐 |
@@ -90,6 +91,7 @@ replicas: {{ .Values.replicaCount }}
 
 !!! note "配置要点"
     模板与 values 的对应（教材 §17.2.3）：
+
     - `values.yaml` 里的 `replicaCount: 1`、`image.repository: nginx` → 模板里 `{{ .Values.replicaCount }}`、`{{ .Values.image.repository }}`
     - `{{ .Values.image.tag | default .Chart.AppVersion }}`：管道语法，tag 为空时回退使用 Chart 的 `appVersion`
     - **模板不写死数值，values 提供默认值**——这就是“一套 Chart 跑所有环境”的基础
@@ -286,6 +288,7 @@ kz-web   3/3     3            3           10s
 
 !!! note "配置要点"
     Kustomize 核心思路（教材 §17.3）：
+
     - `base/kustomization.yaml` 声明“包含哪些标准资源”（一份 base）
     - `overlays/prod/kustomization.yaml` 声明“基于 base + 差异补丁”（`replicas` 覆盖副本数）
     - `kubectl apply -k`（`k` 即 kustomize）直接渲染并应用——**无模板语言，纯 YAML 叠加**
@@ -304,12 +307,13 @@ rm -rf kustomize-demo myapp
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 认识 Chart 结构并打包 | Chart 目录结构；模板 + values 渲染；OCI 打包 | `helm create/package/template`、`{{ .Values.xxx }}` | 必做 |
 | Lab 2 install / upgrade / rollback | Release 生命周期；revision 回滚；SSA 默认托管 | `helm install/upgrade/rollback/history/list/uninstall` | 必做 |
 | Lab 3 values 多环境 + Kustomize | 一套 Chart 跑多环境；base/overlay 定制 | `-f values-prod.yaml`、`kubectl apply -k` | 推荐 |
 
 **核心认知**：
+
 1. **Chart = 模板 + 默认值**：`templates/` 写结构、`values.yaml` 写变化——`helm template` 先渲染后安装是排障利器
 2. **Release 有 revision**：install=rev1、upgrade=rev2、rollback 一键回滚——**应用级回滚**（对比 [实验 03](03-workload-scheduling.md) 资源级 rollout）
 3. **values 优先级**：`--set` > `-f` 文件 > 默认值
@@ -317,6 +321,7 @@ rm -rf kustomize-demo myapp
 5. **Helm vs Kustomize**：分发/装第三方 → Helm；项目内多环境叠加 → Kustomize（`apply -k`）
 
 **与后续/相关实验的衔接**：
+
 - [实验 07 网络与 Gateway API](07-network-and-service.md)：Lab 5 使用 Helm + OCI 安装 Envoy Gateway v1.10
 - [实验 09 认证与授权](09-authentication-and-authorization.md)：Lab 6 使用 Helm 安装 Kubernetes Dashboard
 - [实验 14 生产可观测性](14-observability-optional.md)：使用 Helm 安装 `kube-prometheus-stack` 监控栈

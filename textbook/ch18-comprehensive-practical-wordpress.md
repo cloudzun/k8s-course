@@ -14,7 +14,7 @@
 
 学完本章，你应该能够：
 
-1. 从业务需求出发设计生产风格 Web 应用的集群架构，贯彻**“数据与应用分离”**原则
+1. 从业务需求出发设计生产风格 Web 应用的集群架构，贯彻“**数据与应用分离**”原则
 2. 独立逐层落地完整资源链：**Secret / PVC / StatefulSet（数据层）→ Deployment / 探针 / preStop（应用层）→ Service / Gateway API（访问层）→ HPA（扩展层）→ PDB / ResourceQuota / NetworkPolicy（保护与隔离层）**
 3. 准确解释多副本共享存储（`local-path` RWO vs NFS / 云盘 RWX）的物理边界与生产选型
 4. 执行“通不通、丢不丢、够不够”三层验证体系，并按“先入口、再应用、后数据”的规范顺序清理
@@ -32,7 +32,7 @@
 将其拆解为六个技术子问题，逐一映射至全书机制：
 
 | 子问题 | 生产技术决策 | 机制来源 |
-|---|---|---|
+|:---|:---|:---|
 | **数据库怎么跑？** | MySQL `StatefulSet` + 独立 `volumeClaimTemplates` PVC + Headless Service | 第 5 章、第 10 章 |
 | **密码怎么管？** | `Secret` 注入环境变量（YAML 零明文，生产建议开启静态加密） | 第 8 章、第 13 章 |
 | **前端应用怎么跑？** | WordPress `Deployment` 多副本 + 三类探针 + `preStop` + `resources` | 第 4 章、第 5 章 |
@@ -102,8 +102,9 @@ flowchart TB
 > 读图要点：**一条受控入口、两条清晰边界、一道内网防火墙**。外部 HTTPS 流量先经过 **Gateway API（Envoy Gateway）** 完成 TLS 终止与域名匹配，再转发至 `wordpress-svc` 均衡到多个无状态前端副本；前端仅通过 `NetworkPolicy` 放行的 `3306` 端口访问 `mysql` Headless Service 背后的 `mysql-0` 有状态实例。
 
 !!! abstract "核心架构原则：能无状态就无状态，必须有状态就给它最稳妥的家"
-    - **前端（WordPress）**删了重建不影响业务连续性 → 用 `Deployment`，可自由滚动更新与弹性扩缩。
-    - **数据库（MySQL）**数据必须持久、网络身份必须稳定 → 用 `StatefulSet` + 独立 PVC + `Secret` 凭据。
+
+    - **前端**（WordPress）删了重建不影响业务连续性 → 用 `Deployment`，可自由滚动更新与弹性扩缩。
+    - **数据库**（MySQL）数据必须持久、网络身份必须稳定 → 用 `StatefulSet` + 独立 PVC + `Secret` 凭据。
     - **分离的收益**：前端放心高频迭代与扩缩容，核心数据层保持稳固与最小变更面。
 
 ---
@@ -379,45 +380,51 @@ spec:
 ### 18.3.1 三层验证框架（通不通、丢不丢、够不够）
 
 1. **全链路连通验证（“通不通”）**
-   ```bash
-   # 检查 Gateway 与 HTTPRoute 状态（必须 Accepted: True / ResolvedRefs: True）
-   kubectl get gateway,httproute -n wp
-   kubectl describe httproute wp-route -n wp
 
-   # 携带域名请求入口（WordPress 首次访问根路径返回 302 跳转安装页）
-   curl -i -H "Host: wp.example.com" http://<GATEWAY_NODE_IP>:<HTTP_PORT>/wp-admin/install.php
-   ```
-   预期返回 HTTP 200 与 WordPress 安装页面，一次证明：**Gateway API 路由 ✓ → Service 转发 ✓ → Pod 就绪 ✓ → NetworkPolicy 放行 ✓ → MySQL 连通 ✓**。
+    ```bash
+    # 检查 Gateway 与 HTTPRoute 状态（必须 Accepted: True / ResolvedRefs: True）
+    kubectl get gateway,httproute -n wp
+    kubectl describe httproute wp-route -n wp
+
+    # 携带域名请求入口（WordPress 首次访问根路径返回 302 跳转安装页）
+    curl -i -H "Host: wp.example.com" http://<GATEWAY_NODE_IP>:<HTTP_PORT>/wp-admin/install.php
+    ```
+
+    预期返回 HTTP 200 与 WordPress 安装页面，一次证明：**Gateway API 路由 ✓ → Service 转发 ✓ → Pod 就绪 ✓ → NetworkPolicy 放行 ✓ → MySQL 连通 ✓**。
 
 2. **持久化验证（“丢不丢”）**
-   ```bash
-   # ① 向 PVC 挂载目录写入标识文件
-   WP_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
-   kubectl exec -n wp "$WP_POD" -- sh -c 'echo persistence-ok > /var/www/html/wp-content/persist.txt'
 
-   # ② 强制删除全部 WordPress Pod，等待控制器重建
-   kubectl delete pod -n wp -l app=wordpress
-   kubectl wait --for=condition=Ready pod -n wp -l app=wordpress --timeout=120s
+    ```bash
+    # ① 向 PVC 挂载目录写入标识文件
+    WP_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
+    kubectl exec -n wp "$WP_POD" -- sh -c 'echo persistence-ok > /var/www/html/wp-content/persist.txt'
 
-   # ③ 在新 Pod 中读取标识文件
-   NEW_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
-   kubectl exec -n wp "$NEW_POD" -- cat /var/www/html/wp-content/persist.txt
-   ```
-   返回 `persistence-ok` 证明数据落在持久卷上而非容器临时可写层。
+    # ② 强制删除全部 WordPress Pod，等待控制器重建
+    kubectl delete pod -n wp -l app=wordpress
+    kubectl wait --for=condition=Ready pod -n wp -l app=wordpress --timeout=120s
+
+    # ③ 在新 Pod 中读取标识文件
+    NEW_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
+    kubectl exec -n wp "$NEW_POD" -- cat /var/www/html/wp-content/persist.txt
+    ```
+
+    返回 `persistence-ok` 证明数据落在持久卷上而非容器临时可写层。
 
 3. **弹性与保护验证（“够不够”）**
-   ```bash
-   kubectl get hpa,pdb -n wp
-   kubectl get endpointslice -n wp -l kubernetes.io/service-name=wordpress-svc
-   ```
-   确认 HPA `TARGETS` 正常显示 CPU 百分比（而非 `<unknown>`）、PDB `ALLOWED DISRUPTIONS` 大于等于 1、`EndpointSlice` 列出全部 Ready 后端。
+
+    ```bash
+    kubectl get hpa,pdb -n wp
+    kubectl get endpointslice -n wp -l kubernetes.io/service-name=wordpress-svc
+    ```
+
+    确认 HPA `TARGETS` 正常显示 CPU 百分比（而非 `<unknown>`）、PDB `ALLOWED DISRUPTIONS` 大于等于 1、`EndpointSlice` 列出全部 Ready 后端。
 
 ### 18.3.2 生产上线前 Checklist
 
 “能跑起来”与“敢接真实生产流量”之间隔着一份严谨的上线检查单。每次发布新业务到生产前，逐项打勾确认：
 
 | 检查域 | 检查项 | 验证命令 / 标准 |
-|---|---|---|
+|:---|:---|:---|
 | **高可用与发布** | 固定镜像 Tag（禁用 `:latest`），多副本且配置 `topologySpreadConstraints` | `kubectl get deploy -o yaml` 无 `:latest` |
 | **高可用与发布** | 配置 `readinessProbe` + `livenessProbe` + `preStop` + `maxUnavailable: 0` | 滚动更新期间压测零 5xx 错误 |
 | **高可用与发布** | 配置 `PodDisruptionBudget`（`minAvailable: 1` 或 `maxUnavailable: 1`） | `kubectl get pdb` 验证允许中断数 |
@@ -435,7 +442,7 @@ spec:
 
 ## 18.4 规范清理顺序（先入口、再应用、后数据）
 
-清理整套应用时必须严格遵守**“先断流、再停伸缩、然后删应用、最后确认数据不需要了再删 PVC”**：
+清理整套应用时必须严格遵守“**先断流、再停伸缩、然后删应用、最后确认数据不需要了再删 PVC**”：
 
 ```bash
 # ① 入口与伸缩层：先切断外部流量与自动扩缩（防止删除期间产生噪音事件）
@@ -539,7 +546,7 @@ flowchart TB
 ### 18.5.3 Operator 成熟度模型（Level 1–5）与 Helm 的分工
 
 | 等级 | 名称 | 核心能力 | 典型示例 |
-|---|---|---|---|
+|:---:|:---|:---|:---|
 | **Level 1** | 基础安装（Basic Install） | 自动化部署应用资源 | Helm 也能轻松胜任 |
 | **Level 2** | 无缝升级（Seamless Upgrades） | 自动处理小版本与配置升级 | Helm + 简单 Hook |
 | **Level 3** | 全生命周期（Full Lifecycle） | **应用级备份、故障恢复与主从切换** | MySQL / PostgreSQL Operator |
@@ -591,7 +598,7 @@ kubectl logs -n envoy-gateway-system -l control-plane=envoy-gateway --tail=50
 1. 为什么 WordPress 前端可以多副本部署，而 MySQL 必须使用 StatefulSet 且教学环境保持单副本？
 
     ??? success "查看参考答案"
-        WordPress 前端逻辑无状态，可随时水平扩容、滚动更新和重建；而 MySQL 是有状态数据库，依赖**稳定网络标识（`mysql-0`）**与**独立绑定的持久化存储（`volumeClaimTemplates`）**，即使单副本也必须用 StatefulSet（而非随机名字的 Deployment）（§18.2.1）。教学环境使用 `local-path` 且无主从复制配置，多副本会导致写冲突与数据不一致，因此保持单副本；生产高可用应使用主从复制/MGR、托管数据库或数据库 Operator。
+        WordPress 前端逻辑无状态，可随时水平扩容、滚动更新和重建；而 MySQL 是有状态数据库，依赖**稳定网络标识**（`mysql-0`）与**独立绑定的持久化存储（`volumeClaimTemplates`）**，即使单副本也必须用 StatefulSet（而非随机名字的 Deployment）（§18.2.1）。教学环境使用 `local-path` 且无主从复制配置，多副本会导致写冲突与数据不一致，因此保持单副本；生产高可用应使用主从复制/MGR、托管数据库或数据库 Operator。
 
 2. 在教学演练中扩容 WordPress 到多副本后，它们往往全部调度在同一台节点上——原因是什么？生产如何解决？
 
@@ -619,5 +626,6 @@ kubectl logs -n envoy-gateway-system -l control-plane=envoy-gateway --tail=50
         Helm 是**部署态包管理器**，负责把模板渲染并下发到集群（以及升级/回滚 Chart 版本），执行完即退出，不常驻感知运行状态；Operator 是**运行态自治大脑**，常驻集群持续调和用户声明的 CR（§18.5.3）。例如：生产中先用 **Helm 安装 cert-manager Operator**（部署态），此后业务只需提交 `Certificate` CR，**cert-manager 控制器**就会持续负责域名校验、自动签发 Secret 以及在到期前自动续期（运行态）。
 
 !!! tip "CKA 考点标注（全书综合运用 · 覆盖域 1–5）"
+
     - **综合实操**：本章把 Secret 注入、PVC / StorageClass、StatefulSet / Deployment、探针与优雅终止、PDB、HPA、**Gateway API（`Gateway` / `HTTPRoute`）**、**NetworkPolicy** 全部串联一遍，是考前最佳“综合体检”
     - **新增高频考点**：新版 CKA 已纳入 **CRD 与 Operator 排查**（`kubectl get crd`、`kubectl explain`、`kubectl api-resources`、定位 Operator 控制器 Pod 日志与 CR `status.conditions`）

@@ -16,7 +16,7 @@
 
 1. 对比三种集群部署形态（云托管 / 轻量单机 / `kubeadm`），给出学习与生产的选型逻辑
 2. 完成安装前的四大规划（集群形态、版本锁齐、三网段不重叠、系统前置与内核调优）以及生产容量基线推演
-3. 理解 **etcd 性能底线** 与控制面高可用（Stacked vs External）拓扑架构
+3. 理解 **etcd 性能底线**与控制面高可用（Stacked vs External）拓扑架构
 4. 解释为什么 Kubernetes v1.24+ 移除 `dockershim` 并全面采用 `containerd 2.2`，掌握 **cgroup v2 + `SystemdCgroup = true`** 在 containerd 2.x 中的强校验要求
 5. 完整描述 `kubeadm init`（v1.38 / `v1beta4`）七步初始化原理、静态 Pod 引导与失败排查思路
 6. 解释工作节点 `kubeadm join` 的 `token` + CA hash + TLS Bootstrap 互信机制
@@ -30,7 +30,7 @@
 搭建 Kubernetes 集群有三类主流途径，理解各自的工程定位与可见度差异，才能在学习与生产中做对选择：
 
 | 部署方式 | 代表工具 / 服务 | 核心优势 | 主要局限 | 推荐定位 |
-|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :--- |
 | **云托管集群** | EKS / GKE / AKS / ACK | 一键创建，控制面由云厂商托管、自动升级修复 | 控制面是黑盒，无法亲历底层组件与排障 | **企业生产上云首选**（非学习底层首选） |
 | **轻量单机方案** | minikube / kind / k3s | 秒级启动，单机资源占用低，CI 测试极方便 | 与真实多节点生产拓扑、网络和存储差异明显 | **本地开发调试、快速验证** |
 | **标准自建工具** | **`kubeadm`**（本课程） | 官方标准、过程透明、可扩展至 3 控制面 HA | 需自行规划主机、证书续期与 `etcd` 备份 | **系统学习 + 私有化生产 + CKA 必考** |
@@ -63,7 +63,7 @@
 集群内部同时运行着三个独立的 IP 地址空间，规划时**必须两两互不重叠**：
 
 | 网段类型 | 参数 / 来源 | 本课程规划 | 重叠后果 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **节点网段（物理/内网）** | 宿主机真实网卡 IP | `192.168.0.0/24` | 基础设施物理层，不可随意变动 |
 | **Pod 网段** | `--pod-network-cidr` | `10.244.0.0/16` | 若与节点网段重叠，内核路由将把 Pod IP 误发往物理网关导致全网错乱 |
 | **Service 网段** | `--service-cidr` | `10.96.0.0/12`（默认） | 若与前两者重叠，ClusterIP DNAT 会劫持真实主机或 Pod 流量 |
@@ -94,7 +94,7 @@
 **CIDR 容量推演（Pod 网段 vs 集群规模）**：
 
 | Pod 网段 | 每节点分配子网 | 理论最大节点数 | 理论最大 Pod 数 | 适用规模 |
-|---|---|---|---|---|
+| :--- | :---: | ---: | ---: | :--- |
 | `/16`（如 `10.244.0.0/16`） | `/24`（254 可用 IP） | 256 | 65,536 | 中小型集群、教学与常规生产 |
 | `/14` | `/24` | 1,024 | 262,144 | 中大型企业生产集群 |
 | `/12` | `/24` | 4,096 | 1,048,576 | 超大规模多租户平台 |
@@ -156,7 +156,7 @@ flowchart TB
     style E3 fill:#FFF3E0,stroke:#E08A3C
 ```
 
-> 读图要点：**无论哪种拓扑，`etcd` 都必须部署奇数个节点（3 或 5）**，确保多数派 Quorum（`⌊N/2⌋ + 1`）存活（3 节点容忍挂 1 台，5 节点容忍挂 2 台）。中小规模生产首选 **方案 A（Stacked）**，部署与维护成本最低；节点数超过 200 或 I/O 压力极大时再拆分至 **方案 B（External）**。
+> 读图要点：**无论哪种拓扑，`etcd` 都必须部署奇数个节点（3 或 5）**，确保多数派 Quorum（`⌊N/2⌋ + 1`）存活（3 节点容忍挂 1 台，5 节点容忍挂 2 台）。中小规模生产首选**方案 A（Stacked）**，部署与维护成本最低；节点数超过 200 或 I/O 压力极大时再拆分至**方案 B（External）**。
 
 ---
 
@@ -173,7 +173,7 @@ flowchart TB
 ### 3.3.2 主流运行时横向对比
 
 | 容器运行时 | 底层隔离机制 | 核心特点 | 适用场景 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **`containerd 2.2`（本课程）** | Linux 进程（`runc`） | 轻量、原生 CRI、CNCF 毕业项目、生态最广 | **绝大多数自建与公有云集群默认首选** |
 | **`CRI-O`** | Linux 进程（`runc`/`crun`） | 专为 Kubernetes 而生，与 K8s 次版本严格对齐 | Red Hat / OpenShift 生态 |
 | **Kata Containers** | 轻量级虚拟机（微内核 VM） | 硬件级强隔离，独立 Guest 内核（开销略增） | 多租户 SaaS、不可信第三方代码沙箱 |
@@ -281,7 +281,7 @@ mode: nftables                                    # K8s v1.33+ GA，现代 Linux
 `kubeadm init` 执行完毕后，控制面最重要的“命脉资产”全部落在 `/etc/kubernetes/` 下，这也是第 13 章证书加固与第 14 章备份升级的核心现场：
 
 | 路径 | 存放内容 | 默认有效期 / 备注 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `/etc/kubernetes/pki/ca.{crt,key}` | 集群根 CA（签发所有组件与管理员证书） | **10 年**（绝对核心机密，严禁泄露） |
 | `/etc/kubernetes/pki/apiserver.{crt,key}` | `kube-apiserver` 服务端 TLS 证书（含 SAN 列表） | **1 年**（到期前需 `kubeadm certs renew`） |
 | `/etc/kubernetes/pki/etcd/` | 独立的 `etcd` CA 与服务端/对等同步证书 | `etcd` CA 10 年，节点证书 **1 年** |
@@ -331,7 +331,7 @@ sequenceDiagram
 ### 3.7.2 主流 CNI 插件对比
 
 | CNI 插件 | 数据面模型 | NetworkPolicy | 性能与特色 | 典型适用场景 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :--- | :--- |
 | **Flannel** | VXLAN 叠加隧道 | **不支持** | 架构极简、开箱即用、排查门槛最低 | 个人学习、临时测试集群（无隔离诉求） |
 | **Calico（本课程 v3.32+）** | BGP 三层路由 / IPIP / VXLAN / 可选 eBPF | **原生完整支持** | 性能优异、运维文档成熟、BGP 路由直观易排障 | **通用自建生产集群、混合云首选** |
 | **Cilium** | 纯 **eBPF** 内核态编程 | L3/L4 + L7 应用层策略 | 极高性能，可替代 `kube-proxy`、集成 Hubble 可观测与 Gateway API | 超大规模集群、零信任安全与高性能网络一体化 |
@@ -378,7 +378,7 @@ spec:
 集群初始化完成绝不是看到 `Your Kubernetes control-plane has initialized successfully` 就万事大吉，必须逐层验收四个关键面：
 
 | 验收层 | 检查对象 / 指标 | 核心验收命令 | 通过标志与底层印证 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **1. 节点层** | 所有控制面与 Worker 节点 | `kubectl get nodes -o wide` | 3 节点全 `Ready`，版本均 `v1.38.x`，运行 `containerd://2.2.x` |
 | **2. 组件层** | `kube-system` 核心系统 Pod | `kubectl get pods -n kube-system` | `apiserver` / `etcd` / `scheduler` / `cm` / `kube-proxy` / `coredns` / `calico` 全 `Running` |
 | **3. 调度层** | 临时业务 Pod 调度落点 | `kubectl run test --image=nginx:1.27` | Pod 成功落到 **Worker** 而非控制面（验证调度器与控制面污点正常） |
@@ -389,7 +389,7 @@ spec:
 ### 3.8.1 安装高频故障速查表（定位“第一现场”）
 
 | 报错现象 | 高概率根因 | 第一排查命令 | 修复方向 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `preflight` 报错 swap 开启 | 未永久关闭交换分区 | `swapon --show` / `free -h` | 执行 `swapoff -a` 并注释 `/etc/fstab` |
 | `preflight` 报 `cgroup` / CRI 错误 | `containerd` 未启动或 socket 不符 | `systemctl status containerd` | 启动服务并确认 `unix:///run/containerd/containerd.sock` |
 | `wait-control-plane` 超时 | 控制面镜像 / `pause` 镜像拉取失败 | `journalctl -u kubelet -n 80` + `crictl ps -a` | 补齐国内源镜像或对齐 `pinned_images.sandbox` |
@@ -409,7 +409,7 @@ spec:
 
 1. **控制面核心镜像 → 替换 `--image-repository`**：`kubeadm init` 时将 `--image-repository` 指向国内可达镜像源（如 `--image-repository registry.aliyuncs.com/google_containers`）。**边界提醒**：它只接管 `apiserver`、`etcd`、`scheduler`、`controller-manager`、`kube-proxy`、`coredns`，**不管 `kubelet` 启动沙箱时拉取的 `pause` 镜像，也不管后续 `docker.io` 业务镜像**。
 2. **`kubelet` 沙箱 `pause` 镜像 → 本地拉取并对齐 Tag**：在 `containerd 2.2` 的 `pinned_images.sandbox` 配置中指定国内可达镜像，或提前从国内源拉取后用 `ctr -n k8s.io images tag` 重命名成 `kubelet` 期望的精确版本（如 `registry.k8s.io/pause:3.10.1`）。
-3. **业务与 CNI 镜像（`docker.io`） → `hosts.toml` 多源镜像加速**：为 `containerd` 配置按 Registry 生效的 `/etc/containerd/certs.d/docker.io/hosts.toml` 镜像加速目录。由于公共加速站可用性随时间动态波动，原则永远是**“先探活实测，再批量配置，多站兜底”**。
+3. **业务与 CNI 镜像（`docker.io`） → `hosts.toml` 多源镜像加速**：为 `containerd` 配置按 Registry 生效的 `/etc/containerd/certs.d/docker.io/hosts.toml` 镜像加速目录。由于公共加速站可用性随时间动态波动，原则永远是“**先探活实测，再批量配置，多站兜底**”。
 
 ```toml
 # /etc/containerd/certs.d/docker.io/hosts.toml（containerd 2.x 推荐写法）
@@ -500,6 +500,7 @@ server = "https://registry-1.docker.io"
         小型极简实验集群选 **Flannel**——基于 VXLAN、架构最轻最简单，满足“只要能通”的诉求（§3.7.2）。通用生产集群优先选 **Calico v3.32+**（BGP/VXLAN 高性能 + 原生 `NetworkPolicy` + 排障直观）；若追求超大规模极限性能、L7 策略与替代 `kube-proxy` 的 eBPF 一体化能力，则选 **Cilium**。
 
 !!! tip "CKA 考点标注（域 1：集群架构、安装与配置 · 权重 25%，最高权重域）"
+
     - **必考命令**：`kubeadm init`（核心参数与 `v1beta4` 配置文件）、`kubeadm join`、`kubeadm token create --print-join-command`、`kubeadm config images pull`、`kubeadm reset`
     - **必考机制**：`init` 七步流程与静态 Pod 目录（`/etc/kubernetes/manifests/`）、TLS Bootstrap、`SystemdCgroup = true` 与 cgroup v2、CNI 与 `Ready` 关系、Pod 网段一致性、`etcd` 奇数节点与 HA 拓扑
     - **必考排障（联动域 5，30%）**：`wait-control-plane` 卡死（镜像/`pause`/cgroup 驱动）、节点持续 `NotReady`（`kubelet` 与 CNI）、网段冲突导致跨节点不通

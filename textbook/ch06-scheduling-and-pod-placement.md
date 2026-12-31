@@ -52,19 +52,19 @@ kube-scheduler 决策 → 把目标节点名写入 Pod 的 spec.nodeName（Bindi
 在现代 Kubernetes 中，`kube-scheduler` 基于插件化的 **Scheduling Framework** 运行。宏观上它包含两个核心决策阶段（以及无候选节点时的抢占回退与最终异步绑定）：
 
 1. **阶段一：过滤（Filter）——“哪些节点不合格？”**（一票否决）
-   - 逐节点检查硬性条件，任意一项不满足即刻排除：
-     - **资源是否充足**：节点剩余可分配 CPU / 内存 / 临时存储 / 扩展资源（或 DRA 设备）≥ Pod 的 `requests`
-     - **节点约束**：是否满足 `nodeSelector` 与硬性 `nodeAffinity`（§6.2）
-     - **污点容忍**：Pod 的 `tolerations` 是否覆盖节点上所有 `NoSchedule` / `NoExecute` 污点（§6.4）
-     - **Pod 拓扑与冲突**：`podAffinity` / `podAntiAffinity`、`topologySpreadConstraints`（§6.3）、`hostPort` 冲突、PVC 节点亲和性（如 `local-path`）及节点状态（`Ready`、未 `cordon`）
-   - **结果**：得到“可行候选节点集”。若集合为空，则进入 `PostFilter` 尝试**抢占（Preemption）**——驱逐低优先级 Pod 腾出空间；若仍无解，Pod 保持 `Pending` 并记录 `FailedScheduling` 事件。
+    - 逐节点检查硬性条件，任意一项不满足即刻排除：
+        - **资源是否充足**：节点剩余可分配 CPU / 内存 / 临时存储 / 扩展资源（或 DRA 设备）≥ Pod 的 `requests`
+        - **节点约束**：是否满足 `nodeSelector` 与硬性 `nodeAffinity`（§6.2）
+        - **污点容忍**：Pod 的 `tolerations` 是否覆盖节点上所有 `NoSchedule` / `NoExecute` 污点（§6.4）
+        - **Pod 拓扑与冲突**：`podAffinity` / `podAntiAffinity`、`topologySpreadConstraints`（§6.3）、`hostPort` 冲突、PVC 节点亲和性（如 `local-path`）及节点状态（`Ready`、未 `cordon`）
+    - **结果**：得到“可行候选节点集”。若集合为空，则进入 `PostFilter` 尝试**抢占（Preemption）**——驱逐低优先级 Pod 腾出空间；若仍无解，Pod 保持 `Pending` 并记录 `FailedScheduling` 事件。
 
 2. **阶段二：打分（Score）——“候选节点里选谁最优？”**（择优录取）
-   - 对所有通过过滤的候选节点逐项打分（0–100 分，按插件权重加权求和），得分最高者胜出（同分时随机挑选避免热点）：
-     - **资源均衡**：如 `NodeResourcesFit`（默认 `LeastAllocated` 偏好剩余资源比例更高的节点，避免单机挤爆；也可切换为 `MostAllocated` 装箱模式节省成本）
-     - **分布偏好**：`InterPodAffinity` 与 `PodTopologySpread` 软约束，让同应用副本尽量跨节点/跨可用区分散
-     - **节点亲和偏好**：`nodeAffinity` 中 `preferred` 规则的 `weight` 加分
-     - **镜像本地性**：`ImageLocality` 优先选中本地已缓存目标镜像的节点，加快冷启动
+    - 对所有通过过滤的候选节点逐项打分（0–100 分，按插件权重加权求和），得分最高者胜出（同分时随机挑选避免热点）：
+        - **资源均衡**：如 `NodeResourcesFit`（默认 `LeastAllocated` 偏好剩余资源比例更高的节点，避免单机挤爆；也可切换为 `MostAllocated` 装箱模式节省成本）
+        - **分布偏好**：`InterPodAffinity` 与 `PodTopologySpread` 软约束，让同应用副本尽量跨节点/跨可用区分散
+        - **节点亲和偏好**：`nodeAffinity` 中 `preferred` 规则的 `weight` 加分
+        - **镜像本地性**：`ImageLocality` 优先选中本地已缓存目标镜像的节点，加快冷启动
 
 ```mermaid
 flowchart TD
@@ -160,7 +160,7 @@ spec:
 ### 6.2.3 `matchExpressions` 操作符速查
 
 | `operator` | 含义 | `values` 要求 | 示例 |
-|---|---|---|---|
+| :--- | :--- | :---: | :--- |
 | `In` | 标签值在列表中 | 必填非空列表 | `values: ["ssd", "nvme"]` |
 | `NotIn` | 标签值不在列表中 | 必填非空列表 | `values: ["hdd"]` |
 | `Exists` | 标签键存在（不关心值） | 禁止填写 | 判断节点是否具备 `nvidia.com/gpu` 标签 |
@@ -173,7 +173,7 @@ spec:
 ### 6.2.4 三种节点选择手段的选型
 
 | 手段 | 表达能力 | 节点故障影响 | 适用场景 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `spec.nodeName` | 绑定唯一节点名（**跳过调度器**） | 节点宕机后 Pod 永久无法漂移 | 仅用于临时调试或 DaemonSet 底层实现（**生产禁用**） |
 | `spec.nodeSelector` | 精确等值匹配（`=`） | 可自动重调度到其他匹配节点 | 简单标签筛选（如 `env: prod`、`accelerator: gpu`） |
 | `spec.affinity.nodeAffinity` | 表达式（`In/NotIn/Exists/Gt/Lt`）+ 软硬约束 | 可自动重调度并保留弹性回退 | 多值选择、排除特定节点、跨可用区软偏好等复杂场景 |
@@ -253,13 +253,14 @@ spec:
 ```
 
 **核心概念速记**：
+
 - **`maxSkew`**：允许的**最大分布偏差**（拓扑域内匹配 Pod 的最大数量与最小数量之差）。`maxSkew: 1` 表示最理想均匀分布。
 - **`whenUnsatisfiable`**：`DoNotSchedule`（硬阻塞）或 `ScheduleAnyway`（软打分，尽量均衡但不阻断扩容）。
 - **`minDomains`**（v1.27+ GA）：配合 `DoNotSchedule` 使用，指定集群至少应存在多少个符合条件的拓扑域，防止因可用区尚未扩容而错误放宽均衡计算。
 - **与 `podAntiAffinity` 对比**：
 
 | 维度 | `podAntiAffinity` | `topologySpreadConstraints` |
-|---|---|---|
+| :--- | :--- | :--- |
 | 核心语义 | “别把同标签 Pod 放同一域”（每域最多 1 个，硬性） | “让同标签 Pod 在各域间**均匀分布**”（偏差 ≤ `maxSkew`） |
 | 副本数 > 域数 | `required` 直接卡死 `Pending` | 原生支持（如 6 副本均分 3 个 zone，每 zone 2 个） |
 | 多维度叠加 | 配置冗长 | 原生列表支持“先跨 zone + 再跨 node”双层约束 |
@@ -301,7 +302,7 @@ flowchart TD
 
 ### 6.4.1 机制：两个方向的力量
 
-亲和性是 **Pod 主动挑节点**；污点与容忍则是 **节点主动排斥 Pod**：
+亲和性是 **Pod 主动挑节点**；污点与容忍则是**节点主动排斥 Pod**：
 
 - **污点（Taint）**：打在 **Node** 上的“排斥标记”，默认拒绝一切没有对应通行证的 Pod。
 - **容忍（Toleration）**：声明在 **Pod** 上的“通行证”，声明允许被调度到（或继续停留在）带有对应污点的节点上。
@@ -315,7 +316,7 @@ node2（污点: dedicated=gpu:NoSchedule）
 ### 6.4.2 三种 `effect` 与 `tolerationSeconds`
 
 | `effect` | 对新 Pod | 对已在运行 Pod | 典型用途 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `NoSchedule` | **禁止调度**（无容忍则过滤排除） | 不影响（继续运行） | 专用节点池（GPU/大数据）、维护前隔离 |
 | `PreferNoSchedule` | **尽量不调度**（软排斥，打分扣分） | 不影响 | 保留应急弹性缓冲区的软隔离节点 |
 | `NoExecute` | **禁止调度** | **立即驱逐**（无容忍直接赶走） | 节点失联、故障隔离或紧急清场 |
@@ -342,9 +343,9 @@ spec:
 
 - **控制面保护污点**：`node-role.kubernetes.io/control-plane:NoSchedule`——这就是控制面节点默认不运行业务 Pod 的实现机制。
 - **节点健康污点**（由 `node-lifecycle` 控制器自动添加，`NoExecute`）：
-  - `node.kubernetes.io/not-ready`（节点心跳中断）
-  - `node.kubernetes.io/unreachable`（节点失联，默认为所有普通 Pod 自动注入 300 秒的 `tolerationSeconds` 缓冲，避免网络抖动引发雪崩迁移）
-  - `node.kubernetes.io/disk-pressure` / `memory-pressure` / `pid-pressure` / `network-unavailable` / `unschedulable`
+    - `node.kubernetes.io/not-ready`（节点心跳中断）
+    - `node.kubernetes.io/unreachable`（节点失联，默认为所有普通 Pod 自动注入 300 秒的 `tolerationSeconds` 缓冲，避免网络抖动引发雪崩迁移）
+    - `node.kubernetes.io/disk-pressure` / `memory-pressure` / `pid-pressure` / `network-unavailable` / `unschedulable`
 
 !!! info "DaemonSet 之谜彻底解开"
     为什么 `calico-node`、`kube-proxy` 等 DaemonSet 能运行在控制面节点甚至刚出现 `not-ready` 的异常节点上？① DaemonSet 控制器会自动为 Pod 注入对 `not-ready`、`unreachable`、`disk-pressure` 等**故障类污点**的容忍，保证守护进程永不缺位；② **控制面污点不会被自动容忍**，`calico-node` 能跑在控制面上，是因为它的 YAML 清单里**显式声明了对应 `tolerations`**。
@@ -352,7 +353,7 @@ spec:
 ### 6.4.4 污点 vs 亲和（两个独立正交维度）
 
 | 维度 | 发起方 | 方向 | 核心作用 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **亲和（`nodeAffinity` / `podAffinity`）** | Pod 主动挑 | Pod → Node | 表达“我要去哪里” |
 | **污点与容忍（`Taint` / `Toleration`）** | Node 主动拒 | Node → Pod | 表达“我拒绝谁进来” |
 
@@ -410,6 +411,7 @@ web-pdb   2               N/A               1                     10m
 ```
 
 !!! warning "PDB 的两条核心边界（必记）"
+
     1. **只防主动驱逐，不防硬件宕机**：PDB 只约束 `drain`、节点自动缩容、Descheduler 等走 Eviction API 的**自愿中断**；节点突然断电、内核崩溃、进程 OOM 等**非自愿中断**不受 PDB 限制。
     2. **防错锁死风险**：如果某单副本应用配了 `minAvailable: 1`（或 3 副本里已有 2 个处于 `CrashLoopBackOff`），`ALLOWED DISRUPTIONS` 会变成 **`0`**，`kubectl drain` 将一直等待重试直至超时卡死！`maxUnavailable`（允许不可用上限）与 `minAvailable`（必须可用保底）必须二选一。
 
@@ -419,7 +421,7 @@ web-pdb   2               N/A               1                     10m
 
 ### 6.6.1 传统 Device Plugin 的四大痛点
 
-过去很长时间里，Kubernetes 通过 **Device Plugin** 将 GPU、FPGA、RDMA 网卡等硬件以“整数扩展资源”上报给节点（如 `nvidia.com/gpu: 4`）。在 Web 微服务时代这足够好用，但在 **大模型训练与推理时代** 暴露了四大硬伤：
+过去很长时间里，Kubernetes 通过 **Device Plugin** 将 GPU、FPGA、RDMA 网卡等硬件以“整数扩展资源”上报给节点（如 `nvidia.com/gpu: 4`）。在 Web 微服务时代这足够好用，但在**大模型训练与推理时代**暴露了四大硬伤：
 
 1. **只能按整数分配**：调度器只认数量 `4`，无法灵活地把一张 80GB 显卡切分为“半张卡”或“按 MIG 分区分配给两个推理 Pod”。
 2. **无法描述硬件属性与拓扑**：Pod 不能表达“我要显存 ≥ 40GB、支持 NVLink 互联且与高速网卡同 NUMA 节点的两张卡”。
@@ -468,15 +470,15 @@ DRA 已成为现代 AI 集群的官方调度基座，在 **Kubernetes v1.38** �
 - **Core DRA（v1.34 GA）**：核心 API `resource.k8s.io/v1`（`ResourceSlice`、`DeviceClass`、`ResourceClaim`、`ResourceClaimTemplate`）全面稳定。
 - **DRA Extended Resource 兼容（v1.37 GA）**：可将传统扩展资源名（如 `example.com/gpu: 1`）直接映射到某个 `DeviceClass`，让老工作负载无需改写成 `ResourceClaim` 即可享受 DRA 驱动调度。
 - **v1.38 三项重磅 GA**：
-  1. **Partitionable devices（可分区设备）**：驱动可将同一张物理 GPU 声明为“整卡 / 2 张半卡 / 4 张四分之一卡”等互斥分区组合，调度器保证**绝不把重叠的物理分区同时分配给两个 Pod**。
-  2. **Consumable capacity（可消耗共享容量）**：允许多个 `ResourceClaim` 按容量份额（如显存带宽/配额）共享同一物理设备。
-  3. **Binding conditions（绑定条件）**：允许调度器在完成设备匹配后，**等待设备驱动上报硬件就绪（例如完成动态 MIG 切分或拓扑重配）再真正绑定 Pod**，大幅降低启动竞态失败。
+    1. **Partitionable devices（可分区设备）**：驱动可将同一张物理 GPU 声明为“整卡 / 2 张半卡 / 4 张四分之一卡”等互斥分区组合，调度器保证**绝不把重叠的物理分区同时分配给两个 Pod**。
+    2. **Consumable capacity（可消耗共享容量）**：允许多个 `ResourceClaim` 按容量份额（如显存带宽/配额）共享同一物理设备。
+    3. **Binding conditions（绑定条件）**：允许调度器在完成设备匹配后，**等待设备驱动上报硬件就绪（例如完成动态 MIG 切分或拓扑重配）再真正绑定 Pod**，大幅降低启动竞态失败。
 - **协同演进——Gang Scheduling（`PodGroup` API，v1.37 Beta / v1.38 Job Beta）**：面向多机多卡分布式训练，支持“一组 Pod **全有或全无（All-or-Nothing）** 原子调度”，防止 8 个训练 Pod 中只调度成功 4 个而死锁占用昂贵 GPU 集群。
 
 ### 6.6.4 Device Plugin vs DRA 选型对比与配置示例
 
 | 对比维度 | 传统 Device Plugin | DRA（`resource.k8s.io/v1`，v1.38） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 资源表达 | 纯整数计数（如 `nvidia.com/gpu: 2`） | 结构化属性字典 + CEL 表达式过滤（显存、型号、互联拓扑） |
 | 切分与共享 | 需依赖厂商外部方案且调度器不可见 | 原生 **Partitionable devices** 与 **Consumable capacity**（v1.38 GA） |
 | 绑定与初始化 | 仅凭数量盲调，失败多发生在启动期 | 原生 **Binding conditions**（v1.38 GA），设备就绪后再绑定 |
@@ -633,6 +635,7 @@ kubectl apply -f llm-inference.yaml
         传统 Device Plugin 只上报整数计数（如 `nvidia.com/gpu: 4`），无法切分单卡、无法描述显存/NVLink/NUMA 等细粒度属性，也难以在设备初始化完成前避免竞态（§6.6.1）。DRA（`resource.k8s.io/v1`）通过 `ResourceSlice` + `DeviceClass` + `ResourceClaim` 实现结构化声明与匹配；v1.38 正式转正的三项关键能力是：**Partitionable devices**（可分区设备，零重叠切卡）、**Consumable capacity**（可消耗容量，多申领共享同一设备）和 **Binding conditions**（等待驱动上报设备就绪后再绑定 Pod）（§6.6.3）。
 
 !!! tip "CKA 考点标注（域 2：工作负载与调度 · 权重 15%）"
+
     - **必考命令**：`kubectl label node`、`kubectl taint nodes`、`kubectl cordon` / `drain` / `uncordon`、`kubectl get pdb`
     - **必考机制**：两阶段调度（Filter + Score）、`nodeAffinity`（`required`/`preferred` + `matchExpressions`）、`podAntiAffinity` + `topologyKey`、`topologySpreadConstraints`（`maxSkew`）、污点三种 `effect`、PDB 计算（`minAvailable` / `maxUnavailable`）
     - **高频场景题**：给定需求（专用节点 / 跨可用区打散 / 安全维护窗口）→ 组合配置亲和性 + 污点容忍 + PDB

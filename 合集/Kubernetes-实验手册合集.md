@@ -18,12 +18,13 @@
 ## 一、镜像难度总览
 
 | 难度 | 含义 | 镜像 |
-|---|---|---|
+|:---:|:---|:---|
 | ✅ 可拉 | `docker.io` 主流镜像，配了加速即可 | `busybox`、`nginx`（1.25/1.26/1.27/latest）、`katacoda/docker-http-server`、`mysql:5.7`、`wordpress:php8.2-apache`、`redis:7`、`ubuntu`、`memcached`、`registry:2`、`nicolaka/netshoot`、`resouer/ubuntu-bc`、`perl` |
 | 🟡 需配置 | 非 `docker.io` 源或需多站 fallback，按 [实验 01](01-cluster-installation.md) 加速方案处理 | `registry.k8s.io` 控制面全家（`kube-apiserver` 等）、`quay.io/calico/*`（v3.32.4 `cni`/`node`/`kube-controllers`）、`envoyproxy/gateway` & `envoyproxy/envoy`（替代已退役的 `ingress-nginx`）、`ghcr.io/headlamp-k8s/headlamp`（替代已归档的 `kubernetes-dashboard`）、`metrics-server`、`coredns`、`etcd`、`pause`、`rancher/local-path-provisioner`、`quay.io` 监控系（`prometheus`/`grafana`/`alertmanager`/`node-exporter`） |
 | 🔴 受限 | 实测国内公共渠道拉不动 | `nginx:1.7.9`（已弃用，实验 03 改用 `1.25 → 1.26 → 1.27` 升级链）、`ghcr.io/kedacore/*`（KEDA，可选进阶实验，可跳过） |
 
 > ⚠️ **版本演进：Envoy Gateway 替代 ingress-nginx & Headlamp 替代 Kubernetes Dashboard（2026）**
+>
 > - 社区 `kubernetes/ingress-nginx` 已于 **2026 年 3 月 24 日归档退役（EOL）**，本课程 v3.0 基线已全面切换为 **Gateway API + Envoy Gateway v1.10.0**（见 [实验 07](07-network-and-service.md) Lab 5 与 [实验 11](11-wordpress-app.md)）。
 > - 社区 `kubernetes/dashboard` 已于 **2026 年 1 月 21 日归档**（原 Helm 仓库 `https://kubernetes.github.io/dashboard/` 返回 404），官方 SIG UI 推荐替代为 **Headlamp**（`https://kubernetes-sigs.github.io/headlamp/`，见 [实验 09](09-authentication-and-authorization.md) Lab 6）。
 
@@ -33,7 +34,7 @@
 ### 实验 01 集群安装（必做）
 
 | 镜像 | 来源 | 难度 | 说明 |
-|---|---|---|---|
+|:---|:---|:---:|:---|
 | `kube-apiserver:v1.38.0` / `kube-controller-manager:v1.38.0` / `kube-scheduler:v1.38.0` / `kube-proxy:v1.38.0` / `pause:3.10.2` | `registry.k8s.io` | 🟡 | **已实测确认 v1.38.0 精确标签**；国内环境用阿里云 `registry.aliyuncs.com/google_containers` 替代（[实验 01](01-cluster-installation.md) 步骤 5，`⏳ 国内镜像加速待阿里云/华为云实测`） |
 | `etcd:3.7.3-0` | `registry.k8s.io` | 🟡 | **已实测确认**（v1.37.4 为 `3.7.0-0`，升级至 v1.38.0 自动升至 `3.7.3-0`） |
 | `coredns/coredns:v1.15.0` | `registry.k8s.io` | 🟡 | **已实测确认**（v1.37.4 为 `v1.14.6`，升级至 v1.38.0 自动升至 `v1.15.0`） |
@@ -97,7 +98,7 @@
 ### 实验 14 可观测性（3 个 Lab，可选·进阶）
 
 | 镜像 | 来源 | 难度 | 说明 |
-|---|---|---|---|
+|:---|:---|:---:|:---|
 | `quay.io/prometheus/prometheus`、`alertmanager`、`node-exporter` | `quay.io` | 🟡 | `daocloud` 加速（`quay.m.daocloud.io`），见实验 14 注记 |
 | `grafana/grafana` | `docker.io` | ✅ | 直接通过 `docker.io` 加速拉取 |
 | `registry.k8s.io/kube-state-metrics` | `registry.k8s.io` 子路径 | 🔴 | 实验 14 注记：禁用 `kubeStateMetrics` 或预拉替代 |
@@ -111,6 +112,7 @@
 4. **`nginx:notexist` 不要预拉**：它是 [实验 10](10-troubleshooting.md) 排障演示用的假 tag，预拉反而会破坏“镜像拉取失败”演示效果。
 
 > 🎯 **CKA 考点与配套配置**
+>
 > - containerd 2.x 加速配置（`use_local_image_pull = true` + `hosts.toml`：`docker.io` → `1panel`/`daocloud`、`registry.k8s.io` → 阿里云、`quay.io` → `daocloud`）见 [实验 01](01-cluster-installation.md) 步骤 3 与附录 B（`⏳ 国内镜像加速待阿里云/华为云实测`）。
 > - 保留 `katacoda/docker-http-server` 镜像（可从 Docker Hub 正常拉取，Katacoda 在线实验环境已由 Killercoda 继承），便于对照 HTTP 响应中的 Pod 主机名观察负载均衡。
 
@@ -133,7 +135,7 @@
 ## 实验环境与时间预估
 
 | 项 | 要求 |
-|---|---|
+|:---|:---|
 | 节点数量 | 3 台（`node1` = master，`node2` / `node3` = worker） |
 | 节点 IP 约定 | 本手册后续章节统一按 **`node1=192.168.0.11`、`node2=192.168.0.12`、`node3=192.168.0.13`** 编写（实际部署请替换为你自己的 IP，输出示例基于此约定） |
 | 操作系统 | Ubuntu 24.04 LTS（实测 24.04.5 LTS；其他主流发行版部分命令略有差异） |
@@ -143,6 +145,7 @@
 | 预计时长 | **90–120 分钟**（含前置检查与最终验证；网络状况差时会更久） |
 
 > ⚠️ **版本演进与集群环境提示**
+>
 > - 如果只有一台机器，可先按文末“附录 E：单节点快速安装”体验，但**后续章节（实验 02–14）默认是 3 节点环境**（调度、跨节点网络、NFS 存储等），强烈建议按正文完成 3 节点部署。
 > - 本章标准上游安装链路（**Kubernetes v1.38.0 + containerd 2.4.3 + Calico v3.32.4**）已于 **2026-12 在 GCP 3 节点集群实测通过**；文末附录 C / F 同时保留 **2026-08 在国内云（v1.36.3 / Calico v3.29.1）环境下的完整实测记录**作为历史对照，国内各云厂 v1.38 镜像加速站适配标注为 `⏳ 国内镜像加速待阿里云/华为云实测`。
 
@@ -227,7 +230,7 @@ curl -s -o /dev/null -w "aliyun-google_containers => %{http_code}\n" --max-time 
 **根据输出确定三个关键选择**（后面步骤会用到，建议记在纸上/文件里）：
 
 | 选择 | 判定 | 后续使用位置 |
-|---|---|---|
+|:---|:---|:---|
 | 主加速站 `ACCEL_HOST` | ②中返回 200 且速度快的（如 `docker.1panel.live`） | 步骤 3 配置 `hosts.toml` |
 | 备用加速站（1–2 个） | ②中其他可连接的（如 `docker.m.daocloud.io`） | 步骤 8 Calico 预拉失败时换源 |
 | 镜像仓库 `IMAGE_REPO` | ③中 `registry.k8s.io` 返回 200 → 用官方源；不通 → `registry.aliyuncs.com/google_containers` | 步骤 5 `kubeadm init` |
@@ -299,6 +302,7 @@ systemctl enable containerd
 ```
 
 > ⚠️ **生产避坑（cgroup driver 强校验）**
+>
 > - Ubuntu 24.04 默认使用 **cgroup v2**，`kubeadm` 与 `kubelet` 在 Kubernetes v1.38 中默认期望 `systemd` cgroup 驱动。如果忘记把 `SystemdCgroup = false` 改为 `SystemdCgroup = true`，轻则 `kubeadm init` 预检告警，重则控制面静态 Pod 反复重启、节点长期 `NotReady`。
 > - `containerd config default` 提示文件不存在 → 先确认 containerd 已安装（`containerd --version`，课程基线为 **2.2.x**）；restart 后状态异常 → `systemctl status containerd` 查看报错。
 
@@ -341,6 +345,7 @@ crictl pull docker.io/library/nginx:alpine
 应在 10 秒内完成（而非超时）。
 
 > ⚠️ **生产避坑（hosts.toml 引号与开关）**
+>
 > - `crictl pull` 超时 → 先确认 `use_local_image_pull` 已是 `true`（`grep use_local_image_pull /etc/containerd/config.toml`），再确认 `hosts.toml` 里的加速站地址正确；还不行就换前置检查第 3 步选出的另一个加速站试试。原理见附录 B。
 > - `hosts.toml` 是 **TOML 格式，双引号不能丢**——`server = "https://docker.io"` 和 `[host."https://加速站"]` 的引号必须保留，否则 containerd 解析失败、静默回退直连 `docker.io`（表现为“配置了加速但拉取还是超时”）。写完用 `cat /etc/containerd/certs.d/docker.io/hosts.toml` 核对引号是否完整。
 > - `crictl` 需要单独安装（`kubeadm` 不带）；如果当前机器还没装 `crictl`（或 GitHub 下载慢），可跳过本条验证，**改用集群装好后步骤 10 的 `kubectl run test --image=busybox` 来验证 `docker.io` 加速是否生效**（kubelet 走同样的 CRI 拉取路径）。
@@ -373,6 +378,7 @@ kubeadm version && kubectl version --client
 ```
 
 > ⚠️ **失败排查（v1.38.0 实测确认）**
+>
 > - 2026-12 实测输出：`kubeadm version -o short` 为 `v1.38.0`，`kubectl version --client` 为 `Client Version: v1.38.0` / `Kustomize Version: v5.8.3`。
 > - `Release.key` 下载失败 → `pkgs.k8s.io` 不通，按上面说明换阿里云源；`apt-get update` 报 GPG 错误 → 确认 keyring 路径与 `signed-by` 一致。**三台节点务必装同一个小版本**（若不一致，worker 节点手动指定与 master 相同的版本号）。
 
@@ -415,6 +421,7 @@ kubeadm init \
 ```
 
 > ⚠️ **生产避坑与 init 失败排查**
+>
 > - **不要用 `192.168.0.0/16` 作为 `--pod-network-cidr`**，会跟节点自身网段冲突（很多云主机内网就是 `192.168.x.x/24`）！
 > - `init` 卡在 `error execution phase wait-control-plane` 且 `journalctl -u kubelet` 报 **`failed to get sandbox image "registry.k8s.io/pause:xxx"`** → 就是 pause 沙箱镜像没注入成功，回到上面 ② 重新注入（确认 `ctr -n k8s.io images list -q | grep pause` 有 `registry.k8s.io/pause:<版本>`），然后 `systemctl restart kubelet`；**不要急着 reset 重来**。
 > - `init` 卡在 `wait-control-plane` 且日志报 `PullImage` 超时（非 pause）→ 控制面镜像拉取失败，换 `IMAGE_REPO` 重试（先 `kubeadm reset -f` 清理）。
@@ -468,6 +475,7 @@ kubeadm join 192.168.0.11:6443 --token abcdef.0123456789abcdef \
 ```
 
 > ℹ️ **观察点与排障提示**
+>
 > - 显式加上 `--cri-socket=unix:///var/run/containerd/containerd.sock` 可避免多运行时环境下探测出错，与正文 `kubeadm init` 保持一致。
 > - 看到 `This node has joined the cluster` 即加入成功。若 `join` 后节点长期 `NotReady`，先 `kubectl describe node <节点名>` 看 `Conditions`：CNI 尚未安装（下一步装 Calico）属于正常等待；若报 sandbox 镜像拉取失败则检查 pause 注入。
 > - 若 `join` 报 `token has expired`，回 master 重新执行 `kubeadm token create --print-join-command`；报 `[ERROR CRI]: container runtime is not running`，执行 `systemctl status containerd` 排查。
@@ -518,12 +526,15 @@ kubectl apply -f /tmp/calico.yaml
 
 > ⚠️ **失败排查（Calico v3.32.4 实测验证 + 云主机 VXLAN 避坑）**
 
+
 - `apply` 后 Calico Pod 一直 `ImagePullBackOff` → 确认 3 台节点已存在 `quay.io/calico/{cni,node,kube-controllers}:v3.32.4`（国内环境可用 `quay.m.daocloud.io` 预拉并 `ctr tag`）。
 - **云主机（GCP / 部分公有云 VPC）跨节点 Pod 不通避坑**：Calico 默认开启 `IPIP`（IP 协议号 4），而 GCP 默认 VPC 等云网络会丢弃 IPIP 报文，导致跨节点 Pod 访问超时（表现为 `metrics-server` 报 `FailedDiscoveryCheck` 或跨节点 `curl` 卡死）。此时将 Calico 切换为 **VXLAN（UDP 4789）** 即可秒通：
-  ```bash
-  kubectl patch ippool default-ipv4-ippool --type=merge -p '{"spec":{"ipipMode":"Never","vxlanMode":"Always"}}'
-  kubectl -n kube-system set env daemonset/calico-node CALICO_IPV4POOL_IPIP=Never CALICO_IPV4POOL_VXLAN=Always
-  ```
+
+    ```bash
+    kubectl patch ippool default-ipv4-ippool --type=merge -p '{"spec":{"ipipMode":"Never","vxlanMode":"Always"}}'
+    kubectl -n kube-system set env daemonset/calico-node CALICO_IPV4POOL_IPIP=Never CALICO_IPV4POOL_VXLAN=Always
+    ```
+
 - 等待 1–3 分钟，**此时所有节点应变为 `Ready`**：
 
 
@@ -581,7 +592,7 @@ kubectl delete pod test        # 验证完清理掉测试 Pod
 ### 常见故障排查清单
 
 | 现象 | 根因 | 解决 |
-|---|---|---|
+|:---|:---|:---|
 | `kubeadm init` 卡在 `error execution phase wait-control-plane`，kubelet 日志报 `failed to get sandbox image "registry.k8s.io/pause:xxx"` | **pause 沙箱镜像拉不到**（kubelet 默认从 `registry.k8s.io` 拉，国内不可达；`--image-repository` 不覆盖 kubelet 的沙箱镜像） | 按步骤 5 的 ② 注入 pause 镜像（`ctr` 拉国内源 + tag 成 `registry.k8s.io/pause:<版本>`，**常见版本都 tag**），`systemctl restart kubelet`，不要急着 reset |
 | `kubeadm init` 卡在 `error execution phase wait-control-plane`（非 pause 报错） | 控制面组件镜像拉取超时 | 检查 `journalctl -u kubelet` 里的 `PullImage` 报错，换 `IMAGE_REPO` 后 `kubeadm reset -f` 重来 |
 | **`init` 失败后 `kubectl` 报 `Forbidden`（User "kubernetes-admin" cannot list ...）** | v1.36+ 起 kubeadm 用 `kubeadm:cluster-admins` 组（走 RBAC binding），init 中断时 binding 未创建 | 用 `export KUBECONFIG=/etc/kubernetes/super-admin.conf` 救急（`system:masters` 超级组），补建 `kubectl create clusterrolebinding kubeadm:cluster-admins --group=kubeadm:cluster-admins --clusterrole=cluster-admin` |
@@ -598,7 +609,7 @@ kubectl delete pod test        # 验证完清理掉测试 Pod
 以下这条不是 K8s 特有问题，是 Linux 环境的通用坑，一并收录方便查阅：
 
 | 现象 | 根因 | 解决 |
-|---|---|---|
+|:---|:---|:---|
 | `kubectl` 在原生 shell 里提示 `command not found` 但文件存在 | 极可能是 `~/.bashrc` 里 `PATH` 被意外覆盖（没有正确拼接 `$PATH`） | 检查 `.bashrc`/`.profile` 找出错误的 `export PATH=...` 赋值行并修复 |
 
 ---
@@ -675,7 +686,7 @@ time crictl --runtime-endpoint unix:///var/run/containerd/containerd.sock pull <
 测试对象：官方镜像（`nginx`、`postgres`，即 `library/xxx`）+ 个人命名空间镜像（`chengzh/backend`、`chengzh/frontend`、`katacoda/docker-http-server`，即 `user/repo` 格式）
 
 | 加速站 | 连通性 | 官方镜像 | 个人命名空间镜像 | 结论 |
-|---|---|---|---|---|
+|:---|:---:|:---:|:---:|:---|
 | **`docker.1panel.live`** | 通 | ✅ 1.5s | ✅ 4.1s | **全部可用，速度快，推荐** |
 | **`proxy.vvvv.ee`** | 通 | ✅ 2.1s | ✅ 2.3s | **全部可用，速度快，推荐** |
 | **`docker.jiaxin.site`** | 通 | ✅ 2.8s | ✅ 2.1s | **全部可用，速度快，推荐** |
@@ -719,7 +730,7 @@ time crictl --runtime-endpoint unix:///var/run/containerd/containerd.sock pull <
 下表同时列出 **当前课程 v3.0 实测基线（2026-12 GCP 3 节点实测）** 与 **2026-08 国内 3 节点历史实测组合（v1.36.3）**：
 
 | 组件 | 课程实测基线（v3.0 · 2026-12 实测） | 2026-08 国内历史实测（归档参考） | 备注 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | 操作系统 | **Ubuntu 24.04.5 LTS** | Ubuntu 24.04.4 LTS | 2 核 8GB 起步（建议 4 核 8GB，HPA 实验余量更足） |
 | Kubernetes（`kubelet`/`kubeadm`/`kubectl`） | **v1.38.0**（已实测 `v1.37.4 → v1.38.0` 升级） | v1.36.3 | 按步骤 4 安装；三台节点版本保持一致（`coredns:v1.15.0`、`etcd:3.7.3-0`、`pause:3.10.2`） |
 | containerd | **2.4.3**（强校验 `SystemdCgroup = true`） | 2.2.1 | Docker 官方 apt 源安装 |
@@ -812,6 +823,7 @@ echo "join 命令在 master 上执行: kubeadm token create --print-join-command
 ```
 
 > ⚠️ **脚本使用注意**
+>
 > - 跟正文一样，**先做前置检查再跑这个脚本**：如果这台新节点的 `pkgs.k8s.io` 不通，脚本里的下载会失败，需按正文步骤 4 换成阿里云的 kubernetes apt 镜像源。
 > - 脚本已加 `gpg --batch`（无 TTY 环境必需）；若 `apt-get update` 报 GPG 错误或 `Release.key` 下载损坏（`gpg: no valid OpenPGP data`），删掉 `/etc/apt/keyrings/kubernetes-apt-keyring.gpg` 后重跑本段即可。
 
@@ -862,7 +874,7 @@ kubectl <操作动词> <资源类型> [资源名] [flags]
 **常用操作动词**（作用于任意资源）：
 
 | 动词 | 作用 | 示例 |
-|---|---|---|
+|:---|:---|:---|
 | `get` | 查看资源列表 | `kubectl get pods` |
 | `describe` | 查看资源详细信息 | `kubectl describe pod nginx` |
 | `create` | 创建资源（命令式） | `kubectl create ns lab` |
@@ -876,7 +888,7 @@ kubectl <操作动词> <资源类型> [资源名] [flags]
 **常用输出参数**：
 
 | 参数 | 作用 |
-|---|---|
+|:---|:---|
 | `-o wide` | 显示更多列（IP、节点等） |
 | `-o yaml` | 输出资源定义（YAML 格式） |
 | `-o json` | 输出资源定义（JSON 格式） |
@@ -1036,7 +1048,7 @@ kubectl delete ns lab
 完成本章后，逐项核对（全部 ✅ 才算达标）：
 
 | # | 检查项 | 验证命令 | 达标标准 |
-|---|---|---|---|
+|:---:|:---|:---|:---|
 | 1 | 节点就绪 | `kubectl get nodes` | 3 个节点（`node1`/`node2`/`node3`）全部 `Ready` |
 | 2 | 系统组件正常 | `kubectl get pods -A` | `kube-system` 等系统 Pod 全部 `Running`（或 `Completed`） |
 | 3 | CNI 网络可用 | `kubectl get pods -n kube-system \| grep calico` | `calico` 相关 Pod `Running`，无 `CrashLoopBackOff` |
@@ -1051,10 +1063,10 @@ kubectl delete ns lab
 
 - **核心链路**：系统准备（关 swap、加载模块、sysctl）→ containerd 2.2（`SystemdCgroup = true` + 镜像加速）→ 安装 `kubelet`/`kubeadm`/`kubectl` → `kubeadm init`（提前注入 `pause` 镜像）→ worker `join` → 部署 Calico v3.32.4。
 - **与后续实验的衔接**：
-  - [实验 02 Pod](02-pod.md)：在刚建好的 3 节点集群上深入 Pod 生命周期、探针与原生 Sidecar
-  - [实验 07 网络、Gateway API 与服务隔离](07-network-and-service.md)：按需部署 Envoy Gateway v1.10（替代已退役的 `ingress-nginx`）
-  - [实验 08 存储](08-storage.md)：在 Lab 4 补齐默认 StorageClass（`local-path-provisioner`）
-  - [实验 12 集群维护与运维](12-cluster-maintenance.md)：基于 `kubeadm` 演练升级（v1.37 → v1.38）与 etcd 备份恢复
+    - [实验 02 Pod](02-pod.md)：在刚建好的 3 节点集群上深入 Pod 生命周期、探针与原生 Sidecar
+    - [实验 07 网络、Gateway API 与服务隔离](07-network-and-service.md)：按需部署 Envoy Gateway v1.10（替代已退役的 `ingress-nginx`）
+    - [实验 08 存储](08-storage.md)：在 Lab 4 补齐默认 StorageClass（`local-path-provisioner`）
+    - [实验 12 集群维护与运维](12-cluster-maintenance.md)：基于 `kubeadm` 演练升级（v1.37 → v1.38）与 etcd 备份恢复
 
 ---
 
@@ -1067,7 +1079,7 @@ kubectl delete ns lab
 ### F.1 环境与最终版本
 
 | 项 | 值 |
-|---|---|
+|:---|:---|
 | 云厂商/规格 | 国内云 3 台，4 核 / 7.4GB / 40GB，同内网（`192.168.0.x/24`） |
 | 操作系统 | Ubuntu 24.04.4 LTS（内核 `6.8.0-106`） |
 | 历史实测版本 | `kubelet`/`kubeadm`/`kubectl` **v1.36.3**、containerd **2.2.1**、Calico v3.29.1、`metrics-server` v0.9.0（`local-path` 按教学顺序在 [实验 08](08-storage.md) Lab 4 安装） |
@@ -1077,7 +1089,7 @@ kubectl delete ns lab
 ### F.2 实测时间线与踩坑记录
 
 | # | 步骤 | 现象 | 根因 | 修复（已固化进正文） |
-|---|---|---|---|---|
+|:---:|:---|:---|:---|:---|
 | 1 | 前置检查 | `docker.io` 直连超时；`registry.k8s.io` 可达（307）；`pkgs.k8s.io` 可达（302）；`dl.k8s.io` 返回 `v1.36.3` | 国内网络对海外源连通性参差 | 前置检查第 3 步：加速站预测试 + 版本探测，输出主站/备站/镜像仓库三选 |
 | 2 | 步骤 5 init | **`init` 卡 `wait-control-plane`**，`journalctl -u kubelet` 报 `failed to get sandbox image "registry.k8s.io/pause:3.10.1"` | kubelet 创建 Pod 沙箱默认从 `registry.k8s.io` 拉 pause；`--image-repository` 只作用于控制面组件、**不覆盖** kubelet 的沙箱镜像；且 kubeadm 预热的 pause 是 3.10.2 而 kubelet 内置默认要 **3.10.1** | 步骤 5 ②：`ctr` 拉国内 pause + **把常见版本（3.10/3.10.1/3.10.2）全部 tag** 成 `registry.k8s.io/pause:*`，重启 kubelet 即可，**不要急着 reset** |
 | 3 | init 失败后 | `kubectl get nodes` 报 **`Forbidden`（User "kubernetes-admin" cannot list ...）** | v1.36 起 kubeadm 把 admin 组从 `system:masters` 改为 `kubeadm:cluster-admins`（走 RBAC binding）；init 中断时该 binding 未创建 | 用 `export KUBECONFIG=/etc/kubernetes/super-admin.conf`（`system:masters` 超级组）救急 + 补建 `kubeadm:cluster-admins` binding |
@@ -1091,7 +1103,7 @@ kubectl delete ns lab
 ### F.3 冒烟测试结果（实验 02–14 核心链路历史记录）
 
 | 验证项 | 命令 | 结果 |
-|---|---|---|
+|:---|:---|:---|
 | Deployment 扩缩容 | `kubectl create deployment nginx --replicas=3` + `scale 5` | ✅ 3→5 副本 |
 | Service 访问 | `kubectl expose deployment nginx --port=80` + 集群内 `curl` ClusterIP | ✅ 返回 nginx 页面 |
 | PVC 动态卷 | PVC(1Gi) → `local-path` 自动 PV → Pod 写文件 | ✅ Bound + 数据写入 |
@@ -1124,7 +1136,7 @@ kubectl delete ns lab
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 极简创建 Pod | 两个必填属性；Pod 独立 IP | 必做 |
 | Lab 2 创建多容器 Pod | 多容器共享 Pod IP/生命周期 | 必做 |
 | Lab 3 使用 Init 容器完成初始化 | init 顺序执行、等依赖 | 必做 |
@@ -1288,6 +1300,7 @@ Events:
 
 > ℹ️ **观察点**
 > `describe` 是排查 Pod 问题的核心命令（输出已省略 Annotations/Volumes/Tolerations 等次要字段）。重点看：
+>
 > - `Node`：Pod 实际运行在哪个节点
 > - `IP`：Pod 的集群内 IP
 > - `Containers → State/Ready`：容器是否 `Running`、`Ready`
@@ -1430,6 +1443,7 @@ Events:
 
 > ℹ️ **观察点**
 > 与 Lab 1 的单容器 `describe` 对比，多容器 Pod 的关键差异（输出已省略 Container ID/Mounts 等次要字段）：
+>
 > - `Containers` 下列出 **3 个容器**（`nginx`/`redis`/`memcached`），每个都有独立的 `Image`/`State`/`Ready`
 > - 3 个容器共用一个 `IP: 10.244.104.3`（Pod 级 IP，容器共享）
 > - `Events` 里每个容器都有 `Started` 记录（3 条），可看到容器依次被创建
@@ -1507,7 +1521,7 @@ kubectl delete -f many-pods.yaml
 ## Lab 3 使用 Init 容器完成初始化
 
 > **目标**：用 `initContainers` 在主容器启动前执行初始化任务（写配置、等依赖），观察“先 init 后主容器”的执行顺序。
-> **验证概念**：**Init 容器是“一次性准备容器”**——按声明顺序**逐个执行**，每个必须**成功退出（exit 0）**后下一个才启动，**全部完成**后主容器才启动；任何一个 init 失败，整个 Pod 会反复重启 init 直到成功（主容器永远不启动）。典型场景：等数据库就绪、预写配置文件、下载初始化数据（CKA 高频考点）。
+> **验证概念**：**Init 容器是“一次性准备容器”**——按声明顺序**逐个执行**，每个必须**成功退出**（exit 0）后下一个才启动，**全部完成**后主容器才启动；任何一个 init 失败，整个 Pod 会反复重启 init 直到成功（主容器永远不启动）。典型场景：等数据库就绪、预写配置文件、下载初始化数据（CKA 高频考点）。
 
 使用示例文件创建 YAML 文件：
 
@@ -1543,6 +1557,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `spec.initContainers` 与 `spec.containers` **平级**——结构完全一样（`image`/`command`/`volumeMounts`），只是“先执行、执行完就退出”
 > - **顺序执行**：`init-write` 先跑（写完退出），`init-wait` 再跑（`sleep 3` 后退出），最后才轮到 `main`
 > - **共享卷传数据**：init 容器把结果写进 `emptyDir` 共享卷（`/work`），主容器在 `/usr/share/nginx/html` 读取——这是 init 容器最常见的用法（“初始化数据”交给主应用）
@@ -1564,6 +1579,7 @@ init-pod    0/1     Init:0/2   0          4s
 ```
 
 > ℹ️ **观察点**
+>
 > - 刚创建时 `Init:0/2`——**0/2 个 init 容器完成**（2 个 init 正在排队执行）
 > - 几秒后变成 `Init:1/2`（`init-write` 完成）→ `Init:2/2`（`init-wait` 完成）→ `Running`（主容器启动）
 > - `READY 0/1` 直到主容器就绪——**Pod 的 Ready 只算主容器**，init 阶段永远 `0/1`
@@ -1616,6 +1632,7 @@ Containers:
 ```
 
 > ℹ️ **观察点**
+>
 > - 两个 init 容器状态都是 **`Terminated / Completed / Exit Code: 0`**——执行完毕且成功退出（init 容器不常驻，跑完就结束）
 > - 主容器 `main` 状态 `Running`——**init 全部成功后它才启动**
 > - 如果某个 init 容器 `Exit Code: 非 0` 或 `Error`——Pod 会停在 Init 阶段反复重启它，主容器永远不启动（排查时看这段）
@@ -1932,6 +1949,7 @@ spec:
 
 > 📝 **配置要点**
 > `metadata.labels` 和 `metadata.annotations` 都是键值对，但用途不同：
+>
 > - **labels（标签）**：可被选择器（`kubectl get pod -l app=...`）选中，是资源关联/管理的手段（后续 Deployment/Service 都靠它）
 > - **annotations（注解）**：不可被选择，只做说明性元数据（记录版本、负责人、监控开关等）
 > - `command`/`args`：让容器跑 `sleep 3600` 保持存活（Lab 6 讲过 `command` 覆盖）
@@ -1977,6 +1995,7 @@ Conditions:
 
 > ℹ️ **观察点**
 > `Labels: app=nginx-annotation` 和 `Annotations: app: nginx-annotation` 看起来一样，但用途不同：
+>
 > - **labels** 可被选择器选中：`kubectl get pod -l app=nginx-annotation` 能筛出它（后续章节 Deployment 用 label 管理 Pod 副本）
 > - **annotations** 不可被选择，仅作说明（如记录版本、负责人、监控开关）
 > - 命令式也能加标签：`kubectl label pod nginx-annotation team=dev`（[实验 01](01-cluster-installation.md) 公共基础 §4 讲过）。
@@ -1998,7 +2017,7 @@ kubectl delete -f nginx-annotation.yaml
 **三种探针**：
 
 | 探针 | 作用 | 失败后果 |
-|---|---|---|
+|:---|:---|:---|
 | `startupProbe` | 容器启动是否成功（适合慢启动应用） | 容器重启 |
 | `livenessProbe` | 容器是否存活 | 容器重启 |
 | `readinessProbe` | 容器是否就绪可接收流量 | 从 Service 摘除，不重启 |
@@ -2044,6 +2063,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `initialDelaySeconds`：容器启动后等多久才开始探测（给应用初始化时间）
 > - `periodSeconds`：每隔多久探测一次
 > - `timeoutSeconds`：单次探测超时时间
@@ -2103,6 +2123,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `postStart.exec.command`——**容器启动后**执行的命令（与容器进程并行，不是阻塞等待）
 > - `preStop.exec.command`——**容器终止前**执行的命令，K8s 会**等它执行完**才发 `SIGTERM`；`sleep 5` 模拟“给应用 5 秒处理存量请求/反注册”
 > - `terminationGracePeriodSeconds: 30`——总宽限期：`preStop` + `SIGTERM` 处理都算在内，**超时强制 `SIGKILL`**
@@ -2142,6 +2163,7 @@ real    0m5.5s
 ```
 
 > ℹ️ **观察点**
+>
 > - `kubectl delete pod` 后**没有立刻消失**，`real 0m5.5s`——命令等待了约 5 秒
 > - 这 5 秒就是 **`preStop` 钩子的执行时间**（`sleep 5`）——K8s 先执行 `preStop`、再发 `SIGTERM`、宽限期内不强行杀
 > - 结合 [实验 04](04-resource-scheduling.md) `drain`：节点排空时同样走这个优雅终止流程，业务才能无感迁移
@@ -2219,6 +2241,7 @@ kubectl apply -f nginx-res.yaml
 ```
 
 > 📝 **配置要点**
+>
 > - `spec.containers[].resources.requests`——请求 100 毫核 CPU + 32Mi 内存
 > - `spec.containers[].resources.limits`——上限 200 毫核 CPU + 64Mi 内存
 > - 生产惯例：`requests < limits`（给突发流量留空间）
@@ -2300,6 +2323,7 @@ test
 ```
 
 > 📝 **配置要点**
+>
 > - 两个容器共享 Pod 级 `emptyDir` 卷（`logs`）——主容器写、sidecar 读
 > - **sidecar 把文件日志“转发”到自己的 `stdout`**——这样 `kubectl logs` 就能看主容器的日志（统一日志出口）
 > - 传统 `containers[]` 写法没有启停先后保障（主容器退出时 sidecar 仍可能阻塞 Job 结束）；Kubernetes **原生 Sidecar** 写法见 Lab 13。
@@ -2366,6 +2390,7 @@ qos-e: BestEffort
 ```
 
 > 📝 **配置要点**
+>
 > - **`Guaranteed`**：所有容器均设置了 `requests` 和 `limits`，且 `requests == limits`
 > - **`Burstable`**：至少一个容器设置了 `requests`/`limits`，但不满足 `Guaranteed` 条件
 > - **`BestEffort`**：完全不写 `resources`
@@ -2429,6 +2454,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `initContainers[].restartPolicy: Always` 是开启原生 Sidecar 的**唯一开关**（与普通 Init 容器的区别：普通 Init 不写 `restartPolicy`，必须退出 0 才启动下一个容器）。
 > - **启动顺序**：`log-collector` 启动并通过 `startupProbe` 后，`batch-worker` 才会启动。
 > - **退出顺序（Job 痛点根治）**：`batch-worker` 运行 5 秒正常退出后，kubelet 会自动终止 `log-collector`，整个 Job 状态顺利变为 `Complete`——不再像传统多容器 Job 那样永久卡在 `Running`。
@@ -2462,6 +2488,7 @@ native-sidecar-demo   Complete   1/1           42s        43s
 ```
 
 > ℹ️ **观察点（v1.38.0 实测验证）**
+>
 > 1. Pod 处于 `Running` 期间 `READY` 为 `2/2`（原生 Sidecar 计入 Ready 容器数，区别于普通 Init 容器）。
 > 2. `log-collector` 的日志完整采集到 `[sidecar] started` 及主容器写入的 `[worker] job start` / `[worker] job done`。
 > 3. 主容器退出后，`kubectl get job native-sidecar-demo` 的 `STATUS` 变为 `Complete`、`COMPLETIONS` 为 `1/1`（证明原生 Sidecar 被 kubelet 自动优雅终止，不阻塞 Job 结束）。
@@ -2484,7 +2511,7 @@ kubectl delete -f native-sidecar-job.yaml
 本章通过 13 个实验，掌握了 Pod 的核心概念与操作：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 极简创建 Pod | Pod 两个必填属性（`name`/`image`）；Pod 有独立 IP（`10.244.x.x`） | `kubectl run` / `kubectl apply`；`get -o wide`；`describe` | 必做 |
 | Lab 2 创建多容器 Pod | 一个 Pod 可运行多个容器，共享同一 Pod IP 与生命周期 | `containers` 列表；`kubectl exec -c <容器>` | 必做 |
 | Lab 3 使用 Init 容器完成初始化 | init 容器按顺序执行、成功退出后主容器才启动；共享卷传数据 | `initContainers`、`Init:0/2`、`Exit Code: 0`、`emptyDir` | 必做 |
@@ -2538,7 +2565,7 @@ kubectl delete -f native-sidecar-job.yaml
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 使用 Deployment 维护服务数量 | 副本/自愈/扩缩容 | 必做 |
 | Lab 2 使用 Deployment 实现滚动更新 | 滚动更新与回滚 | 必做 |
 | Lab 3 StatefulSet | 稳定有序标识与 Headless DNS | 必做 |
@@ -2619,6 +2646,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `spec.replicas`：期望副本数（本实验为 `1`）
 > - `spec.selector.matchLabels`：Deployment 用它**选中自己要管理的 Pod**——`app: webserver`
 > - `spec.template`：Pod 模板（定义“Pod 长什么样”），**template 里的 `labels` 必须与 `selector` 匹配**，否则 Deployment 管不到它
@@ -2670,6 +2698,7 @@ Events:
 ```
 
 > ℹ️ **观察点**
+>
 > - `Replicas` 行：`1 desired | 1 updated | 1 total | 1 available`——期望/已更新/总数/可用副本数，**四值相等表示健康**
 > - `StrategyType: RollingUpdate` + `RollingUpdateStrategy`：更新策略与节奏（25% max unavailable / 25% max surge）
 > - `Conditions`：`Available=True`（可用）、`Progressing=True`（进行中）
@@ -2871,6 +2900,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `replicas: 6`：扩大副本数，让滚动更新过程更明显
 > - `rollingUpdate.maxUnavailable: 2`：更新时最多允许 2 个副本同时不可用
 > - `rollingUpdate.maxSurge: 0`：不额外新建（先删旧的再建新的，省资源）
@@ -3089,6 +3119,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `serviceName: webserver`：**必填**——StatefulSet 依赖一个 Headless Service 提供稳定网络标识（[实验 07](07-network-and-service.md) Lab 4 讲 Headless Service）
 > - `replicas: 3` + `selector` + `template`：与 Deployment 相同的三件套
 > - StatefulSet 默认按序创建（`0 → 1 → 2`）、**逆序逐个更新**（`2 → 1 → 0`）
@@ -3185,7 +3216,7 @@ kubectl delete -f webserver.yaml
 ## Lab 4 StatefulSet 独立 PVC（volumeClaimTemplates）（推荐）
 
 > **目标**：给 StatefulSet 配置 `volumeClaimTemplates`，验证“每个副本独立 PVC、删 Pod 数据保留”——StatefulSet 的核心价值（教材第 5 章 §5.3.3、第 18 章 MySQL 用 STS 的原因）。
-> **验证概念**：**`volumeClaimTemplates`（卷声明模板）**让 StatefulSet 为每个副本**自动创建独立 PVC**（`sts-data-0` → PVC `data-sts-data-0`）——数据与 Pod 绑定；删 Pod 重建后仍绑同一个 PVC（**数据不丢**）。
+> **验证概念**：**`volumeClaimTemplates`**（卷声明模板）让 StatefulSet 为每个副本**自动创建独立 PVC**（`sts-data-0` → PVC `data-sts-data-0`）——数据与 Pod 绑定；删 Pod 重建后仍绑同一个 PVC（**数据不丢**）。
 
 > ⚠️ **前置依赖提醒**
 > 本 Lab 使用 `storageClassName: local-path`，请确认已按 [实验 08](08-storage.md) Lab 4 安装 `local-path-provisioner` StorageClass；若尚未安装，可先跳过本 Lab，完成实验 08 Lab 4 后再回来演练。
@@ -3231,6 +3262,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `volumeClaimTemplates` 是 **StatefulSet 专属字段**（Deployment 没有）
 > - `storageClassName: local-path`——[实验 08](08-storage.md) Lab 4 安装的动态供应
 > - PVC 命名规则：**`<模板名>-<sts名>-<序号>`**（例如 `data-sts-data-0`、`data-sts-data-1`）
@@ -3330,6 +3362,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `template.spec.containers[].command`：计算圆周率 1000 位
 > - `template.spec.restartPolicy: Never`：**Job 必须设为 `Never` 或 `OnFailure`**（不允许 `Always`）
 > - `backoffLimit: 4`：任务失败时最多重试 4 次
@@ -3436,6 +3469,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `schedule: "*/1 * * * *"`：cron 表达式（分 时 日 月 周），这里表示**每分钟**执行一次
 > - `jobTemplate`：嵌套两层 template（CronJob → Job → Pod）
 > - `restartPolicy: OnFailure`：失败时在 Pod 内重启重试
@@ -3539,6 +3573,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - 结构看似与 Deployment 相同，但**没有 `replicas`**——因为 DaemonSet 是**每个符合条件的节点跑一个**
 > - 新增节点自动部署、删除节点自动清理
 > - 典型用途：日志采集（filebeat）、监控代理（`node-exporter`）、网络插件（`calico-node`）
@@ -3622,7 +3657,7 @@ kubectl delete deployment pause-demo
 本章通过 8 个实验，掌握了 Kubernetes 的工作负载类型（探针/钩子/资源限制见 [实验 02](02-pod.md) Lab 8–10）：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 使用 Deployment 维护服务数量 | Deployment 通过 label selector 管理 Pod 副本；自愈与扩缩容 | `kubectl scale`、`replicas`；`READY`/`UP-TO-DATE`/`AVAILABLE` | 必做 |
 | Lab 2 使用 Deployment 实现滚动更新 | `RollingUpdate` 策略（`maxUnavailable`/`maxSurge`）；升级与回滚 | `kubectl set image`、`rollout history`/`undo` | 必做 |
 | Lab 3 StatefulSet | 有状态应用：稳定有序的 Pod 标识（`webserver-0/1/2`） | `kind: StatefulSet`、`kubectl get sts` | 必做 |
@@ -3667,7 +3702,7 @@ kubectl delete deployment pause-demo
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 labels 和 nodeSelector | 标签定向调度 | 必做 |
 | Lab 2 节点亲和 nodeAffinity / Pod 亲和反亲和 | 表达式与分散 | 必做 |
 | Lab 3 taint 和 tolerations | 污点与容忍 | 必做 |
@@ -3716,6 +3751,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `replicas: 3`——先看它们**默认**被调度到哪些节点（对照组）
 > - `selector.matchLabels: app: katacoda` + `template.metadata.labels`——Deployment 与 Pod 的标签匹配关系（[实验 03](03-workload-scheduling.md) 已学）
 > - 此时**没有任何调度约束**——Pod 会分布到所有可调度节点
@@ -3794,6 +3830,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `spec.template.spec.nodeSelector: {proxy: enable}`——“我只接受带有 `proxy=enable` 标签的节点”
 > - `nodeSelector` 与 `containers` 平级
 > - 调度器匹配规则：节点必须**同时满足所有** `nodeSelector` 键值对；一个都不满足 → Pod 永远 `Pending`
@@ -3933,6 +3970,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `requiredDuringSchedulingIgnoredDuringExecution`：**硬性要求**，支持 `In`/`NotIn`/`Exists`/`DoesNotExist` 等操作符
 > - `preferredDuringSchedulingIgnoredDuringExecution`：**软偏好**，`weight: 100` 加权偏好 `zone=east`（`node2`）
 > - `IgnoredDuringExecution` 含义：**调度后节点标签变了也不驱逐**（“存量不动”原则）
@@ -3991,6 +4029,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `podAntiAffinity`：新 Pod 避免与匹配 `labelSelector` 的 Pod 部署在同一拓扑域
 > - `topologyKey: kubernetes.io/hostname`：按**节点级**互斥（跨 AZ 高可用则用 `topology.kubernetes.io/zone`）
 
@@ -4026,7 +4065,7 @@ kubectl label node node3 zone-
 
 ## Lab 3 taint 和 tolerations
 
-> **目标**：给节点打**污点（`taint`）**驱逐其上负载，再给 Pod 加**容忍（`tolerations`）**让指定负载能调度回污点节点。
+> **目标**：给节点打**污点**（`taint`）驱逐其上负载，再给 Pod 加**容忍**（`tolerations`）让指定负载能调度回污点节点。
 > **验证概念**：`taint` 是节点侧的“拒绝标记”，`tolerations` 是 Pod 侧的“豁免许可”。本 Lab 用 `NoExecute` 效果（**立刻驱逐**节点上所有不容忍的 Pod），与 Lab 1 的 `nodeSelector` 形成对比。
 
 重新部署无约束的 `katacoda.yaml`（对照组）：
@@ -4072,6 +4111,7 @@ katacoda-56dbd65b59-nlzdq   1/1     Running   0          58s   10.244.104.35   n
 ```
 
 > ℹ️ **观察点**
+>
 > - **三种 effect**：`NoSchedule`（拒绝新 Pod，不驱逐存量）、`NoExecute`（拒绝新 Pod **且立刻驱逐存量**）、`PreferNoSchedule`（尽量不调度，软约束）
 > - `Unschedulable: false`——`taint` 不等于 `cordon`（Lab 4 讲 `cordon`/`drain`）
 > - `node3` 上原有的 `katacoda` Pod 被立刻驱逐，Deployment 自动在 `node2` 上重建了 `nlzdq`
@@ -4113,6 +4153,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - 四个字段逐一对应污点 `aa=bb:NoExecute`：`key: "aa"`、`operator: "Equal"`、`value: "bb"`、`effect: "NoExecute"`
 > - Pod 容忍完整覆盖节点污点时才能调度上去
 
@@ -4168,6 +4209,7 @@ cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): kube-s
 
 > ℹ️ **观察点**
 > 首次 `drain` 报错是教学重点：
+>
 > - `node/node2 already cordoned`——`drain` 第一步（`cordon`）已执行
 > - 报错原因：`node2` 上有 **DaemonSet 管理的 Pod**（`calico-node`、`kube-proxy`），需要显式加上 `--ignore-daemonsets`
 
@@ -4281,6 +4323,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `minAvailable: 2`——**最少可用数**（等价写法 `maxUnavailable: 1`，二选一）：3 副本应用最多允许 1 个同时下线
 > - `selector.matchLabels: app: katacoda`——与 Deployment 的 `selector` 一致
 > - 仅约束**自愿中断**（`drain`/升级/驱逐 API）
@@ -4492,6 +4535,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `operator: Exists` 只看 `key` 是否存在，不关心 `value`（master 污点无 value，用 `Equal` 会匹配不上）
 > - 生产案例：`calico-node`、`kube-proxy` 等系统 DaemonSet 都带类似容忍（还记得 Lab 4 `drain` 时它们被 ignore 吗）
 
@@ -4574,6 +4618,7 @@ spread-demo-xxx4   1/1   Running   0   30s   10.244.x.x   node2
 ```
 
 > 📝 **配置要点**
+>
 > - `topologyKey: kubernetes.io/hostname`——以节点为拓扑域（跨 AZ 用 `topology.kubernetes.io/zone`）
 > - `maxSkew: 1`——任意拓扑域之间的副本数差不超过 1
 > - `whenUnsatisfiable: ScheduleAnyway`——软约束；`DoNotSchedule` 为硬约束（可能 `Pending`）
@@ -4642,6 +4687,7 @@ compute-xx2 1/1   Running   0   30s  10.244.x.x   node3
 ```
 
 > 📝 **配置要点**
+>
 > - `podAffinityTerm.labelSelector` 匹配目标 Pod 的标签（`app=cache`）、`topologyKey` 定义“同处”（`hostname`=同节点）
 > - `preferred...`（软）尽量同节点，不满足也能调度
 
@@ -4663,7 +4709,7 @@ kubectl delete deployment cache compute
 本章通过 9 个实验，掌握了 Kubernetes 调度器的筛选与打分机制：
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 labels 和 nodeSelector | 节点打标签；`nodeSelector` 定向调度；标签删除只影响新 Pod | 节点标签、`nodeSelector`、`Pending` 排查 | 必做 |
 | Lab 2 节点亲和 nodeAffinity / Pod 亲和反亲和 | 硬性要求 vs 软偏好；副本跨节点高可用 | `matchExpressions`、`required`/`preferred`、`topologyKey` | 必做 |
 | Lab 3 taint 和 tolerations | 节点污点驱逐存量 Pod（`NoExecute`）；Pod 容忍豁免 | `taint`、`tolerations`、三种 effect | 必做 |
@@ -4707,7 +4753,7 @@ kubectl delete deployment cache compute
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 安装 metrics-server | 指标链路数据源 | 必做 |
 | Lab 2 启用 HPA 实现工作负载水平扩展 | CPU/内存自动扩缩 | 必做 |
 | Lab 3 使用 LimitRange 定义 Pod 资源限额 | 单 Pod 资源约束 | 必做 |
@@ -4742,6 +4788,7 @@ kubectl apply -f metrics-server.yaml
 ```
 
 > 📝 **配置要点**
+>
 > - `curl` 下载官方最新版 `components.yaml`（内含 Deployment + Service + RBAC）
 > - 第一条 `sed`：用 `--secure-port=` 通用匹配（兼容新版 `10250` 端口）插入 `--kubelet-insecure-tls`，避免 [实验 01](01-cluster-installation.md) 附录 F #7 踩过的“匹配 4443 失败导致 `Metrics API not available`”坑
 > - 第二条 `sed`（可选）：国内网络拉取失败时替换为加速站前缀（或使用阿里云镜像/曲线导入法）
@@ -4801,6 +4848,7 @@ kube-system     metrics-server-756db4c674-gxm6h             5m           15Mi
 ```
 
 > ℹ️ **观察点**
+>
 > - `node1`（master）CPU 最高（控制面组件集中运行）；`kube-apiserver-node1` 内存最高。
 > - （说明：上面保留的是历史快照输出，其中出现的 `ingress-nginx` 命名空间在新部署集群中已由 [实验 07](07-network-and-service.md) 的 `envoy-gateway-system` 替代。）
 
@@ -4906,6 +4954,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `replicas: 2`：初始副本数
 > - `resources.requests`（`cpu: 1m` / `memory: 32Mi`）：**HPA 计算 CPU 利用率的分母**（`实际用量 ÷ requests`）
 > - `downwardAPI` 卷：把 Pod 的 `labels`/`annotations` 注入为文件（详见 [实验 06](06-configmap-and-secret.md) Lab 9）
@@ -4958,6 +5007,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `autoscaling/v2` 是当前标准 API 版本
 > - `metrics` 两条规则（满足其一即触发）：`cpu` 按利用率（> 80%），`memory` 按均值（> 200M）
 > - 如需自定义扩缩容窗口，可在 `spec` 下增加 `behavior.scaleDown.stabilizationWindowSeconds`（默认 300s）与 `behavior.scaleUp.policies`
@@ -4999,6 +5049,7 @@ Events:
 ```
 
 > ℹ️ **观察点**
+>
 > - 刚创建时 `TARGETS` 显示 `<unknown>` 属正常现象（等待 `metrics-server` 采样周期）
 > - 因为 `requests.cpu` 仅 `1m`，正常空载使用 `1m` 即达 `100% > 80%`，HPA 自动将副本数从 `2 → 3 → 4 → 5 → 7`
 > - `kubectl describe deploy podinfo` 中可见 `ScalingReplicaSet` 与 HPA 的 `SuccessfulRescale` 一一对应
@@ -5053,6 +5104,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `type: Container`：约束容器 CPU `200m–800m`、内存 `500Mi–1Gi`，未写时自动注入 `defaultRequest`（`500m`/`500Mi`）与 `default`（`800m`/`500Mi`）
 > - `type: PersistentVolumeClaim`：约束 PVC 容量在 `1Gi–2Gi`
 
@@ -5447,6 +5499,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `resizePolicy[].restartPolicy: NotRequired`：允许 kubelet 直接通过 cgroup v2 在线调整配额，不重启容器进程；设为 `RestartContainer` 则在内存等无法原地缩减的场景下安全重启容器。
 > - 调整**只能通过 `resize` 子资源**（`kubectl patch --subresource resize`），直接修改 `spec.containers[].resources` 仍会被拒绝。
 
@@ -5484,6 +5537,7 @@ resize-demo   0          10.244.135.7   200m        400m         256Mi
 ```
 
 > ℹ️ **观察点（v1.38.0 实测验证）**
+>
 > 1. 原地扩容完成后，**`RESTARTS` 仍为 `0`**，且 **`IP` 保持 `10.244.135.7` 未变**（全程未触发 Pod 重建或容器重启）。
 > 2. `ALLOC_CPU`、`ACTUAL_CPU` 与 `ACTUAL_MEM` 即时更新为新值（`100m→200m`、`200m→400m`、`128Mi→256Mi`）。
 > 3. 若节点剩余资源不足以容纳新的 `requests`，`status.conditions` 中会出现 `PodResizePending`（原因如 `Deferred` 或 `Infeasible`），不会盲目驱逐现有 Pod。
@@ -5506,7 +5560,7 @@ kubectl delete -f resize-demo.yaml
 本章通过 7 个实验，掌握了 Kubernetes 的资源观测、弹性伸缩与治理体系：
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 安装 metrics-server | 采集节点/Pod 指标；`kubectl top` 查看实时用量 | `metrics-server`、`--kubelet-insecure-tls`、`sort`/`awk` | 必做 |
 | Lab 2 启用 HPA 实现工作负载水平扩展 | 按 CPU/内存指标自动扩缩容（2–10） | `autoscaling/v2`、`scaleTargetRef`、`behavior` | 必做 |
 | Lab 3 使用 LimitRange 定义 Pod 资源限额 | 命名空间内**单 Pod** 资源上下限与默认值 | `min`/`max`、`default`/`defaultRequest`、`Forbidden` | 必做 |
@@ -5546,7 +5600,7 @@ kubectl delete -f resize-demo.yaml
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 基于文件的 ConfigMap 的创建和使用 | 文件创建与卷挂载 | 必做 |
 | Lab 2 键值对 ConfigMap 的创建和使用 | 字面量创建与文件消费 | 必做 |
 | Lab 3 使用 env 映射 ConfigMap | `configMapKeyRef` 环境变量注入 | 必做 |
@@ -5705,6 +5759,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `volumes[].configMap.name: mysql-cnf` 指定数据来源 ConfigMap
 > - `volumeMounts.mountPath: /etc/mysql/mysql.conf.d`：ConfigMap 中每个键以文件形式出现在该目录下
 > - `MYSQL_ROOT_PASSWORD` 暂用明文，Lab 4 会改由 Secret 注入
@@ -5887,6 +5942,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `env[].name` 可自定义环境变量名（不必与 ConfigMap 键名相同）
 > - `valueFrom.configMapKeyRef` 按 `name` + `key` 精确引用单个键
 
@@ -6391,6 +6447,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `env[].valueFrom.fieldRef`：单字段 → 环境变量（适合 Pod 名/节点名/命名空间）
 > - `volumes[].downwardAPI`：集合字段 → 文件（如 `labels`/`annotations`；[实验 05](05-performance-and-monitoring.md) Lab 2 的 `podinfo` 正是用了这种写法）
 
@@ -6430,7 +6487,7 @@ kubectl delete -f downward-demo.yaml
 本章通过 9 个实验，掌握了 Kubernetes 配置管理的核心对象：ConfigMap、Secret 与 Downward API。
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 基于文件的 ConfigMap 的创建和使用 | `--from-file` 从文件创建；卷挂载进 MySQL | 配置外部化、卷挂载、键名=文件名 | 必做 |
 | Lab 2 键值对 ConfigMap 的创建和使用 | `--from-literal` 创建；挂载成文件 | 卷方式消费、文件即配置 | 必做 |
 | Lab 3 使用 env 映射 ConfigMap | `configMapKeyRef` 把键值注入环境变量 | `env` 注入、单键引用 | 必做 |
@@ -6474,7 +6531,7 @@ kubectl delete -f downward-demo.yaml
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 创建 katacoda Deployment | Pod 独立 IP 直连与后端池准备 | 必做 |
 | Lab 2 创建 ClusterIP 服务 | 集群内稳定虚拟 IP 与四层负载均衡 | 必做 |
 | Lab 3 创建 NodePort 服务 | 集群外部访问与手动指定节点端口 | 必做 |
@@ -6585,6 +6642,7 @@ spec:
 ```
 
 > 📝 **配置要点**
+>
 > - `spec.selector: { app: katacoda }`：匹配 Lab 1 的 3 个后端 Pod
 > - `port: 80` 为 Service 暴露端口，`targetPort: 80` 为后端容器监听端口
 > - `type: ClusterIP`：默认类型，分配集群内固定虚拟 IP，外部不可直连
@@ -6847,6 +6905,7 @@ spec:
 ```
 
 > 📝 **配置要点（CKA 必背骨架）**
+>
 > - `GatewayClass` 指向 Envoy Gateway 控制器；`Gateway` 声明 `http`（80）与 `https`（443 + `hello-tls` Secret 终止 TLS）两个监听器
 > - `HTTPRoute` 通过 `parentRefs` 挂载到 `demo-gateway`：`/v2` 通过原生 `URLRewrite` 过滤器把前缀重写为 `/` 后转发至 `katacoda-v2`（无需再记 `nginx.ingress.kubernetes.io/rewrite-target` 私有注解），`/` 按 `weight: 80 / 20` 原生权重切分流量
 
@@ -6910,6 +6969,7 @@ Welcome to nginx!
 ```
 
 > ℹ️ **观察点（v1.38.0 + Envoy Gateway v1.10.0 实测验证）**
+>
 > 1. **裸机/自建集群重要现象**：无云厂商 LoadBalancer 控制器时，Envoy 代理 Service 的 `EXTERNAL-IP` 为 `<pending>`（但已分配 `ClusterIP` 与 `NodePort`），因此 `kubectl get gateway` 顶层 `PROGRAMMED` 列会显示 `False`（原因 `AddressNotAssigned`），属于正常现象；通过 `kubectl describe gateway demo-gateway` 可看到顶层 `Accepted=True` 且 `http`/`https` 两个 Listener 均为 `Programmed=True`、`Accepted=True`、`ResolvedRefs=True`，`httproute` 亦为 `Accepted=True`、`ResolvedRefs=True`，流量完全正常转发。
 > 2. 10 次 `/` 请求实测 8 次命中 `katacoda-*`、2 次命中 `Welcome to nginx!`（80/20 金丝雀分流精确生效）；`/v2` 经 `URLRewrite` 后稳定返回 `Welcome to nginx!`；HTTPS 443 端口由 Gateway 完成 TLS 终止后转发至后端 HTTP 80。
 
@@ -7008,6 +7068,7 @@ spec:
 ```
 
 > 📝 **配置要点（已修复历史字段拼写错误）**
+>
 > - `podSelector` 决定“防火墙套在谁身上”（此处为 `app: web`）
 > - `policyTypes: [Ingress]` 声明生效方向；未在 `ingress.from` 中列出的所有来源均会被 CNI 静默丢弃
 
@@ -7159,7 +7220,7 @@ spec:
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 创建 katacoda Deployment | Pod 独立 IP 与后端池 | Pod IP（`10.244.x.x`） | 必做 |
 | Lab 2 创建 ClusterIP 服务 | 稳定虚拟 IP 与内核转发均衡 | `ClusterIP`、`EndpointSlice`、`selector` | 必做 |
 | Lab 3 创建 NodePort 服务 | 集群外部节点端口暴露 | `NodePort`（30000–32767） | 必做 |
@@ -7170,6 +7231,7 @@ spec:
 | Lab 8 传统 Ingress 与迁移对照 | 存量 Ingress 结构与迁移映射 | `ingressClassName`、`ingress2gateway` | 可选·进阶 |
 
 **与后续实验的衔接**：
+
 - [实验 08 存储](08-storage.md)：网络打通后解决有状态应用数据持久化
 - [实验 09 认证与授权](09-authentication-and-authorization.md)：RBAC 身份权限与本章 NetworkPolicy 构成纵深安全防线
 - [实验 10 故障排查](10-troubleshooting.md)：围绕 EndpointSlice、CoreDNS 与网关路由做综合排障实战
@@ -7200,7 +7262,7 @@ root@node1:~/k8slab/storage# pwd
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 卷基础（hostPath/emptyDir） | 挂载方式与持久性差异 | 必做 |
 | Lab 2 hostpath 实现方式 | 应用级持久化 | 必做 |
 | Lab 3 使用 PVC 和 PV | 静态绑定 | 必做 |
@@ -7208,6 +7270,7 @@ root@node1:~/k8slab/storage# pwd
 | Lab 5 PVC 在线扩容（推荐） | 在线扩大不重建 | 推荐 |
 | Lab 6 PV 回收策略对比（推荐） | Retain vs Delete | 推荐 |
 | Lab 7 NFS 共享存储（RWX）（推荐） | 多副本共享存储 | 推荐 |
+
 ## Lab 1 卷基础：Pod 级 volume（hostPath 与 emptyDir）
 
 > **目标**：用单 Pod 演示 hostPath 和 emptyDir 两种卷，观察数据持久化与生命周期。
@@ -7245,7 +7308,7 @@ spec:
 > 📝 **配置要点（卷的两种声明）**
 > - `spec.volumes`：**定义卷**（spec 级）——`hostPath` 类型，把宿主机 `/data` 目录映射为卷
 > - `spec.containers[].volumeMounts`：**挂接卷**——把上面定义的卷挂到容器内 `/data`（容器内路径）
-> - 关键：**容器内 `/data` 实际就是宿主机 node 的 `/data`**（hostPath 是"直通宿主机目录"）
+> - 关键：**容器内 `/data` 实际就是宿主机 node 的 `/data`**（hostPath 是“直通宿主机目录”）
 > - `command/args`：`sleep 3600` 让容器保持存活，方便进去验证
 
 
@@ -7380,7 +7443,7 @@ node3   Ready                      <none>                 242d   v1.36.2
 ```
 
 > ℹ️ **观察点**
-> drain 后 node2 的 STATUS 变为 `Ready,SchedulingDisabled`（排空）——节点不再接收新 Pod，原有的 Pod 被逐出。这是测试"hostPath 数据是否跟着 Pod 走"的手段。
+> drain 后 node2 的 STATUS 变为 `Ready,SchedulingDisabled`（排空）——节点不再接收新 Pod，原有的 Pod 被逐出。这是测试“hostPath 数据是否跟着 Pod 走”的手段。
 
 
 重新创建 pod
@@ -7520,6 +7583,7 @@ spec:
 
 > 📝 **配置要点**
 > 与 hostPath 的差异——
+>
 > - `emptyDir:`（**不指定路径**）：临时目录，随 Pod 生命周期创建/销毁（Pod 删除即清空）
 > - 对比 hostPath 的 `path: /data`（指定宿主机路径，数据持久）
 > - 用途：容器间共享临时数据（如缓存、sidecar 交换文件）
@@ -7625,7 +7689,7 @@ nginx-volume-emptydir   1/1     Running   0          22s    10.244.104.11   node
 ```
 
 > ℹ️ **观察点**
-> 删除并重建后，emptyDir Pod 仍调度到 node2（调度结果相同）。**关键是下面验证数据**：emptyDir 是临时目录，Pod 重建后数据应已清空（与 hostPath 的"数据在宿主机"不同）。
+> 删除并重建后，emptyDir Pod 仍调度到 node2（调度结果相同）。**关键是下面验证数据**：emptyDir 是临时目录，Pod 重建后数据应已清空（与 hostPath 的“数据在宿主机”不同）。
 
 
 确认pod所在的节点没有变化
@@ -7883,7 +7947,7 @@ spec:
 ```
 
 > 📝 **配置要点**
-> 与 Lab 2 的 hostPath 版本相比，卷改为 **PVC**——`volumes[].persistentVolumeClaim.claimName: mysqldata` 声明"我要使用名为 mysqldata 的 PVC"。这是**解耦**的方式：应用只声明"需要存储"，不关心底层实现（hostPath/NFS/云盘）。**PVC 必须存在才能调度**（下节演示 PVC 缺失导致 Pending）。
+> 与 Lab 2 的 hostPath 版本相比，卷改为 **PVC**——`volumes[].persistentVolumeClaim.claimName: mysqldata` 声明“我要使用名为 mysqldata 的 PVC”。这是**解耦**的方式：应用只声明“需要存储”，不关心底层实现（hostPath/NFS/云盘）。**PVC 必须存在才能调度**（下节演示 PVC 缺失导致 Pending）。
 
 
 更新 deployment
@@ -7906,7 +7970,7 @@ mysql-deploy-796f885bb8-t6kr8   0/1     Pending   0          6s    <none>       
 ```
 
 > ℹ️ **观察点**
-> 新 deployment 的 Pod 状态 **`Pending`**（IP 为空、无节点）——因为它声明了 PVC（mysqldata），但**该 PVC 还不存在**，调度器无法确定存储，Pod 无法调度。这就是"PVC 必须先存在"的体现（下节创建 PVC 解决）。
+> 新 deployment 的 Pod 状态 **`Pending`**（IP 为空、无节点）——因为它声明了 PVC（mysqldata），但**该 PVC 还不存在**，调度器无法确定存储，Pod 无法调度。这就是“PVC 必须先存在”的体现（下节创建 PVC 解决）。
 
 
 可以观察到 pod 处于 pending 状态
@@ -7951,7 +8015,7 @@ spec:
 > - `metadata.name/namespace`：PVC 名称（mysqldata）与命名空间（blog）——**PVC 是命名空间级资源**
 > - `spec.accessModes: ReadWriteOnce`：访问模式（RWO=单节点读写）
 > - `spec.resources.requests.storage: 5Gi`：申请的容量
-> - **`storageClassName: ""`（实测必加）**：**若环境存在默认 StorageClass**（比如本 Lab 4 装了 local-path 后，或不带 SC 重新跑本实验），PVC 不指定 storageClassName 会**自动绑定默认 SC 走"动态供应"**（STATUS 变 Pending 等 WaitForFirstConsumer），**不会去匹配手动创建的 PV**——本 Lab 要演示的是手动 PV 的**静态绑定**，所以用空字符串显式禁用动态供应（**任何环境都稳妥**：无论有无默认 SC，都会强制手动匹配 PV）
+> - **`storageClassName: ""`（实测必加）**：**若环境存在默认 StorageClass**（比如本 Lab 4 装了 local-path 后，或不带 SC 重新跑本实验），PVC 不指定 storageClassName 会**自动绑定默认 SC 走“动态供应”**（STATUS 变 Pending 等 WaitForFirstConsumer），**不会去匹配手动创建的 PV**——本 Lab 要演示的是手动 PV 的**静态绑定**，所以用空字符串显式禁用动态供应（**任何环境都稳妥**：无论有无默认 SC，都会强制手动匹配 PV）
 
 
 创建pvc
@@ -8203,7 +8267,7 @@ kubectl delete -f mysql.pv.yaml
 ## Lab 4 使用存储类动态交付 PV
 
 > **目标**：**安装 local-path StorageClass**（本手册刻意留到讲概念时才装），然后用它**自动创建 PV**——创建 PVC 即可使用，无需手动建 PV。
-> **验证概念**：StorageClass 提供"动态交付"——声明 PVC 时指定 `storageClassName`，**provisioner 自动创建并绑定 PV**（对比 Lab 3 手动建 PV 的"静态绑定"）。本 Lab 从零安装 local-path（实验 01 安装阶段特意没装，就是为了在这里先讲概念再动手）。
+> **验证概念**：StorageClass 提供“动态交付”——声明 PVC 时指定 `storageClassName`，**provisioner 自动创建并绑定 PV**（对比 Lab 3 手动建 PV 的“静态绑定”）。本 Lab 从零安装 local-path（实验 01 安装阶段特意没装，就是为了在这里先讲概念再动手）。
 
 **① 安装 local-path StorageClass**（仅 master 执行一次）：
 
@@ -8213,7 +8277,7 @@ kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storagecl
 ```
 
 > 📝 **配置要点（两条命令）**
-> - 第一条：部署 **local-path-provisioner**（provisioner 组件 + StorageClass 对象 + RBAC），它是"谁负责自动创建 PV"的幕后角色
+> - 第一条：部署 **local-path-provisioner**（provisioner 组件 + StorageClass 对象 + RBAC），它是“谁负责自动创建 PV”的幕后角色
 > - 第二条：把 `local-path` 标记为 **默认 StorageClass**（annotation `is-default-class: true`）——之后 PVC 不指定 storageClassName 时默认用它
 > - 数据落点：local-path 在节点本地目录 `/opt/local-path-provisioner` 为 PVC 建目录（不是网络存储，是本地方案）
 >
@@ -8233,7 +8297,7 @@ local-path   rancher.io/local-path   Delete          WaitForFirstConsumer false 
 ```
 
 > ℹ️ **观察点**
-> `local-path` 是默认 StorageClass（`(default)` 标记）。**`PROVISIONER: rancher.io/local-path`** 就是"谁负责自动创建 PV"——下面创建 PVC 时它会自动工作。
+> `local-path` 是默认 StorageClass（`(default)` 标记）。**`PROVISIONER: rancher.io/local-path`** 就是“谁负责自动创建 PV”——下面创建 PVC 时它会自动工作。
 >
 > 说明：若 `kubectl get sc` 显示 `local-path` 已存在且为 default（例如环境之前手动装过），可跳过安装步骤直接开始 ③。
 
@@ -8281,7 +8345,7 @@ pvc002   Bound    pvc-bb58a14d-d76b-4b99-b6fa-043336aaf6ff   10Gi       RWX     
 ```
 
 > ℹ️ **观察点**
-> PVC **立即 Bound**——local-path 自动创建了 PV（VOLUME 列是自动生成的 PV 名）。对比 Lab 3 手动建 PV 后才能 Bound，这就是"动态交付"。
+> PVC **立即 Bound**——local-path 自动创建了 PV（VOLUME 列是自动生成的 PV 名）。对比 Lab 3 手动建 PV 后才能 Bound，这就是“动态交付”。
 
 
 可以看到自动创建的 pv
@@ -8551,7 +8615,7 @@ expand-pvc   Bound    pvc-xxx  2Gi        RWO            local-path     1m
 ```
 
 > ℹ️ **观察点（在线扩容，教材 §10.4.5）**
-> patch 后 PVC 事件出现 **`ExternalExpanding: waiting for an external controller`**——扩容请求已被 kube-controller-manager 接受，但 **local-path 的 hostPath 实现不会真正完成扩容**（数据就在节点根分区上，没有独立块设备可扩，`CAPACITY` 保持 1Gi）。**真实在线扩容依赖 CSI 驱动的 `ExpandVolume` 实现**——云环境用云盘 StorageClass（allowVolumeExpansion: true + 驱动支持）即可在线扩：不重建 Pod、不停应用；只能扩大不能缩小。本 Lab 演示的是"扩容机制与请求链路"（补上 local-path 的局限认知）。
+> patch 后 PVC 事件出现 **`ExternalExpanding: waiting for an external controller`**——扩容请求已被 kube-controller-manager 接受，但 **local-path 的 hostPath 实现不会真正完成扩容**（数据就在节点根分区上，没有独立块设备可扩，`CAPACITY` 保持 1Gi）。**真实在线扩容依赖 CSI 驱动的 `ExpandVolume` 实现**——云环境用云盘 StorageClass（allowVolumeExpansion: true + 驱动支持）即可在线扩：不重建 Pod、不停应用；只能扩大不能缩小。本 Lab 演示的是“扩容机制与请求链路”（补上 local-path 的局限认知）。
 
 
 **清理**
@@ -8606,7 +8670,7 @@ pv-retain   1Gi        RWO            Retain           Released    default/pvc-r
 ```
 
 > ℹ️ **观察点（Retain 语义，教材 §10.3.2）**
-> PVC 删除后 PV 变 **Released**（不是 Available）——**数据还在**（/tmp/pv-retain 目录未删），但 PV 不能直接复用（需管理员清理后手动恢复 Available）。这是"数据安全优先"的回收策略。
+> PVC 删除后 PV 变 **Released**（不是 Available）——**数据还在**（/tmp/pv-retain 目录未删），但 PV 不能直接复用（需管理员清理后手动恢复 Available）。这是“数据安全优先”的回收策略。
 
 
 Delete 策略对比（local-path 动态供应）
@@ -8634,7 +8698,7 @@ ls /opt/local-path-provisioner/ | grep delete-pvc   # 本地目录也删了
 ```
 
 > ℹ️ **观察点（Delete 语义）**
-> PVC 删除 → **PV 与本地数据目录一并删除**（local-path 的 reclaimPolicy: Delete）——"PVC 删除 = 数据删除"的实证（教材 §10.4.4）。**对比：Retain 保数据、Delete 清数据**——生产按数据重要性选择。
+> PVC 删除 → **PV 与本地数据目录一并删除**（local-path 的 reclaimPolicy: Delete）——“PVC 删除 = 数据删除”的实证（教材 §10.4.4）。**对比：Retain 保数据、Delete 清数据**——生产按数据重要性选择。
 
 
 **清理**
@@ -8676,9 +8740,11 @@ Export list for localhost:
 `/etc/exports` 声明导出的目录与允许的网段；`exportfs -ra` 重载生效。
 
 ⚠️ **客户端依赖（实测必装）**：node2/node3 必须装 nfs-common，否则 Pod 挂载报 `MountVolume.SetUp failed: exit status 32`（没有 mount.nfs 工具）。**在 node2/node3 各执行一次**：
+
 ```bash
 apt-get install -y nfs-common
 ```
+
 装完可用 `which mount.nfs` 验证（有输出即 OK）。注意云主机安全组需放行 2049 端口的内网互访。
 
 
@@ -8767,7 +8833,7 @@ nfs-shared
 ```
 
 > ℹ️ **观察点（共享存储的实战意义）**
-> **2 个副本跨节点（node2/node3）挂同一个 PVC**——NFS 让"多副本共享数据"成为可能（对比实验 11 中 local-path 多副本只能堆同一节点的限制）；**一个副本写入，另一个副本能读到**（共享同一份数据）——这就是教材 §10.5.2 说的"水平扩展的前提是存储可共享"。
+> **2 个副本跨节点（node2/node3）挂同一个 PVC**——NFS 让“多副本共享数据”成为可能（对比实验 11 中 local-path 多副本只能堆同一节点的限制）；**一个副本写入，另一个副本能读到**（共享同一份数据）——这就是教材 §10.5.2 说的“水平扩展的前提是存储可共享”。
 
 
 **清理**
@@ -8778,6 +8844,7 @@ kubectl delete pvc nfs-pvc
 kubectl delete pv nfs-pv
 rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 ```
+
 ---
 
 ## 本章小结
@@ -8785,7 +8852,7 @@ rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 本章通过 7 个实验，掌握了 Kubernetes 存储的完整体系（从 Pod 级卷到集群级抽象，再到共享存储）：
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 卷基础（hostPath/emptyDir） | 卷的挂载方式；hostPath 持久化但不跨节点；emptyDir 临时性 | `volumes` + `volumeMounts`、hostPath/emptyDir | 必做 |
 | Lab 2 hostpath 实现方式 | 应用级持久化（mysql 数据写到宿主机） | Deployment 挂 hostPath、数据目录挂载 | 必做 |
 | Lab 3 使用 PVC 和 PV | PV/PVC 静态绑定：手动建 PV，PVC 匹配后 Bound | PV（集群级）、PVC（命名空间级）、accessModes/capacity 匹配 | 必做 |
@@ -8795,12 +8862,14 @@ rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 | Lab 7 NFS 共享存储（RWX） | 多副本跨节点共享同一 PVC；一份数据多副本读写 | NFS PV、ReadWriteMany、exports | 推荐 |
 
 **核心认知**：
-1. **卷的演进逻辑**：`hostPath/emptyDir（Pod 直接挂）→ PV/PVC（解耦）→ StorageClass（自动化）`——从"手动指定路径"到"声明存储请求"到"自动分配"（本手册刻意在 Lab 4 才装 StorageClass，就是为了按这个逻辑一步步展开）
+
+1. **卷的演进逻辑**：`hostPath/emptyDir（Pod 直接挂）→ PV/PVC（解耦）→ StorageClass（自动化）`——从“手动指定路径”到“声明存储请求”到“自动分配”（本手册刻意在 Lab 4 才装 StorageClass，就是为了按这个逻辑一步步展开）
 2. **hostPath 是教学/单机方案**：数据绑定在具体节点，Pod 漂移即丢失（Lab 1 验证过）；生产用云盘/NFS 等共享存储
-3. **PV/PVC 的解耦价值**：应用只声明"需要存储"（PVC），不关心底层（PV）怎么实现——便于迁移和统一管理
+3. **PV/PVC 的解耦价值**：应用只声明“需要存储”（PVC），不关心底层（PV）怎么实现——便于迁移和统一管理
 4. **StorageClass 是生产默认**：PVC 指定 `storageClassName` 后，provisioner 自动创建 PV（local-path 只是本地方案之一，云环境用云盘 provisioner）
 
 **与后续章节的衔接**：
+
 - PVC/PV 解耦思想 → [实验 06 ConfigMap/Secret](06-configmap-and-secret.md)（配置的解耦）
 - 存储类选择 → 实际生产部署的关键决策
 - mysql 应用贯穿 → [实验 06](06-configmap-and-secret.md) 继续用 mysql 演示配置注入
@@ -8825,7 +8894,7 @@ rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 查看证书目录 | 信任根与组件证书体系 | 必做 |
 | Lab 2 生成用户证书 | 认证：X.509 用户身份 | 必做 |
 | Lab 3 创建 SA | 认证：机器身份 | 必做 |
@@ -8839,10 +8908,11 @@ rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 | Lab 11 PSA 三动作对比（推荐） | enforce/audit/warn 差异（v1.38） | 推荐 |
 | Lab 12 kubectl auth can-i（推荐） | 权限自检命令 | 推荐 |
 | Lab 13 ValidatingAdmissionPolicy（CEL 原生准入校验）（推荐） | 原生 CEL 表达式拦截违规变更（v1.38 GA） | 推荐 |
+
 ## Lab 1 查看 Kubernetes 证书目录
 
 > **目标**：认识 master 节点上的证书体系——CA 根证书、各组件证书、etcd 证书、admin.conf 认证文件。
-> **验证概念**：Kubernetes 用 **X.509 证书做双向认证**：`ca.crt/ca.key` 是集群的**信任根**，所有组件证书（apiserver、kubelet、etcd 等）都由它签发；apiserver 校验客户端证书时，只认"由 ca 签发的证书"——这就是 Lab 2 里给用户签发证书的原理。
+> **验证概念**：Kubernetes 用 **X.509 证书做双向认证**：`ca.crt/ca.key` 是集群的**信任根**，所有组件证书（apiserver、kubelet、etcd 等）都由它签发；apiserver 校验客户端证书时，只认“由 ca 签发的证书”——这就是 Lab 2 里给用户签发证书的原理。
 
 查看 master 的证书
 
@@ -8924,7 +8994,7 @@ cat /etc/kubernetes/admin.conf
 > ℹ️ **观察点（admin.conf = 集群管理员 kubeconfig）**
 > - `certificate-authority-data`——**就是刚才 base64 转码的 ca.crt**（对比验证：同一串字符），客户端用它校验 apiserver 身份
 > - `client-certificate-data / client-key-data`——管理员自己的证书（由 ca 签发的 `kubernetes-admin`），客户端用它向 apiserver 证明身份
-> - 这就是 kubeconfig 的"双向信任"：**CA 校验服务器 + 客户端证书证明自己**
+> - 这就是 kubeconfig 的“双向信任”：**CA 校验服务器 + 客户端证书证明自己**
 
 
 特别关注证书验证数据certificate-authority-data部分，和之前解码的ca.crt进行对比
@@ -8937,7 +9007,7 @@ cat /etc/kubernetes/admin.conf
 
 ## Lab 2 生成用户证书及配置文件
 
-> **目标**：用 openssl 让集群 CA 签发一个**用户证书**（train），写入 kubeconfig 生成新上下文，体验"能认证但没权限"（Forbidden）。
+> **目标**：用 openssl 让集群 CA 签发一个**用户证书**（train），写入 kubeconfig 生成新上下文，体验“能认证但没权限”（Forbidden）。
 > **验证概念**：① **kubeconfig 三段式**：`cluster`（连哪）+ `user`（我是谁）+ `context`（两者组合）；② **客户端证书认证**：apiserver 用 ca.crt 校验 train.crt 的签名与 CN，通过即认证成功；③ **认证 ≠ 授权**：train 能通过认证（身份有效），但没有任何 RBAC 权限，访问被 Forbidden 拒绝（Lab 4 才授权）。
 
 切换目录
@@ -8967,7 +9037,7 @@ openssl x509 -req -in train.csr -CA /etc/kubernetes/pki/ca.crt -CAkey /etc/kuber
 > 📝 **配置要点（openssl 三步签发用户证书）**
 > - `openssl genrsa`——生成用户私钥 `train.key`（2048 位）
 > - `openssl req -subj "/CN=train/O=cloudzun"`——生成证书签名请求：**`CN`（Common Name）= 用户名**，`O`（Organization）= 用户组（apiserver 认证时 CN 即用户名、O 即组名，后面 RBAC 按它匹配）
-> - `openssl x509 -req`——**用集群 CA（ca.crt/ca.key）签发**证书：`-CAcreateserial` 生成序列号文件、`-days 500` 有效期。这一步相当于"管理员盖章"，签完 train 就拥有了被集群信任的证书
+> - `openssl x509 -req`——**用集群 CA（ca.crt/ca.key）签发**证书：`-CAcreateserial` 生成序列号文件、`-days 500` 有效期。这一步相当于“管理员盖章”，签完 train 就拥有了被集群信任的证书
 
 
 查看证书和key文件
@@ -9212,7 +9282,7 @@ kubectl config use-context kubernetes-admin@kubernetes
 ## Lab 3 创建 sa
 
 > **目标**：创建 ServiceAccount（SA）并签发 token，把 token 写进 kubeconfig，用 SA 身份访问集群。
-> **验证概念**：**SA 是给 Pod/程序用的"机器身份"**（对比 Lab 2 用户证书是给人用的）——SA 认证靠 **Bearer Token**（不是证书）；SA 的用户名格式固定为 `system:serviceaccount:<命名空间>:<名字>`（报错里能看到）；v1.24+ 用 `kubectl create token` **动态签发** token。
+> **验证概念**：**SA 是给 Pod/程序用的“机器身份”**（对比 Lab 2 用户证书是给人用的）——SA 认证靠 **Bearer Token**（不是证书）；SA 的用户名格式固定为 `system:serviceaccount:<命名空间>:<名字>`（报错里能看到）；v1.24+ 用 `kubectl create token` **动态签发** token。
 
 创建 lab 命名空间
 
@@ -9247,7 +9317,7 @@ kubectl config set-credentials lab-sa --token=$TOKEN
 ```
 
 > 📝 **配置要点**
-> 与 Lab 2 的 `set-credentials` 用法相同，只是认证凭据从"证书文件"换成"**token 字符串**"（`--token=$TOKEN`）——kubeconfig 的 user 段两种凭据都支持。
+> 与 Lab 2 的 `set-credentials` 用法相同，只是认证凭据从“证书文件”换成“**token 字符串**”（`--token=$TOKEN`）——kubeconfig 的 user 段两种凭据都支持。
 
 
 更新认证文件，增加sa的上下文
@@ -9312,7 +9382,7 @@ kubectl config use-context kubernetes-admin@kubernetes
 
 ## Lab 4 给用户授权
 
-> **目标**：用 ClusterRoleBinding 给用户 train 绑定角色（先体验内置 cluster-admin，再自己写一个 Role），让 train 从"认证通过但 Forbidden"变成"有权限"。
+> **目标**：用 ClusterRoleBinding 给用户 train 绑定角色（先体验内置 cluster-admin，再自己写一个 Role），让 train 从“认证通过但 Forbidden”变成“有权限”。
 > **验证概念**：**RBAC 三要素**：`Subject`（谁：User/Group/ServiceAccount）+ `Role/ClusterRole`（权限集合）+ `Binding`（把谁和哪个权限绑一起）——`ClusterRoleBinding` 绑出的权限**全集群生效**，`RoleBinding` 只在一个命名空间生效（Lab 5 讲）。内置角色 `view`（只读）/`edit`（可写）/`admin`（命名空间全权）/`cluster-admin`（集群全权）。
 
 查看clusterroles角色
@@ -9398,7 +9468,7 @@ kubectl apply -f dev-role.yaml
 kubectl create rolebinding train-dev --role=dev-role --user=train -n default
 ```
 
-> 说明：`--role=dev-role` 引用刚创建的 Role、`--user=train` 绑定用户、`-n default` 绑定在 default 命名空间（RoleBinding 必须带命名空间）。train 现在可以在 default 命名空间查看 Pod、管理 Deployment（下面再用 cluster-admin 绑定体验"最高权限"，两者不冲突）。
+> 说明：`--role=dev-role` 引用刚创建的 Role、`--user=train` 绑定用户、`-n default` 绑定在 default 命名空间（RoleBinding 必须带命名空间）。train 现在可以在 default 命名空间查看 Pod、管理 Deployment（下面再用 cluster-admin 绑定体验“最高权限”，两者不冲突）。
 
 通过设置 clusterrolebinding 给 train 授予最高权限
 
@@ -9491,7 +9561,7 @@ kubectl delete -f dev-role.yaml
 
 ## Lab 5 给 sa 授权
 
-> **目标**：用 RoleBinding 给 lab 命名空间的 SA（lab-sa）授予**命名空间内**的只读权限，验证"跨命名空间失败、本命名空间成功"。
+> **目标**：用 RoleBinding 给 lab 命名空间的 SA（lab-sa）授予**命名空间内**的只读权限，验证“跨命名空间失败、本命名空间成功”。
 > **验证概念**：**RoleBinding 是命名空间级的绑定**——它把 `view`（ClusterRole）绑给 lab-sa，但只在 **lab 命名空间**生效：lab-sa 能看 lab 里的资源，看其他命名空间仍然 Forbidden（对比 Lab 4 的 ClusterRoleBinding 全集群生效）。
 
 通过创建角色绑定给 lab-sa 授予 lab 命名空间的查看权限
@@ -9733,8 +9803,8 @@ kubectl delete ns headlamp
 
 ## Lab 7 SecurityContext 安全上下文
 
-> **目标**：用 `securityContext` 给容器"降权"——以非 root 用户运行、只读根文件系统、丢弃危险能力（capabilities），并对比降权前后的权限差异。
-> **验证概念**：**容器默认以 root 身份运行**（宿主机的 root 权限过大，一旦被攻破危害极大）。`securityContext` 是容器/Pod 的"安全设置区"：`runAsUser`（以哪个 UID 运行）、`readOnlyRootFilesystem`（根文件系统只读）、`capabilities`（Linux 能力：`drop ALL` 丢弃全部、`add` 按需添加）。这是容器安全加固的第一步（配合 Lab 8 PSA 强制执行）。
+> **目标**：用 `securityContext` 给容器“降权”——以非 root 用户运行、只读根文件系统、丢弃危险能力（capabilities），并对比降权前后的权限差异。
+> **验证概念**：**容器默认以 root 身份运行**（宿主机的 root 权限过大，一旦被攻破危害极大）。`securityContext` 是容器/Pod 的“安全设置区”：`runAsUser`（以哪个 UID 运行）、`readOnlyRootFilesystem`（根文件系统只读）、`capabilities`（Linux 能力：`drop ALL` 丢弃全部、`add` 按需添加）。这是容器安全加固的第一步（配合 Lab 8 PSA 强制执行）。
 
 先看基线：默认 Pod 以 root 运行
 
@@ -9752,7 +9822,7 @@ root
 ```
 
 > ℹ️ **观察点（基线）**
-> 容器内 `whoami` 返回 **`root`**——默认情况下容器以 root 运行（容器内的 root 与宿主机 root 共享内核权限，有逃逸风险）。这就是下面要加固的"默认状态"。
+> 容器内 `whoami` 返回 **`root`**——默认情况下容器以 root 运行（容器内的 root 与宿主机 root 共享内核权限，有逃逸风险）。这就是下面要加固的“默认状态”。
 
 
 使用范例创建加固 Pod
@@ -9828,12 +9898,12 @@ kubectl delete pod whoami
 kubectl delete -f secured-pod.yaml
 ```
 
-> 说明：SecurityContext 只是"Pod 自己声明安全要求"；**如何强制所有 Pod 都必须安全？**——用命名空间的 Pod Security 标准（Lab 8）。
+> 说明：SecurityContext 只是“Pod 自己声明安全要求”；**如何强制所有 Pod 都必须安全？**——用命名空间的 Pod Security 标准（Lab 8）。
 
 ## Lab 8 Pod Security Admission（PSA）
 
 > **目标**：给命名空间打**安全标准标签**（baseline），强制该命名空间内所有 Pod 必须满足安全要求，验证违规 Pod 创建被拒。
-> **验证概念**：**Pod Security Admission（PSA）**是 v1.25+ 默认启用的准入控制器（取代已废弃的 PSP）。它定义了三个安全级别：**`privileged`**（无限制）/ **`baseline`**（最小限制，默认建议）/ **`restricted`**（最严格，对齐 Lab 7 的加固要求）；通过命名空间标签 `pod-security.kubernetes.io/enforce=<级别>` **强制实施**——违规 Pod 创建即被拒绝（Lab 7 的 SecurityContext 是"自觉"，PSA 是"强制"）。
+> **验证概念**：**Pod Security Admission（PSA）**是 v1.25+ 默认启用的准入控制器（取代已废弃的 PSP）。它定义了三个安全级别：**`privileged`**（无限制）/ **`baseline`**（最小限制，默认建议）/ **`restricted`**（最严格，对齐 Lab 7 的加固要求）；通过命名空间标签 `pod-security.kubernetes.io/enforce=<级别>` **强制实施**——违规 Pod 创建即被拒绝（Lab 7 的 SecurityContext 是“自觉”，PSA 是“强制”）。
 
 创建演示命名空间并打 baseline 标签
 
@@ -9932,7 +10002,7 @@ pod/good-pod created
 ```
 
 > ℹ️ **观察点**
-> 普通 Pod（不申请特权、不用 hostPath）**创建成功**——`pod/good-pod created`。对比：**PSA 只拦"越界"的 Pod，正常业务 Pod 不受影响**。生产实践：测试/开发命名空间用 baseline，核心生产命名空间用 restricted。
+> 普通 Pod（不申请特权、不用 hostPath）**创建成功**——`pod/good-pod created`。对比：**PSA 只拦“越界”的 Pod，正常业务 Pod 不受影响**。生产实践：测试/开发命名空间用 baseline，核心生产命名空间用 restricted。
 
 
 **清理**
@@ -10070,7 +10140,7 @@ authorization:
 
 ## Lab 10 API Server 审计日志（推荐）
 
-> **目标**：启用审计日志（Audit Policy），验证"谁在什么时候对 apiserver 做了什么"被记录。
+> **目标**：启用审计日志（Audit Policy），验证“谁在什么时候对 apiserver 做了什么”被记录。
 > **验证概念**：教材 §13.5——审计日志是集群的“天眼”：Audit Policy 按 level（None/Metadata/Request/RequestResponse）决定记录粒度；默认不启用，需配置 policy 文件 + apiserver 参数。
 
 > ⚠️ **生产避坑**
@@ -10111,7 +10181,7 @@ kubectl get pod -n kube-system | grep apiserver    # 1/1 Running
 ```
 
 > 📝 **配置要点（Audit Policy，教材 §13.5.2）**
-> `level: Metadata` 记录"谁/何时/做了什么/结果码"（默认推荐）；`resources: secrets` 只对 Secret 访问加细记录（敏感资源重点盯）；`--audit-log-path` 指定输出文件。
+> `level: Metadata` 记录“谁/何时/做了什么/结果码”（默认推荐）；`resources: secrets` 只对 Secret 访问加细记录（敏感资源重点盯）；`--audit-log-path` 指定输出文件。
 
 
 验证审计日志
@@ -10130,7 +10200,7 @@ root@node1:~# head -3 /var/log/kubernetes/audit.log
 ```
 
 > ℹ️ **观察点（审计日志内容，教材 §13.5.3）**
-> 日志里能看到 **`user: kubernetes-admin`、`verb: get/list`、`resource: secrets`**——"谁访问了 Secret"一目了然；`level: None` 的兜底规则让其他操作不记录（**控制面开销可控**）。这就是安全审计/合规取证的原料（教材 §13.5）。
+> 日志里能看到 **`user: kubernetes-admin`、`verb: get/list`、`resource: secrets`**——“谁访问了 Secret”一目了然；`level: None` 的兜底规则让其他操作不记录（**控制面开销可控**）。这就是安全审计/合规取证的原料（教材 §13.5）。
 
 
 **清理**
@@ -10205,7 +10275,7 @@ kubectl delete ns psa-enforce psa-audit psa-warn
 ## Lab 12 kubectl auth can-i 权限验证（推荐）
 
 > **目标**：用 `kubectl auth can-i` 验证权限（不给权限前/后对比），掌握排障工具。
-> **验证概念**：教材 §11.4.2——`auth can-i` 直接查询"某身份能否做某操作"，**不用真试**——给权限前后各验证一次，形成闭环。
+> **验证概念**：教材 §11.4.2——`auth can-i` 直接查询“某身份能否做某操作”，**不用真试**——给权限前后各验证一次，形成闭环。
 
 ```bash
 # ① 无权限时（普通用户 train，本实验 Lab 2 创建的）
@@ -10230,7 +10300,7 @@ no
 ```
 
 > ℹ️ **观察点（auth can-i，教材 §11.4.2）**
-> 授权前 `get pods` 返回 `no`，授权 view 后返回 `yes`；而 `delete pods` 仍是 `no`（view 只读）——**权限验证不用真试**（不会真的去 get/delete），模拟用户身份查询（`--as`）。排障"为什么 Forbidden"时的标准工具。
+> 授权前 `get pods` 返回 `no`，授权 view 后返回 `yes`；而 `delete pods` 仍是 `no`（view 只读）——**权限验证不用真试**（不会真的去 get/delete），模拟用户身份查询（`--as`）。排障“为什么 Forbidden”时的标准工具。
 
 
 **清理**
@@ -10238,6 +10308,7 @@ no
 ```bash
 kubectl delete clusterrolebinding train-view
 ```
+
 ---
 
 ## Lab 13 ValidatingAdmissionPolicy（CEL 原生准入校验）（推荐）
@@ -10336,7 +10407,7 @@ kubectl delete ns cel-demo
 本章通过 13 个实验（Lab 1–13），掌握了 Kubernetes 安全体系的完整主线：**身份认证（你是谁）→ 权限授权（你能干啥）→ 容器加固（Pod 有多安全）→ 集群加固（证书/数据/节点/审计）**。
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 查看证书目录 | master 证书体系：CA 根、组件证书、etcd PKI、admin.conf | X.509、ca.crt/ca.key、双向认证 | 必做 |
 | Lab 2 生成用户证书 | openssl 用 CA 签发用户证书；kubeconfig 三段式；认证≠授权 | CSR、CN/O、set-credentials、Forbidden | 必做 |
 | Lab 3 创建 SA | SA 是机器身份；token 认证；用户名格式 | ServiceAccount、create token、Bearer Token | 必做 |
@@ -10352,14 +10423,16 @@ kubectl delete ns cel-demo
 | Lab 13 ValidatingAdmissionPolicy（CEL） | 原生 CEL 表达式拦截违规资源变更 | `ValidatingAdmissionPolicy`、`CEL`、`Deny` | 推荐 |
 
 **核心认知**：
-1. **认证与授权是两件事**：认证回答"你是谁"（证书 CN / SA token），授权回答"你能干啥"（RBAC）——Lab 2/3 里"能登录但 Forbidden"就是两者分离的最好证明
+
+1. **认证与授权是两件事**：认证回答“你是谁”（证书 CN / SA token），授权回答“你能干啥”（RBAC）——Lab 2/3 里“能登录但 Forbidden”就是两者分离的最好证明
 2. **RBAC 三要素记牢**：`Subject`（User/SA/Group）+ `Role/ClusterRole`（权限）+ `Binding`（关联）——**Binding 决定生效范围**（RoleBinding=命名空间、ClusterRoleBinding=全集群），**Role 决定权限内容**
 3. **两种身份**：User（给人，证书认证）vs ServiceAccount（给程序，token 认证）；v1.24+ 用 `kubectl create token` 动态签发
-4. **从"自觉"到"强制"**：SecurityContext 是 Pod 自己声明安全要求（自觉），PSA 是命名空间强制标准（强制）——生产上两者配合：PSA 定红线，SecurityContext 落实细节
+4. **从“自觉”到“强制”**：SecurityContext 是 Pod 自己声明安全要求（自觉），PSA 是命名空间强制标准（强制）——生产上两者配合：PSA 定红线，SecurityContext 落实细节
 5. **集群安全三道防线**：证书（到期即瘫痪，提前 `certs renew`）、数据（etcd 静态加密防备份泄露）、节点（kubelet 走 RBAC 不裸奔）
-6. **dashboard 是安全链路的活教材**：浏览器输 Token 登录的背后，就是 Lab 1-5 的全部机制在运转
+6. **dashboard 是安全链路的活教材**：浏览器输 Token 登录的背后，就是 Lab 1–5 的全部机制在运转
 
 **与后续章节的衔接**：
+
 - SA + RBAC → 生产权限管理、多团队命名空间隔离（配合 [实验 05](05-performance-and-monitoring.md) ResourceQuota）
 - SecurityContext/PSA → 容器安全加固、CKS 认证方向的基础
 - 证书体系/静态加密 → [实验 01](01-cluster-installation.md) 安装的产物、教材第 13–14 章集群安全与运维
@@ -10384,7 +10457,7 @@ kubectl delete ns cel-demo
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 排查三板斧 | `describe` / `logs` / `events` | 必做 |
 | Lab 2 排查 CrashLoopBackOff | 崩溃循环与退出码 | 必做 |
 | Lab 3 排查节点 NotReady | `kubelet` 心跳与日志定位 | 必做 |
@@ -11019,7 +11092,7 @@ kubectl delete svc probe-demo
 本章通过 8 个实验，将前 9 个实验的排障手段系统化为“**三板斧 + 分层排查 + 可靠性演练**”：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 排查三板斧 | `describe` / `logs` / `events` 取证顺序 | `kubectl describe`、`kubectl logs`、`kubectl get events` | 必做 |
 | Lab 2 排查 CrashLoopBackOff | `ImagePullBackOff` / `CrashLoopBackOff` 与退出码 | `ErrImagePull`、`logs --previous`、Exit Code 0/1/127/137/143 | 必做 |
 | Lab 3 排查节点 NotReady | `kubelet` 心跳决定节点状态；服务与日志定位 | `systemctl status kubelet`、`journalctl -u kubelet -n 50` | 必做 |
@@ -11030,12 +11103,14 @@ kubectl delete svc probe-demo
 | Lab 8 探针失败动态观察 | `readinessProbe` 摘流量 → 恢复回流量（不重启） | `0/1 READY`、`EndpointSlice <unset>`、`patch` 修复 | 推荐 |
 
 **核心认知**：
+
 1. **排查三板斧**：`describe` → `logs` → `events`，90% 的故障在前两步即可定位
 2. **报错信息就是答案**：`manifest not found`、`violates PodSecurity`、`exceeded quota`、`didn't match Pod's node affinity` 都直接指明根因
 3. **分层定位**：节点级（`NotReady` → `kubelet`）→ Pod 级（`ImagePullBackOff`/`CrashLoop` → `describe`/`logs`）→ 网络级（`EndpointSlice`/DNS → `selector`/CoreDNS）
 4. **可靠性三件套**：`maxUnavailable: 0` 零中断发布、`preStop` 优雅排空、PDB 驱逐保护
 
 **与前后实验的正确衔接**：
+
 - `describe` Events → [实验 04](04-resource-scheduling.md) `FailedScheduling`、[实验 05](05-performance-and-monitoring.md) `exceeded quota`、[实验 09](09-authentication-and-authorization.md) `Forbidden`/PSA 拒绝
 - 退出码与探针 → [实验 02](02-pod.md) Lab 8/9/10（探针、`preStop`/143、`OOM`/137）
 - Service / `EndpointSlice` / DNS → [实验 07](07-network-and-service.md) 网络与 Gateway API 全链路
@@ -11078,7 +11153,7 @@ kubectl delete svc probe-demo
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 MySQL 数据库 | Secret + PVC 持久化 | 必做 |
 | Lab 2 发布 WordPress | Deployment + Service + PVC | 必做 |
 | Lab 3 水平扩展 | 多副本 + HPA | 必做 |
@@ -11323,11 +11398,13 @@ spec:
 > ⚠️ **生产避坑（大镜像拉取慢应对）**
 
 `wordpress:php8.2-apache` 镜像体积约 600MB，在国内网络下部分免费加速站可能限速。若拉取超时，可在运行节点用 `ctr` 预拉取后打标：
+
 ```bash
 ctr -n k8s.io images pull docker.m.daocloud.io/library/wordpress:php8.2-apache \
   && ctr -n k8s.io images tag docker.m.daocloud.io/library/wordpress:php8.2-apache \
      docker.io/library/wordpress:php8.2-apache
 ```
+
 拉取完成后删除卡住的 Pod 触发重建，kubelet 会直接使用本地镜像秒级启动。
 
 
@@ -11554,6 +11631,7 @@ HTTP 302 -> http://wp.example.com/wp-admin/install.php
 > 📝 **传统 Ingress 对照与 ingress-nginx 退役说明**
 
 在存量老集群中，你可能仍会遇到以下 `networking.k8s.io/v1` Ingress 写法（**新集群严禁继续部署社区 `ingress-nginx`**，该仓库已于 **2026-03-24 归档退役**）：
+
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -11574,6 +11652,7 @@ spec:
             port:
               number: 80
 ```
+
 迁移工具参考：`ingress2gateway print --providers=ingress-nginx` 可将存量 Ingress 自动转为标准 `Gateway` + `HTTPRoute` YAML 草案。
 
 
@@ -11733,7 +11812,7 @@ kubectl delete ns wordpress
 ## 本章小结
 
 | 实验 | 验证的知识点（对应实验） | 关键资源 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 MySQL 数据库 | Secret 密码（[实验 06](06-configmap-and-secret.md)）、PVC 持久化（[实验 08](08-storage.md)） | `mysql` Deployment、`mysql-pvc`、`mysql-pass` | 必做 |
 | Lab 2 发布 WordPress | env 注入（[实验 06](06-configmap-and-secret.md)）、`readinessProbe`（[实验 02](02-pod.md)）、Service/DNS（[实验 07](07-network-and-service.md)） | `wordpress` Deployment/Service、`wordpress-pvc` | 必做 |
 | Lab 3 水平扩展 | Deployment 扩缩容（[实验 03](03-workload-scheduling.md)）、HPA（[实验 05](05-performance-and-monitoring.md)） | `scale`、`autoscale --cpu=60%` | 必做 |
@@ -11742,6 +11821,7 @@ kubectl delete ns wordpress
 | Lab 6 WordPress 生产化 | PDB（[实验 04](04-resource-scheduling.md)）、配额（[实验 05](05-performance-and-monitoring.md)）、探针/preStop（[实验 02](02-pod.md)） | `PodDisruptionBudget`、`ResourceQuota`、`livenessProbe`、`preStop` | 可选·进阶 |
 
 **核心认知**：
+
 1. **完整链路**：`域名 → Gateway API（Gateway + HTTPRoute）→ Service → Deployment(Pod) → PVC / MySQL`——每一步缺一不可
 2. **数据与应用分离**：WordPress 前端无状态、数据库与上传文件进 PVC——这是云原生应用的根本设计原则
 3. **Secret 贯穿全程**：数据库密码只在 `mysql-pass` Secret 里定义一次，两端通过 `secretKeyRef` 引用，YAML 不存明文
@@ -11768,7 +11848,7 @@ kubectl delete ns wordpress
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 etcd 备份与恢复 | 快照/恢复五步，保命技能 | 必做 |
 | Lab 2 kubeadm 集群升级 | 先控制面后 worker，不能跳版本（v1.37 → v1.38） | 必做 |
 | Lab 3 节点维护综合演练 | cordon/drain/uncordon + PDB | 必做 |
@@ -11811,6 +11891,7 @@ etcdctl --endpoints=https://127.0.0.1:2379 \
 
 > 📝 **配置要点**
 > `etcdctl` 三件套参数（CKA 必背）：
+>
 > - `--endpoints=https://127.0.0.1:2379`：etcd 本地端点（2379 是客户端端口）
 > - `--cacert/--cert/--key`：**TLS 三件套**：CA 证书 + 客户端证书/私钥（即上一步 `ls` 看到的三个文件）
 > - `snapshot save <文件>`：导出快照；文件名带日期便于区分（etcd 3.4+ 默认 v3 API，无需再设 `ETCDCTL_API=3`）
@@ -11859,6 +11940,7 @@ kubectl get nodes
 
 > ℹ️ **观察点**
 > 恢复五步的核心逻辑：
+>
 > - 第 1 步：先停 apiserver——**避免恢复期间它向 etcd 写入新数据**覆盖恢复结果
 > - 第 2 步：`snapshot restore` 生成**新的数据目录**（恢复不直接覆盖原目录，防止误操作）
 > - 第 3–4 步：目录替换 + 恢复 manifest，etcd 用新数据重启、apiserver 重新连上
@@ -12061,6 +12143,7 @@ kubectl get nodes                    # node2 恢复 Ready
 
 > ℹ️ **观察点**
 > 维护三步曲与 PDB 的作用：
+>
 > - `cordon` 后新 Pod 不再调度到 `node2`，但**已运行的 Pod 不受影响**（维护窗口内服务不中断）
 > - `drain` 把业务 Pod 驱逐到其他节点（`--ignore-daemonsets` 是因为 DaemonSet 的 Pod 由控制器管理，不应也不能普通驱逐）
 > - **PDB 的作用**：如果没有 PDB，`drain` 可能把 3 个副本瞬间全部驱逐；有 PDB（`min-available=2`）则**逐个驱逐**，服务始终有可用副本——这就是“排空不丢服务”的保障
@@ -12154,19 +12237,21 @@ kubectl get nodes && kubectl get pods -A | grep -v Running | head
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 etcd 备份与恢复 | 快照保存/验证/恢复五步；备份策略 | `etcdctl snapshot save/status/restore`、TLS 三件套 | 必做 |
 | Lab 2 kubeadm 集群升级 | 先控制面后 worker 的固定顺序；`v1.37 → v1.38` | `kubeadm upgrade plan/apply/node`、drain/uncordon | 必做 |
 | Lab 3 节点维护综合演练 | cordon/drain/uncordon 三步曲；PDB 保护 | `kubectl cordon/drain/uncordon`、`ALLOWED DISRUPTIONS` | 必做 |
 | Lab 4 证书续期演练 | 证书体检/续期/重启生效；过期风险防范 | `kubeadm certs check-expiration/renew`、crictl 重启 | 可选·进阶 |
 
 **核心认知**：
+
 1. **etcd 备份是保命技能**：集群全部状态都在 etcd——每日 + 变更前备份、异地存放、定期恢复演练（启用静态加密时别忘单独备份密钥）
 2. **升级铁律**：先备份 → 切源升 `kubeadm` → 控制面 `apply` → worker 逐台 `drain/upgrade node/uncordon`；**严禁跨次要版本跳跃**
 3. **维护三步曲**：`cordon`（隔离）→ `drain`（排空）→ `uncordon`（恢复）——升级/换硬件/重启的标准姿势
 4. **PDB 是业务保险丝**：排空/驱逐时保护最小可用副本数，核心服务必须配置
 
 **与后续/相关实验的衔接**：
+
 - [实验 04 资源调度](04-resource-scheduling.md)：`drain`/`PDB` 概念来源，本章落地为维护窗口全流程
 - [实验 09 认证与授权](09-authentication-and-authorization.md)：证书体系与 etcd 静态加密密钥管理
 - [实验 10 故障排查](10-troubleshooting.md)：Lab 5 可靠性演练与排空期间业务无损验证
@@ -12186,6 +12271,7 @@ kubectl get nodes && kubectl get pods -A | grep -v Running | head
 
 > ⚠️ **Helm v4 版本升级与 Helm v3 EOL 说明**
 > 本课程全面适配 **Helm v4.3.3**。官方 **Helm v3 将于 2027 年 2 月结束生命周期（EOL）**，不再接收安全修复。**Helm v4 核心变化**：
+>
 > - 默认启用 **Server-Side Apply（SSA）**（替代旧的客户端 3-way strategic merge patch，减少字段冲突）
 > - `--wait` 默认基于 `kstatus` 状态机判定资源就绪（对 CRD/Gateway 等自定义资源判定更准确）
 > - 全面强化 **OCI Registry** 分发与供应链验证（如 `oci://` 协议一等公民支持）
@@ -12201,7 +12287,7 @@ kubectl get nodes && kubectl get pods -A | grep -v Running | head
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 认识 Chart 结构并打包 | `Chart.yaml`/`values.yaml`/`templates` 解剖 + `helm create`/`package` | 必做 |
 | Lab 2 install / upgrade / rollback | Release 全生命周期（revision 回滚与 SSA 观察） | 必做 |
 | Lab 3 values 多环境 + Kustomize（推荐） | `-f` 环境覆盖 + `kubectl apply -k` | 推荐 |
@@ -12264,6 +12350,7 @@ replicas: {{ .Values.replicaCount }}
 
 > 📝 **配置要点**
 > 模板与 values 的对应（教材 §17.2.3）：
+>
 > - `values.yaml` 里的 `replicaCount: 1`、`image.repository: nginx` → 模板里 `{{ .Values.replicaCount }}`、`{{ .Values.image.repository }}`
 > - `{{ .Values.image.tag | default .Chart.AppVersion }}`：管道语法，tag 为空时回退使用 Chart 的 `appVersion`
 > - **模板不写死数值，values 提供默认值**——这就是“一套 Chart 跑所有环境”的基础
@@ -12468,6 +12555,7 @@ kz-web   3/3     3            3           10s
 
 > 📝 **配置要点**
 > Kustomize 核心思路（教材 §17.3）：
+>
 > - `base/kustomization.yaml` 声明“包含哪些标准资源”（一份 base）
 > - `overlays/prod/kustomization.yaml` 声明“基于 base + 差异补丁”（`replicas` 覆盖副本数）
 > - `kubectl apply -k`（`k` 即 kustomize）直接渲染并应用——**无模板语言，纯 YAML 叠加**
@@ -12487,12 +12575,13 @@ rm -rf kustomize-demo myapp
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 认识 Chart 结构并打包 | Chart 目录结构；模板 + values 渲染；OCI 打包 | `helm create/package/template`、`{{ .Values.xxx }}` | 必做 |
 | Lab 2 install / upgrade / rollback | Release 生命周期；revision 回滚；SSA 默认托管 | `helm install/upgrade/rollback/history/list/uninstall` | 必做 |
 | Lab 3 values 多环境 + Kustomize | 一套 Chart 跑多环境；base/overlay 定制 | `-f values-prod.yaml`、`kubectl apply -k` | 推荐 |
 
 **核心认知**：
+
 1. **Chart = 模板 + 默认值**：`templates/` 写结构、`values.yaml` 写变化——`helm template` 先渲染后安装是排障利器
 2. **Release 有 revision**：install=rev1、upgrade=rev2、rollback 一键回滚——**应用级回滚**（对比 [实验 03](03-workload-scheduling.md) 资源级 rollout）
 3. **values 优先级**：`--set` > `-f` 文件 > 默认值
@@ -12500,6 +12589,7 @@ rm -rf kustomize-demo myapp
 5. **Helm vs Kustomize**：分发/装第三方 → Helm；项目内多环境叠加 → Kustomize（`apply -k`）
 
 **与后续/相关实验的衔接**：
+
 - [实验 07 网络与 Gateway API](07-network-and-service.md)：Lab 5 使用 Helm + OCI 安装 Envoy Gateway v1.10
 - [实验 09 认证与授权](09-authentication-and-authorization.md)：Lab 6 使用 Helm 安装 Kubernetes Dashboard
 - [实验 14 生产可观测性](14-observability-optional.md)：使用 Helm 安装 `kube-prometheus-stack` 监控栈
@@ -12524,7 +12614,7 @@ rm -rf kustomize-demo myapp
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 安装 Prometheus + Grafana（可选·进阶） | `kube-prometheus-stack`（Helm）一键装；指标抓取验证 | 可选·进阶 |
 | Lab 2 ServiceMonitor 与 PromQL（可选·进阶） | 自定义指标采集声明；`rate()` 典型查询 | 可选·进阶 |
 | Lab 3 日志收集（DaemonSet 模式）（可选·进阶） | Filebeat 每节点采集；containerd 日志路径与收集模式 | 可选·进阶 |
@@ -12666,6 +12756,7 @@ kubectl get servicemonitor -n default
 
 > 📝 **配置要点**
 > `ServiceMonitor` 三要素（教材 §15.2.3）：
+>
 > - `metadata.labels.release: kube-prometheus-stack`：匹配 Operator 的 `serviceMonitorSelector`，否则 Prometheus 不会加载该监控规则
 > - `selector.matchLabels`：选中目标 Service（不是直接选 Pod）
 > - `endpoints[].port: http` 与 `path: /metrics`：指定指标端口名与路径——**Prometheus Operator 自动将其翻译为抓取配置**（若使用普通 `nginx:1.27` 镜像，`/metrics` 会返回 404，真实业务需接入 Exporter 或应用内嵌指标端点）
@@ -12776,18 +12867,20 @@ kubectl delete -f filebeat-ds.yaml
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 安装 Prometheus + Grafana | `kube-prometheus-stack` 一键装；抓取模型；Grafana 大盘 | `helm upgrade --install`、`node-exporter` DaemonSet | 可选·进阶 |
 | Lab 2 ServiceMonitor 与 PromQL | 声明式抓取配置；`rate()` 查询 | `ServiceMonitor`、`rate(x[5m])`、`by (instance)` | 可选·进阶 |
 | Lab 3 日志收集（DaemonSet 模式） | 每节点采集器模式；containerd 日志路径 | DaemonSet + `hostPath`、`/var/log/pods` | 可选·进阶 |
 
 **核心认知**：
+
 1. **生产监控 = 采集 + 存储 + 告警 + 展示**：`kube-prometheus-stack` 一个 Chart 齐备
 2. **ServiceMonitor 是声明式抓取**：应用暴露 `/metrics` 并匹配端口名与标签，Operator 自动接入抓取
 3. **PromQL 核心套路**：计数器用 `rate()`、按维度 `by ()` 聚合
 4. **日志收集默认 DaemonSet 模式**：每节点一个采集器，读 `/var/log/pods` 与 `/var/log/containers`，应用零改造（现代环境也可配合 OpenTelemetry Collector 统一采集指标/日志/链路）
 
 **与相关实验/教材的衔接**：
+
 - [实验 05 性能与监控](05-performance-and-monitoring.md)：轻量级 `metrics-server` 与 HPA 核心指标链路
 - [实验 10 故障排查](10-troubleshooting.md)：可观测性三支柱中的事件（Events）与现场排障三板斧
 - [实验 13 Helm v4 与 Kustomize](13-helm-delivery.md)：复杂云原生组件栈的 Helm 交付与升级管理

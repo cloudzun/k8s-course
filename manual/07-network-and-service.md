@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 创建 katacoda Deployment | Pod 独立 IP 直连与后端池准备 | 必做 |
 | Lab 2 创建 ClusterIP 服务 | 集群内稳定虚拟 IP 与四层负载均衡 | 必做 |
 | Lab 3 创建 NodePort 服务 | 集群外部访问与手动指定节点端口 | 必做 |
@@ -128,6 +128,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `spec.selector: { app: katacoda }`：匹配 Lab 1 的 3 个后端 Pod
     - `port: 80` 为 Service 暴露端口，`targetPort: 80` 为后端容器监听端口
     - `type: ClusterIP`：默认类型，分配集群内固定虚拟 IP，外部不可直连
@@ -385,6 +386,7 @@ spec:
 ```
 
 !!! note "配置要点（CKA 必背骨架）"
+
     - `GatewayClass` 指向 Envoy Gateway 控制器；`Gateway` 声明 `http`（80）与 `https`（443 + `hello-tls` Secret 终止 TLS）两个监听器
     - `HTTPRoute` 通过 `parentRefs` 挂载到 `demo-gateway`：`/v2` 通过原生 `URLRewrite` 过滤器把前缀重写为 `/` 后转发至 `katacoda-v2`（无需再记 `nginx.ingress.kubernetes.io/rewrite-target` 私有注解），`/` 按 `weight: 80 / 20` 原生权重切分流量
 
@@ -447,6 +449,7 @@ Welcome to nginx!
 ```
 
 !!! info "观察点（v1.38.0 + Envoy Gateway v1.10.0 实测验证）"
+
     1. **裸机/自建集群重要现象**：无云厂商 LoadBalancer 控制器时，Envoy 代理 Service 的 `EXTERNAL-IP` 为 `<pending>`（但已分配 `ClusterIP` 与 `NodePort`），因此 `kubectl get gateway` 顶层 `PROGRAMMED` 列会显示 `False`（原因 `AddressNotAssigned`），属于正常现象；通过 `kubectl describe gateway demo-gateway` 可看到顶层 `Accepted=True` 且 `http`/`https` 两个 Listener 均为 `Programmed=True`、`Accepted=True`、`ResolvedRefs=True`，`httproute` 亦为 `Accepted=True`、`ResolvedRefs=True`，流量完全正常转发。
     2. 10 次 `/` 请求实测 8 次命中 `katacoda-*`、2 次命中 `Welcome to nginx!`（80/20 金丝雀分流精确生效）；`/v2` 经 `URLRewrite` 后稳定返回 `Welcome to nginx!`；HTTPS 443 端口由 Gateway 完成 TLS 终止后转发至后端 HTTP 80。
 
@@ -544,6 +547,7 @@ spec:
 ```
 
 !!! note "配置要点（已修复历史字段拼写错误）"
+
     - `podSelector` 决定“防火墙套在谁身上”（此处为 `app: web`）
     - `policyTypes: [Ingress]` 声明生效方向；未在 `ingress.from` 中列出的所有来源均会被 CNI 静默丢弃
 
@@ -691,7 +695,7 @@ spec:
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 创建 katacoda Deployment | Pod 独立 IP 与后端池 | Pod IP（`10.244.x.x`） | 必做 |
 | Lab 2 创建 ClusterIP 服务 | 稳定虚拟 IP 与内核转发均衡 | `ClusterIP`、`EndpointSlice`、`selector` | 必做 |
 | Lab 3 创建 NodePort 服务 | 集群外部节点端口暴露 | `NodePort`（30000–32767） | 必做 |
@@ -702,6 +706,7 @@ spec:
 | Lab 8 传统 Ingress 与迁移对照 | 存量 Ingress 结构与迁移映射 | `ingressClassName`、`ingress2gateway` | 可选·进阶 |
 
 **与后续实验的衔接**：
+
 - [实验 08 存储](08-storage.md)：网络打通后解决有状态应用数据持久化
 - [实验 09 认证与授权](09-authentication-and-authorization.md)：RBAC 身份权限与本章 NetworkPolicy 构成纵深安全防线
 - [实验 10 故障排查](10-troubleshooting.md)：围绕 EndpointSlice、CoreDNS 与网关路由做综合排障实战

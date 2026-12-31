@@ -43,7 +43,7 @@
 第 1 章讲过：Docker 擅长“在单机上跑起一个容器”，但**在多台机器上长期运维成百上千个容器**时痛点频出。Kubernetes 针对每个痛点给出了原生机制：
 
 | 单机容器痛点 | Kubernetes 原生机制 | 本章 / 后续深化位置 |
-|---|---|---|
+| :--- | :--- | :--- |
 | 容器崩溃、节点宕机无人接管 | **自愈（Self-healing）**：控制器自动重建、节点故障驱逐 | §2.3 控制循环、第 5 章 |
 | 流量波动需要快速扩缩容 | **弹性伸缩**：手动 `scale` + 自动 HPA / 原地垂直扩缩 | §2.9 演练、第 7 章 |
 | 容器 IP 每次重启都会变化 | **Service**：稳定虚拟 IP（ClusterIP）+ 集群 DNS 名称 | §2.2.4、第 9 章 |
@@ -110,21 +110,21 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 生产中几乎从不直接创建裸 Pod（裸 Pod 删除或节点宕机后不会重建），而是使用**工作负载控制器**声明“需要什么形态的 Pod、保持多少个副本、如何更新”：
 
 - **Deployment（最常用）——无状态多副本应用**：
-  - 通过下层 **ReplicaSet** 维持固定副本数（如 `replicas: 3` 始终保持 3 个健康副本）
-  - 原生支持**滚动更新（Rolling Update）**与一键**回滚（Rollback）**
-  - 支持手动 `kubectl scale` 与基于指标的 HPA 自动扩缩容
+    - 通过下层 **ReplicaSet** 维持固定副本数（如 `replicas: 3` 始终保持 3 个健康副本）
+    - 原生支持**滚动更新（Rolling Update）**与一键**回滚（Rollback）**
+    - 支持手动 `kubectl scale` 与基于指标的 HPA 自动扩缩容
 - **StatefulSet——有状态、有序应用**（如 MySQL 主从、etcd、Kafka）：
-  - 为每个 Pod 提供**稳定且有序的编号**（`web-0`、`web-1`、`web-2`）
-  - 配合 Headless Service 提供稳定 DNS 标识与独立持久化存储（每个 Pod 绑定独立 PVC）
-  - 部署与缩容严格按序执行（先 0 后 1，缩容则逆序）
+    - 为每个 Pod 提供**稳定且有序的编号**（`web-0`、`web-1`、`web-2`）
+    - 配合 Headless Service 提供稳定 DNS 标识与独立持久化存储（每个 Pod 绑定独立 PVC）
+    - 部署与缩容严格按序执行（先 0 后 1，缩容则逆序）
 - **DaemonSet——每节点守护进程**：
-  - 确保集群中**每个符合条件的节点恰好运行 1 个副本**
-  - 典型用途：CNI 网络代理（`calico-node`）、节点监控采集（`node-exporter`）、日志采集（Fluent Bit）
-  - 新节点加入集群时自动补齐副本
+    - 确保集群中**每个符合条件的节点恰好运行 1 个副本**
+    - 典型用途：CNI 网络代理（`calico-node`）、节点监控采集（`node-exporter`）、日志采集（Fluent Bit）
+    - 新节点加入集群时自动补齐副本
 - **Job——一次性批处理任务**：
-  - 保证任务执行到成功退出（`Completed`）为止，通过 `backoffLimit` 控制失败重试上限
+    - 保证任务执行到成功退出（`Completed`）为止，通过 `backoffLimit` 控制失败重试上限
 - **CronJob——周期性定时任务**：
-  - 按标准 Cron 表达式（如 `"0 2 * * *"` 每日凌晨 2 点）定期创建 Job 执行数据备份、报表计算等
+    - 按标准 Cron 表达式（如 `"0 2 * * *"` 每日凌晨 2 点）定期创建 Job 执行数据备份、报表计算等
 
 !!! tip "选型口诀（第 5 章实操深化）"
     **无状态用 Deployment、有状态用 StatefulSet、每节点守护用 DaemonSet、一次性批处理用 Job、周期定时用 CronJob**。完整实操见实验手册（实验 03）。
@@ -145,7 +145,7 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 **Service 类型速查**（第 9 章深入机制与选型）：
 
 | 类型 | 作用域 | 核心机制 | 典型适用场景 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | **ClusterIP（默认）** | 集群内部 | 分配集群内虚拟 IP，仅集群内可达 | 微服务间内部调用（默认首选） |
 | **NodePort** | 集群外部 | 在所有节点开放同一端口（30000–32767）转发到 ClusterIP | 测试环境或自建裸机临时暴露 |
 | **LoadBalancer** | 集群外部 | 对接云厂商创建外部负载均衡器，指向集群节点 | 公有云生产四层暴露 |
@@ -167,7 +167,7 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 **内置命名空间**：
 
 | 命名空间 | 用途 |
-|---|---|
+| :--- | :--- |
 | `default` | 默认命名空间，命令未指定 `-n` 时资源默认落在这里 |
 | `kube-system` | **系统核心组件**（`kube-apiserver`、`etcd`、`coredns`、CNI 插件等均在此运行） |
 | `kube-public` | 公开只读命名空间，存放集群公共引导信息（如 `cluster-info` ConfigMap） |
@@ -284,7 +284,7 @@ metadata:
 **核心对象命名规范**：
 
 | 对象类型 | 推荐格式 | 生产示例 |
-|---|---|---|
+| :--- | :--- | :--- |
 | Deployment | `{app}-{component}` | `order-api`、`payment-worker` |
 | Service | `{app}-{component}-svc` | `order-api-svc` |
 | ConfigMap | `{app}-{用途}-config` | `order-app-config` |
@@ -298,23 +298,23 @@ metadata:
 
 ## 2.3 命令式 vs 声明式，与控制循环 ⭐
 
-> 本节阐述全书最重要的两个架构思想：**声明式 API** 与 **控制循环（Control Loop）**。吃透本节，你就真正理解了 Kubernetes 与传统脚本自动化工具的本质代差。
+> 本节阐述全书最重要的两个架构思想：**声明式 API** 与**控制循环（Control Loop）**。吃透本节，你就真正理解了 Kubernetes 与传统脚本自动化工具的本质代差。
 
 ### 2.3.1 命令式 vs 声明式：两种操作哲学
 
 - **命令式（Imperative）——“告诉我每一步怎么做”**：
-  - 操作者逐条下达具体指令，系统**只管当下执行，不记忆最终意图**
-  - 典型例子：`docker run -d nginx`、`docker restart web`、`docker stop web`
-  - 特点：临时调试极快，但缺乏状态追踪与自愈保证
+    - 操作者逐条下达具体指令，系统**只管当下执行，不记忆最终意图**
+    - 典型例子：`docker run -d nginx`、`docker restart web`、`docker stop web`
+    - 特点：临时调试极快，但缺乏状态追踪与自愈保证
 - **声明式（Declarative）——“告诉我最终要什么状态”**：
-  - 操作者提交一份描述**期望状态（Desired State）**的 YAML 清单，系统自动规划达成路径并**持续守护**
-  - 典型例子：`kubectl apply -f web.yaml`（声明“需要 3 个 `nginx:1.27` 副本”）
-  - 特点：配置即代码（可进 Git、可 Review、可回滚）、天然幂等、支持持续自愈
+    - 操作者提交一份描述**期望状态（Desired State）**的 YAML 清单，系统自动规划达成路径并**持续守护**
+    - 典型例子：`kubectl apply -f web.yaml`（声明“需要 3 个 `nginx:1.27` 副本”）
+    - 特点：配置即代码（可进 Git、可 Review、可回滚）、天然幂等、支持持续自愈
 
 **`kubectl` 的三种操作模式对比**：
 
 | 操作模式 | 典型命令 | 核心特点 | 典型示例 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | 命令式命令 | `kubectl run` / `scale` / `expose` | 最快，适合临时排障或 CKA 快速生成模板 | `kubectl run tmp --image=busybox -- sleep 3600` |
 | 命令式对象配置 | `kubectl create -f` / `replace -f` | 把 YAML 当作一次性指令，资源已存在时 `create` 直接报错 | `kubectl create -f pod.yaml` |
 | **声明式对象配置** | **`kubectl apply -f`** | **生产标准**：以声明文件为事实来源，幂等创建或局部补丁更新 | `kubectl apply -f deploy.yaml` |
@@ -471,7 +471,7 @@ flowchart TD
 **职责**：将数十个内置控制器打包在同一个二进制进程中运行，各自通过独立控制循环调和对应的资源类型：
 
 | 内置控制器 | 负责调和的对象与职责 |
-|---|---|
+| :--- | :--- |
 | Deployment 控制器 | 管理滚动更新、版本回滚与下层 ReplicaSet |
 | ReplicaSet 控制器 | 维持 Pod 期望副本数（自愈与扩缩容核心） |
 | DaemonSet 控制器 | 确保每个匹配节点运行 1 个守护 Pod |
@@ -602,7 +602,7 @@ sequenceDiagram
 集群初始化时由 `kubeadm` 生成根 CA（Certificate Authority），为 `apiserver`、`etcd`、`kubelet` 以及管理员 `kubeconfig` 签发独立证书对，双方通信互相校验身份（mTLS）。
 
 | 组件 | 端口 | 协议 | 访问方 / 用途 |
-|---|---|---|---|
+| :--- | ---: | :---: | :--- |
 | `kube-apiserver` | **6443** | HTTPS | 所有控制面/数据面组件 + `kubectl` 唯一入口 |
 | `etcd` 客户端接口 | **2379** | HTTPS | 仅 `kube-apiserver`（与 `etcdctl` 备份恢复） |
 | `etcd` 集群节点间 | **2380** | HTTPS | 仅 etcd 多节点间 Raft 共识复制 |
@@ -639,7 +639,7 @@ kubectl explain deployment.spec  # 逐层深入查看子字段类型与说明
 ### 2.7.2 metadata：对象的“身份档案”
 
 | 字段 | 作用与约束 |
-|---|---|
+| :--- | :--- |
 | `name` | 对象名称（同命名空间内唯一；须符合 DNS 子域名规范：小写字母、数字、连字符 `-`） |
 | `namespace` | 所属命名空间（集群级对象如 `Node`、`PV`、`ClusterRole` 无此字段） |
 | `labels` | 结构化标签键值对（§2.2.6，可被 Selector 匹配） |
@@ -654,7 +654,7 @@ kubectl explain deployment.spec  # 逐层深入查看子字段类型与说明
 - **`status`**：由**集群控制器持续回写**，描述“系统此刻的真实状态”，用户不手写它
 
 !!! abstract "记忆法"
-    `spec` 是你递交的**“心愿单”**，`status` 是系统实时更新的**“体检报告”**——控制循环不断对比这两份清单并抹平差异。
+    `spec` 是你递交的“**心愿单**”，`status` 是系统实时更新的“**体检报告**”——控制循环不断对比这两份清单并抹平差异。
 
 ```bash
 kubectl get pod nginx -o yaml
@@ -699,7 +699,7 @@ spec:                               # 期望状态（用户编写）
 `kubectl` 是操作 Kubernetes 的官方命令行客户端，统一语法为：`kubectl <动词> <资源类型> [名称] [选项]`。
 
 | 高频动词 | 作用 | 常用示例 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `get` | 列出资源摘要（`-o wide` 看节点/IP，`-o yaml` 看完整定义） | `kubectl get pods -A -o wide` |
 | `describe` | 查看对象详细配置与底部 **Events 事件**（排障第一命令） | `kubectl describe pod nginx` |
 | `apply` | **声明式**创建或增量更新（幂等，生产标准） | `kubectl apply -f web.yaml` |
@@ -834,14 +834,14 @@ kubectl delete svc web-svc
 ### 2.9.7 演练对照自查
 
 | 演练环节 | 印证的核心概念 | 对应小节 |
-|---|---|---|
+| :--- | :--- | :---: |
 | 查看 `kube-system` | 控制面与数据面组件均以标准 Pod/进程形态运行 | §2.4、§2.5 |
 | `describe` 组件 | 对象结构、启动参数与 `Events` 证据链 | §2.4.1、§2.7 |
 | 建 Pod 读 YAML | 命令式操作、`spec` 与 `status` 分离 | §2.3.1、§2.7.3 |
 | 删 Pod 观自愈 | 控制循环（Watch + Reconcile） | §2.3 |
 | Service + `scale` | 稳定虚拟 IP 入口、声明式弹性伸缩 | §2.2.4、§2.3.4 |
 
-> **衔接实验手册**：上述基础命令的完整训练见 [实验 01「Kubectl 基础与公共操作」](../manual/01-cluster-installation.md)；第 3 章搭建完自有 3 节点集群后，欢迎重新跑一遍深化手感。
+> **衔接实验手册**：上述基础命令的完整训练见 [实验 01“Kubectl 基础与公共操作”](../manual/01-cluster-installation.md)；第 3 章搭建完自有 3 节点集群后，欢迎重新跑一遍深化手感。
 
 ---
 
@@ -893,6 +893,7 @@ kubectl delete svc web-svc
         **不是代理进程，业务流量完全不经过它**。`kube-proxy` 只负责监听 API Server 的 Service 与 EndpointSlice 变化，将四层转发规则（iptables / IPVS / nftables）提前同步到节点 Linux 内核中；真实流量进入节点后直接在内核态命中规则完成 DNAT 转发至后端 Pod，从而获得极高转发性能（§2.5.2）。
 
 !!! tip "CKA 考点标注（域 1：集群架构、安装与配置 · 权重 25%）"
+
     - **架构必考**：控制面/数据面各组件职责、`apiserver` 唯一星型入口、`etcd` 状态存储与 Raft 奇数节点原则、`kubelet` 心跳决定节点健康、核心端口（`6443` / `10250` / `2379`）
     - **命令必考**：`kubectl get` / `describe` / `apply` / `explain`、多集群上下文切换（`kubectl config use-context`）、`-o yaml` 区分 `spec` 与 `status`
     - **机制必考**：声明式（`apply`）vs 命令式（`create`/`run`）、控制循环自愈、调度器两阶段（Filtering + Scoring）

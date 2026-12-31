@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 etcd 备份与恢复 | 快照/恢复五步，保命技能 | 必做 |
 | Lab 2 kubeadm 集群升级 | 先控制面后 worker，不能跳版本（v1.37 → v1.38） | 必做 |
 | Lab 3 节点维护综合演练 | cordon/drain/uncordon + PDB | 必做 |
@@ -61,6 +61,7 @@ etcdctl --endpoints=https://127.0.0.1:2379 \
 
 !!! note "配置要点"
     `etcdctl` 三件套参数（CKA 必背）：
+
     - `--endpoints=https://127.0.0.1:2379`：etcd 本地端点（2379 是客户端端口）
     - `--cacert/--cert/--key`：**TLS 三件套**：CA 证书 + 客户端证书/私钥（即上一步 `ls` 看到的三个文件）
     - `snapshot save <文件>`：导出快照；文件名带日期便于区分（etcd 3.4+ 默认 v3 API，无需再设 `ETCDCTL_API=3`）
@@ -107,6 +108,7 @@ kubectl get nodes
 
 !!! info "观察点"
     恢复五步的核心逻辑：
+
     - 第 1 步：先停 apiserver——**避免恢复期间它向 etcd 写入新数据**覆盖恢复结果
     - 第 2 步：`snapshot restore` 生成**新的数据目录**（恢复不直接覆盖原目录，防止误操作）
     - 第 3–4 步：目录替换 + 恢复 manifest，etcd 用新数据重启、apiserver 重新连上
@@ -302,6 +304,7 @@ kubectl get nodes                    # node2 恢复 Ready
 
 !!! info "观察点"
     维护三步曲与 PDB 的作用：
+
     - `cordon` 后新 Pod 不再调度到 `node2`，但**已运行的 Pod 不受影响**（维护窗口内服务不中断）
     - `drain` 把业务 Pod 驱逐到其他节点（`--ignore-daemonsets` 是因为 DaemonSet 的 Pod 由控制器管理，不应也不能普通驱逐）
     - **PDB 的作用**：如果没有 PDB，`drain` 可能把 3 个副本瞬间全部驱逐；有 PDB（`min-available=2`）则**逐个驱逐**，服务始终有可用副本——这就是“排空不丢服务”的保障
@@ -390,19 +393,21 @@ kubectl get nodes && kubectl get pods -A | grep -v Running | head
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 etcd 备份与恢复 | 快照保存/验证/恢复五步；备份策略 | `etcdctl snapshot save/status/restore`、TLS 三件套 | 必做 |
 | Lab 2 kubeadm 集群升级 | 先控制面后 worker 的固定顺序；`v1.37 → v1.38` | `kubeadm upgrade plan/apply/node`、drain/uncordon | 必做 |
 | Lab 3 节点维护综合演练 | cordon/drain/uncordon 三步曲；PDB 保护 | `kubectl cordon/drain/uncordon`、`ALLOWED DISRUPTIONS` | 必做 |
 | Lab 4 证书续期演练 | 证书体检/续期/重启生效；过期风险防范 | `kubeadm certs check-expiration/renew`、crictl 重启 | 可选·进阶 |
 
 **核心认知**：
+
 1. **etcd 备份是保命技能**：集群全部状态都在 etcd——每日 + 变更前备份、异地存放、定期恢复演练（启用静态加密时别忘单独备份密钥）
 2. **升级铁律**：先备份 → 切源升 `kubeadm` → 控制面 `apply` → worker 逐台 `drain/upgrade node/uncordon`；**严禁跨次要版本跳跃**
 3. **维护三步曲**：`cordon`（隔离）→ `drain`（排空）→ `uncordon`（恢复）——升级/换硬件/重启的标准姿势
 4. **PDB 是业务保险丝**：排空/驱逐时保护最小可用副本数，核心服务必须配置
 
 **与后续/相关实验的衔接**：
+
 - [实验 04 资源调度](04-resource-scheduling.md)：`drain`/`PDB` 概念来源，本章落地为维护窗口全流程
 - [实验 09 认证与授权](09-authentication-and-authorization.md)：证书体系与 etcd 静态加密密钥管理
 - [实验 10 故障排查](10-troubleshooting.md)：Lab 5 可靠性演练与排空期间业务无损验证

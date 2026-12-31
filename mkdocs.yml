@@ -49,10 +49,11 @@ markdown_extensions:
   - def_list
   - footnotes
   - md_in_html
+  - sane_lists
   - tables
   - toc:
       permalink: true
-      toc_depth: 3
+      toc_depth: 4
   - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true

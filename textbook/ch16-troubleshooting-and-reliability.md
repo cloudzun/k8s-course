@@ -20,7 +20,7 @@
 4. 熟练选择 **`kubectl exec` vs `kubectl debug`（临时容器 / 副本调试 / 节点调试）**，在不依赖 SSH 的前提下安全排查精简镜像与宿主机问题
 5. 掌握**可靠性三件套**：零中断滚动更新（`maxUnavailable: 0` + `readinessProbe`）、**优雅终止全时序**（消除 502 竞态）与 **PDB 数学计算规则**
 6. 解释主动演练（混沌工程思想）的最小实践与 Node `NotReady` 默认驱逐窗口（300 秒）
-7. 使用 **SLI / SLO / Error Budget** 量化可靠性，并按**无指责复盘（Blameless Post-mortem）**模板输出带 `5 Whys` 与闭环行动项的真实复盘报告
+7. 使用 **SLI / SLO / Error Budget** 量化可靠性，并按**无指责复盘**（Blameless Post-mortem）模板输出带 `5 Whys` 与闭环行动项的真实复盘报告
 
 ---
 
@@ -93,7 +93,7 @@ flowchart TD
 **含义**：API Server 已接收 Pod 对象，但**调度器尚未把它绑定到节点**（或等待绑定动态卷）。
 
 | 排查步骤 | 检查命令 / Events 关键词 | 常见根因 | 修复方向 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | ① 查调度失败原因 | `kubectl describe pod <pod>` → `FailedScheduling` | 汇总全部排除节点原因，如 `0/3 nodes are available` | 逐字读出括号内的排除计数明细 |
 | ② 资源不足 | `Insufficient cpu` / `Insufficient memory` | `requests` 写得过大，或节点已满载 | 下调过高的 `requests` / 清理冗余负载 / 扩容节点 |
 | ③ 亲和 / 污点冲突 | `didn't match pod anti-affinity` / `untolerated taint` | `nodeSelector`、`required` 亲和、反亲和副本数超过节点数、节点污点无对应容忍 | 修正标签与约束、补充 `tolerations` 或改用 `preferred` |
@@ -105,7 +105,7 @@ flowchart TD
 **含义**：Pod 已成功调度到节点，但 `kubelet` 通知 `containerd` 拉取镜像失败并进入指数退避重试。
 
 | Events 报错关键词 | 精准含义 | 修复方向 |
-|---|---|---|
+|:---|:---|:---|
 | `manifest for ... not found` | 镜像名拼写错误，或该 `tag` 在仓库中根本不存在 | 核对镜像名、仓库路径与具体版本号 |
 | `pull access denied` / `unauthorized` | 私有仓库缺少拉取凭据，或 Secret 过期/所在命名空间不对 | 创建 `dockerconfigjson` Secret 并在 Pod `imagePullSecrets` 引用 |
 | `i/o timeout` / `TLS handshake timeout` | 节点无法连通镜像仓库（DNS/代理/防火墙/国内网络） | 在节点侧验证网络与仓库镜像源配置，必要时配置镜像仓库代理/内网 Registry |
@@ -116,7 +116,7 @@ flowchart TD
 **含义**：容器启动后不久即退出，`kubelet` 按 `restartPolicy` 不断拉起并指数退避等待（10s → 20s → 40s → … → 上限 300s）。**排障双板斧**：`kubectl logs <pod> --previous` + `kubectl describe pod <pod>` 查看 **`Last State` 的 `Reason` 与 `Exit Code`**。
 
 | 退出码（Exit Code） | 信号 / 典型含义 | 高频根因 | 第一排查动作 |
-|---|---|---|---|
+|:---:|:---|:---|:---|
 | **`0`** | 正常退出 | 一次性任务误配 `restartPolicy: Always`（Deployment 默认值），跑完即退被反复拉起 | 改用 `Job` / `CronJob`（`OnFailure` / `Never`） |
 | **`1`** | 通用应用错误 | 应用启动异常（配置错、环境变量缺失、连不上 DB/Redis、端口被占） | **`kubectl logs <pod> --previous`** 看报错堆栈 |
 | **`2`** | Shell 误用/语法错 | 启动脚本或命令参数写错 | 检查 `command` / `args` 与脚本语法 |
@@ -180,7 +180,7 @@ flowchart LR
 > 读图要点：**二分法最省时间**——只要直连 `<Pod IP>:<targetPort>` 返回 200，应用进程本身就已洗脱嫌疑，问题必然落在 Service / DNS / Gateway / NetworkPolicy 四个转发环节之一。
 
 | 排查层级 | 验证命令 | 异常信号与典型根因 |
-|---|---|---|
+|:---|:---|:---|
 | ① **后端 EndpointSlice** | `kubectl get endpointslice -l kubernetes.io/service-name=<svc>`（或 `kubectl get ep <svc>`） | **列表为空！** 90% 是 Service 的 **`selector` 标签拼错**（如大小写 `app=Web` vs `app=web`），或后端 Pod **`readinessProbe` 未通过**被摘除 |
 | ② **端口映射一致性** | `kubectl describe svc <svc>` 对比 Pod `containerPort` | Service `targetPort` 写错（与容器实际监听端口不一致），或应用只监听了 `127.0.0.1` 而非 `0.0.0.0` |
 | ③ **CoreDNS 解析** | `kubectl exec <test-pod> -- nslookup <svc>.<ns>.svc` | 解析失败：服务名/命名空间写错，或 `kube-system` 中 `coredns` 异常 / **Egress NetworkPolicy 漏放 53/UDP** |
@@ -192,7 +192,7 @@ flowchart LR
 `kubectl get nodes` 出现 `NotReady` 或 `Unknown` 时，先在控制面查看节点状况，再登录问题节点（或通过 `kubectl debug node/<name>`）逐项核查：
 
 | 排查顺序 | 命令 | 典型根因与修复方向 |
-|---|---|---|
+|:---|:---|:---|
 | ① 看节点 Conditions | `kubectl describe node <node>` | 关注 `Ready`、`MemoryPressure`、`DiskPressure`、`PIDPressure`、`NetworkUnavailable` 五大条件与 `Events` |
 | ② 查 `kubelet` 服务 | `systemctl status kubelet` & `journalctl -u kubelet -n 100 --no-pager` | `kubelet` 停止/未开机自启、配置文件（`/var/lib/kubelet/config.yaml`）写错、证书过期或 `swap` 未关闭 |
 | ③ 查容器运行时 | `systemctl status containerd` & `crictl ps` | `containerd` 挂死、Socket 路径错、或 **`SystemdCgroup` 与 `kubelet` 不一致** |
@@ -223,7 +223,7 @@ kubectl describe pod <pod> -n <ns> # 挂载阶段报错重点看 FailedMount / M
 CKA 域 5 经常出现“执行 `kubectl get nodes` 直接报 `connection refused` 或 `i/o timeout`”的极端故障。此时控制面 API Server 本身已下线，必须登录控制面节点，**绕开 `kubectl` 直接用 `crictl` 和静态 Pod 清单排查**：
 
 | 故障症状 | 排查入口 | 高频根因与修复 |
-|---|---|---|
+|:---|:---|:---|
 | `connection to server 6443 was refused` | `sudo crictl ps -a` + `sudo crictl logs <apiserver-cid>` | `/etc/kubernetes/manifests/kube-apiserver.yaml` 参数拼错、`--etcd-servers` 指向错、证书路径写错或已过期 |
 | `etcd` 容器反复重启 | `sudo crictl logs <etcd-cid>` / `/var/log/pods/kube-system_etcd-*` | 数据目录权限异常、端口 `2379/2380` 冲突、磁盘空间打满（`NOSPACE`）或 `etcd.yaml` 挂载路径错 |
 | Pod 永远 `Pending` 且 `describe` 无 `FailedScheduling` 事件 | `kubectl get pods -n kube-system` 看 `kube-scheduler` | 调度器静态 Pod 崩溃、镜像名写错或 `scheduler.conf` kubeconfig 损坏 |
@@ -235,7 +235,7 @@ CKA 域 5 经常出现“执行 `kubectl get nodes` 直接报 `connection refuse
 
 ### 16.3.1 为什么生产不应该动不动 SSH 进节点
 
-现代生产容器越来越多采用 `distroless`、`scratch` 或精简 `alpine` 镜像——里面既没有 `curl`/`nslookup`，甚至连 `/bin/sh` 都没有；同时，出于安全合规，生产节点通常禁止向开发开放 SSH 登录权限。**`kubectl debug`（基于临时容器 `ephemeralContainers`，v1.23+ GA）**提供了三种零侵入、全可审计的官方排障路径：
+现代生产容器越来越多采用 `distroless`、`scratch` 或精简 `alpine` 镜像——里面既没有 `curl`/`nslookup`，甚至连 `/bin/sh` 都没有；同时，出于安全合规，生产节点通常禁止向开发开放 SSH 登录权限。**`kubectl debug`**（基于临时容器 `ephemeralContainers`，v1.23+ GA）提供了三种零侵入、全可审计的官方排障路径：
 
 ```bash
 # 路径 ①：临时容器（向运行中的 Pod 注入调试容器，共享网络与可选进程命名空间）
@@ -284,7 +284,7 @@ sudo crictl images                        # 查看节点本地缓存镜像（配
 考试或值班遇到报错时，按这张表快速映射“**现象 → 第一条命令 → 常见根因 → 修复动作**”：
 
 | 故障现象 | 第一条检查命令 | 最常见根因 | 修复方向 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | 节点 `NotReady` | `journalctl -u kubelet -n 50` | `kubelet` 挂 / 磁盘满 / CNI 异常 / 证书过期 | 修 `kubelet` / 清磁盘 / 查 `calico-node` |
 | Pod `Pending` | `kubectl describe pod` | 资源不足 / 亲和冲突 / 污点不容忍 / PVC 未绑 | 调 `requests` / 改约束 / 补容忍 |
 | `ImagePullBackOff` | `kubectl describe pod` | 镜像名/tag 错 / 私有仓缺凭据 / 网络超时 | 改镜像 / 配 `imagePullSecrets` |
@@ -305,7 +305,7 @@ sudo crictl images                        # 查看节点本地缓存镜像（配
 无论 CKA 考场计时器跳动还是深夜 P0 群响个不停，按以下节奏快速收敛范围：
 
 | 时间窗口 | 核心动作 | 目标产出 |
-|---|---|---|
+|:---:|:---|:---|
 | **0–1 min** | `kubectl config current-context` 确认集群；`kubectl get nodes` 看健康 | 排除“敲错集群”与节点/控制面整体失联 |
 | **1–3 min** | `kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded` | 一秒筛出全集群异常 Pod 与所在命名空间 |
 | **3–6 min** | `kubectl get events -n <ns> --field-selector type=Warning --sort-by=.lastTimestamp` + `describe` | 从最新 Warning 事件锁定精准报错关键词 |
@@ -385,18 +385,19 @@ sequenceDiagram
 
 ### 16.5.3 驱逐可靠性：PDB 数学计算与边界
 
-`PodDisruptionBudget`（PDB）通过 `minAvailable` 或 `maxUnavailable` 限制**自愿中断（Voluntary Disruptions，如 `drain` / 节点升级 / 弹性缩容）**期间同时不可用的副本上限。核心计算公式：
+`PodDisruptionBudget`（PDB）通过 `minAvailable` 或 `maxUnavailable` 限制**自愿中断**（Voluntary Disruptions，如 `drain` / 节点升级 / 弹性缩容）期间同时不可用的副本上限。核心计算公式：
 
 ```text
 ALLOWED DISRUPTIONS = 当前健康可用副本数（currentHealthy） - 期望最少可用副本数（desiredHealthy）
 ```
 
 **百分比取整规则**（易错考点）：
+
 - `minAvailable` 使用百分比时：**向上取整**（更保守，确保“至少这么多”）。
 - `maxUnavailable` 使用百分比时：**向上取整**（允许至少多下线 1 个以防死锁；但注意**必须核对实际 `kubectl get pdb` 输出**）。
 
 | 场景（目标 `replicas`） | PDB 配置 | `desiredHealthy` 计算 | 若当前 100% 健康，`ALLOWED DISRUPTIONS` | 风险评估 |
-|---|---|---|---|---|
+|:---|:---|:---|---:|:---|
 | `replicas: 1` | `minAvailable: 1` | `1` | **`0`** | **危险！永久锁死 `drain`** |
 | `replicas: 3` | `minAvailable: 2` | `2` | **`1`** | 合理：允许逐台迁移 |
 | `replicas: 4` | `minAvailable: 70%` | `ceil(4 × 0.7) = 3` | **`1`** | 合理：至少保 3 个健康 |
@@ -447,13 +448,14 @@ kubectl get pdb -n prod
 - **Error Budget（错误预算 = `100% - SLO`）**：用来调和“**发布新功能速度**”与“**系统稳定性**”的硬约束。预算充足时可大胆发布与做混沌演练；**预算耗尽时暂停非紧急功能上线，全员聚焦稳定性修复**。
 
 | SLO 可用性目标 | 每年允许不可用时长 | 每月（30 天）允许不可用时长 | 典型业务等级 |
-|---|---|---|---|
+|:---|---:|---:|:---|
 | **99%（2 个 9）** | `87.6 小时` | `7.2 小时` | 内部测试 / 非关键后台报表 |
 | **99.9%（3 个 9）** | `8.76 小时` | `43.2 分钟` | 企业内部核心工具 / 中台服务 |
 | **99.95%** | `4.38 小时` | `21.6 分钟` | 电商主站 / 常见核心微服务 |
 | **99.99%（4 个 9）** | `52.6 分钟` | `4.3 分钟` | 金融支付 / 关键基础设施底座 |
 
 > **Google SRE 推荐：基于错误预算消耗速率（Burn Rate）的多窗口告警**——相比死板的“错误率 > 1%”，按消耗速率分级更能精准降噪：
+>
 > - **1 小时内烧掉月度预算的 2%（`14.4×` 消耗速率）且近 5 分钟仍持续**：**P0 电话立即唤醒**（严重故障，数天内就会耗尽全年预算）。
 > - **6 小时内烧掉月度预算的 5%（`6×` 消耗速率）且近 30 分钟仍持续**：**P0 告警**（持续慢性失血）。
 > - **3 天内烧掉月度预算的 10%（`1×` 消耗速率）**：**P1 工单通知**（工作时间排查优化，半夜不吵醒值班员）。
@@ -464,6 +466,7 @@ kubectl get pdb -n prod
     **① 事件概要**：2026-11-18 14:12–14:26（共 **14 分钟**），`prod` 命名空间核心 `order-api`（原 6 副本）在日常发版期间出现 502 错误率飙升至 **18.4%**，影响下单请求约 2,400 笔；消耗当月 Error Budget（21.6 分钟）的 **65%**。
 
     **② 精确时间线（UTC+8）**：
+
     - `14:12`：CI/CD 执行 `helm upgrade` 发布 `order-api:v2.8.0`，新镜像启动预热变慢（需 28s）。
     - `14:13`：滚动更新启动，新 Pod 因缺少 `preStop` 且旧 Pod 被快速终止，Gateway 仍向旧 Pod IP 转发产生首批 502。
     - `14:15`：新版本中引入的本地缓存未设上限，高峰流量下 2 个新副本内存突破 `1Gi` 触发 `OOMKilled`（退出码 `137`），陷入 `CrashLoopBackOff`。
@@ -471,6 +474,7 @@ kubectl get pdb -n prod
     - `14:26`：全部 6 个旧版副本就绪并扛稳流量，5xx 错误率归零，故障恢复。
 
     **③ 根因分析（5 Whys）**：
+
     1. **为什么发版即出现 502？** → 旧 Pod 收到 `SIGTERM` 后立刻停服务，但 Gateway/内核规则摘除尚未完成（竞态窗口）；且新 Pod 缺 `startupProbe`。
     2. **为什么紧接着大规模雪崩？** → `v2.8.0` 2 个新副本发生 `OOMKilled` 退出，剩余副本瞬间承载翻倍流量进一步加剧抖动。
     3. **为什么新版本 OOM 没在上线前发现？** → Staging 环境压测流量仅为生产的 1/10，未触发本地缓存膨胀。
@@ -478,6 +482,7 @@ kubectl get pdb -n prod
     5. **系统性缺口是什么？** → 缺少统一上线基线校验（未强制检查 `preStop` / `startupProbe` / 金丝雀门禁）。
 
     **④ 闭环改进措施（Blameless，对事不对人）**：
+
     - **补齐优雅终止基线**（Owner：平台组 / Deadline：11-25）：所有核心 Deployment 模板增加 `preStop: sleep 5`、`terminationGracePeriodSeconds: 60` 与 `startupProbe`，并纳入 CI 准入策略检查（`ValidatingAdmissionPolicy`）。
     - **修复缓存并补压测**（Owner：订单研发 / Deadline：11-28）：为本地缓存设置最大条数与 TTL 淘汰；Staging 按生产 1.2× 峰值流量跑通回归压测。
     - **引入渐进式发布**（Owner：SRE / Deadline：12-10）：基于 Envoy Gateway `HTTPRoute` 权重分流接入 5% → 25% → 100% 金丝雀发布，错误率 > 1% 自动回滚。
@@ -546,6 +551,7 @@ kubectl get pdb -n prod
         使用 **`kubectl debug`**：① 优先向目标运行中 Pod 注入带全套工具的**临时容器**（`kubectl debug -it <pod> --image=nicolaka/netshoot --target=<容器名> -- sh`），共享网络与进程命名空间直接抓包测试；② 若原 Pod 崩溃进不去或担心影响线上，加 `--copy-to` 拉起调试副本；③ 若确需检查宿主机状态，使用 `kubectl debug node/<name> -it --image=ubuntu` 替代 SSH（§16.3.1）。
 
 !!! tip "CKA 考点标注（域 5：故障排查 · 权重 30%，CKA 第一重）"
+
     - **必考命令**：`kubectl describe pod/node/svc/pvc`（精读 Events 段）、`kubectl logs <pod> --previous`、`kubectl get endpointslice` / `kubectl get ep`、`kubectl debug`、`journalctl -u kubelet -n 50`
     - **必考场景**：`CrashLoopBackOff`（退出码 `0 / 1 / 127 / 137 / 143`）、`ImagePullBackOff`、Node `NotReady`（`kubelet` / `containerd` / 磁盘 / CNI）、Service/DNS 不通、PVC `Pending`/`FailedMount`、`Forbidden`（RBAC）、`exceeded quota`
     - **必考机制**：探针失败摘除与重启、优雅终止（`preStop` + `terminationGracePeriodSeconds`）、PDB 计算、零中断滚动更新

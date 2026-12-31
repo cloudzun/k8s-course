@@ -8,7 +8,7 @@
   <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">全部 5 域（及格线 66% · 120 分钟）</span></div>
 </div>
 
-> 本章是**考前冲刺作战手册**——全面对齐 **2026/2027 新版 CKA（Certified Kubernetes Administrator）考试大纲（Kubernetes v1.37→v1.38 过渡）**。相比旧版教程，新版考纲显著提升了 **Gateway API（3–5 题高频）**、**Helm 与 Kustomize 实操**、**CRD / Operator 排查** 与 **PSI 浏览器官方文档查阅策略** 的权重。**CKA 是 100% 实操考试——“会查、手快、切换对集群、验证结果”决定通过率。**
+> 本章是**考前冲刺作战手册**——全面对齐 **2026/2027 新版 CKA（Certified Kubernetes Administrator）考试大纲（Kubernetes v1.37→v1.38 过渡）**。相比旧版教程，新版考纲显著提升了 **Gateway API（3–5 题高频）**、**Helm 与 Kustomize 实操**、**CRD / Operator 排查**与 **PSI 浏览器官方文档查阅策略**的权重。**CKA 是 100% 实操考试——“会查、手快、切换对集群、验证结果”决定通过率。**
 
 ## 学习目标
 
@@ -27,7 +27,7 @@
 ### 19.1.1 考试核心参数（2026/2027）
 
 | 项目 | 规则说明 |
-|---|---|
+|:---|:---|
 | **考试形式** | **100% 在线实操**（远程监考，在真实 Kubernetes 集群终端执行任务，无选择题） |
 | **时长与题量** | **2 小时（120 分钟）**，通常 **15–20 道题**（常见 16–17 题，每题标明权重百分比） |
 | **及格线与有效期** | **66%** 通过；证书有效期 **2 年**（报名费包含 1 次免费补考 + 2 次 Killer.sh 模拟） |
@@ -134,7 +134,7 @@ spec:
 **Ingress → Gateway API 考场快速对照表**：
 
 | 传统 Ingress 字段 | Gateway API 等价写法 | 考场易错点 |
-|---|---|---|
+|:---|:---|:---|
 | `spec.ingressClassName` | `Gateway.spec.gatewayClassName` | 先 `kubectl get gatewayclass` 抄准名字 |
 | `spec.tls[].hosts / secretName` | `Gateway.spec.listeners[].tls.certificateRefs` | 跨 ns 引用 TLS Secret 需配 `ReferenceGrant` |
 | `spec.rules[].host` | `HTTPRoute.spec.hostnames[]` | 若 `Gateway` 设了 `hostname`，二者必须匹配或为子域 |
@@ -206,7 +206,7 @@ kubectl logs -n <op-ns> <operator-pod> --tail=100  # 读 Reconcile 报错栈
 ## 19.3 五大域考前冲刺速查表（对齐全书 1–18 章 & 实验 01–14）
 
 | 考核域（官方权重） | 必背高频考点与核心命令 | 对应教材 / 实验 |
-|---|---|---|
+|:---|:---|:---|
 | **域 1：集群架构、安装与配置（25%）** | 控制面星型通信、核心端口（`6443`/`2379`/`10250`）；`kubeadm init/join` 与 `kubeadm token create --print-join-command`；**etcd 备份与恢复（必考）**；`kubeadm upgrade plan/apply`（v1.37→v1.38）；`kubeadm certs check-expiration/renew`；HA 控制面与外部/堆叠 etcd；**RBAC**（`create role/clusterrole/rolebinding` + `auth can-i`）；**Helm / Kustomize**；**CRD / Operator**；静态加密 `EncryptionConfiguration` | 第 2–3、11–14、17–18 章；实验 01、09、12、13 |
 | **域 2：工作负载与调度（15%）** | Deployment 滚动更新/回滚（`rollout status/undo`）；DaemonSet / StatefulSet / Job / CronJob；**原生 Sidecar（`initContainers[].restartPolicy: Always`）**；探针三件套 + `preStop`；资源 `requests`/`limits` 与 **原地垂直扩缩（v1.38 GA）**；`nodeSelector` / 亲和与反亲和 / 污点容忍；`ConfigMap`/`Secret` 挂载；**HPA**（`kubectl autoscale --cpu=60%`） | 第 4–8 章；实验 02–06 |
 | **域 3：服务与网络（20%）** | Service 四类型 + Headless + **`EndpointSlice`**；`kube-proxy`（`iptables`/`IPVS`/`nftables`）；**Gateway API（`GatewayClass`/`Gateway`/`HTTPRoute`/`ReferenceGrant` 3–5 题高频）**；存量 Ingress（`ingressClassName` + `tls`）与迁移；**NetworkPolicy**（严防 AND vs OR 短横线陷阱、Egress 放行 `53/UDP+TCP`）；CoreDNS 跨 ns 解析（`<svc>.<ns>.svc`） | 第 9 章；实验 07 |
@@ -308,6 +308,7 @@ flowchart LR
 ```
 
 !!! warning "考场三大保命纪律"
+
     1. **先切 `context` 再敲命令**：每题第一行永远是 `kubectl config use-context <题目指定>` + `kubectl get nodes` 验证。
     2. **卡住 5 分钟立刻 Mark 跳过**：不要为一道 4% 的偏题烧掉 20 分钟，后面可能有两道 8% 的送分题。
     3. **留 15 分钟复查结果**：检查题面要求写入 `/root/*.txt` 或 `/opt/*.yaml` 的文件是否非空、拼写准确、无多余提示文字；做完 `apply` 必须 `kubectl get` 确认真正生效。
@@ -319,7 +320,7 @@ flowchart LR
 ### 19.5.1 命令行与版本语法差异（对照旧教程必改！）
 
 | 旧教程常见写法 | v1.37 / v1.38 正确做法 | 错误后果 / 说明 |
-|---|---|---|
+|:---|:---|:---|
 | `kubectl exec -it pod bash` | **`kubectl exec -it pod -- bash`** | 缺少 `--` 分隔符导致参数解析告警或报错 |
 | `kubectl autoscale deploy web --cpu-percent=60` | **`kubectl autoscale deploy web --cpu=60% --min=1 --max=5`** | `--cpu-percent` 已弃用，新版统一用 `--cpu=<百分比>` |
 | `kubectl run web --image=nginx --requests=cpu=100m` | 不支持，需用 `--dry-run=client -o yaml` 后在 YAML 中加 `resources` | 报 `unknown flag: --requests` |
@@ -348,7 +349,7 @@ flowchart LR
 ### 19.6.1 域 5（30%）高频故障“症状 → 第一条命令 → 根因”速查
 
 | 症状 / 报错 | 第一条定位命令 | 高频根因与修复要点 |
-|---|---|---|
+|:---|:---|:---|
 | **节点 `NotReady`** | `ssh <node>` 后 `systemctl status kubelet containerd` | `kubelet` 服务停止、证书过期、`containerd` `SystemdCgroup` 不匹配或 CNI Pod 挂掉（看 `journalctl -u kubelet -n 50`） |
 | **控制面失联（Connection refused `6443`）** | `crictl ps -a` / 查 `/etc/kubernetes/manifests/*.yaml` | 静态 Pod YAML 参数拼错（如 `--etcd-servers`、证书路径错）、`/var/log/pods/` 查报错日志后修正（kubelet 自动重建） |
 | **`CrashLoopBackOff`** | `kubectl logs <pod> --previous` | 启动命令错、配置/Secret 缺失、退出码 `137`（OOMKilled → 调大内存 `limits`）、`143`（SIGTERM） |
@@ -517,6 +518,7 @@ flowchart TB
 3. 一道 RBAC 题要求“让 `default` 命名空间的 ServiceAccount `log-sa` 只能读取本命名空间的 Pod 和 Pod 日志”，写出完整命令序列（含验证）。
 
     ??? success "查看参考答案"
+
         ```bash
         kubectl create sa log-sa -n default
         kubectl create role pod-log-reader -n default \
@@ -527,12 +529,14 @@ flowchart TB
         kubectl auth can-i get pods/log --as=system:serviceaccount:default:log-sa -n default
         kubectl auth can-i delete pods --as=system:serviceaccount:default:log-sa -n default
         ```
+
         核心要点：`pods/log` 是子资源名，绑定 SA 时必须用 `--serviceaccount=<ns>:<sa>`（§19.3、§19.5.2）。
 
-4. 背写出 **etcd 备份与恢复** 的完整核心步骤与关键参数。
+4. 背写出 **etcd 备份与恢复**的完整核心步骤与关键参数。
 
     ??? success "查看参考答案"
         **备份**：
+
         ```bash
         ETCDCTL_API=3 etcdctl \
           --endpoints=https://127.0.0.1:2379 \
@@ -541,6 +545,7 @@ flowchart TB
           --key=/etc/kubernetes/pki/etcd/server.key \
           snapshot save /backup/etcd-snapshot.db
         ```
+
         **恢复**：① 临时移走 `/etc/kubernetes/manifests/kube-apiserver.yaml`（及 `etcd.yaml`）停止静态 Pod；② 执行 `ETCDCTL_API=3 etcdctl snapshot restore /backup/etcd-snapshot.db --data-dir=/var/lib/etcd-restore`；③ 更新 `etcd.yaml` 的 `volumes.hostPath.path` 指向新目录（或备份旧 `/var/lib/etcd` 后替换）；④ 放回 manifest 等待 kubelet 重建；⑤ 用 `kubectl get nodes,pods -A` 验证恢复成功（配套 [实验 12](../manual/12-cluster-maintenance.md)）。
 
 5. 2 小时 17 道题，你在第 6 题（权重 4%）已经卡了 12 分钟还没查出来，应该怎么办？
@@ -548,7 +553,7 @@ flowchart TB
     ??? success "查看参考答案"
         **立即 Mark 标记并果断跳过**！平均每题预算仅约 7 分钟，为一道 4% 的题继续恋战会挤占后面高权重题（例如 8%–10% 的故障排查与 etcd 题）的时间，极易导致整体崩盘（§19.4.4）。正确做法是先保住已做的部分配置（Partial Credit），把所有高把握题稳稳拿完后，利用剩余时间再回来攻坚。
 
-6. 列出 6 个 **Kubernetes v1.37/v1.38（含 Helm v4）与旧版教程** 的关键语法/生态差异。
+6. 列出 6 个 **Kubernetes v1.37/v1.38（含 Helm v4）与旧版教程**的关键语法/生态差异。
 
     ??? success "查看参考答案"
         ① `kubectl exec -it pod -- bash` 必须使用 `--` 分隔命令；② `kubectl autoscale --cpu=60%` 替代已弃用的 `--cpu-percent`；③ `kubectl run` 不再支持 `--requests/--limits` 且只创建裸 Pod；④ `kubectl create token <sa>` 取代查询长期 SA Token Secret；⑤ `kubectl` 流式命令在 v1.38 默认且强制使用 **WebSockets**，`kuberc` 正式 GA；⑥ 社区 `ingress-nginx` 已于 2026-03 归档退役，转向 **Gateway API**；Helm v4 将 `--atomic`/`--force` 重命名为 `--rollback-on-failure`/`--force-replace`，且 `helm registry login` 仅接受纯域名（§19.5.1）。

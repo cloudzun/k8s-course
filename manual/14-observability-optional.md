@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 安装 Prometheus + Grafana（可选·进阶） | `kube-prometheus-stack`（Helm）一键装；指标抓取验证 | 可选·进阶 |
 | Lab 2 ServiceMonitor 与 PromQL（可选·进阶） | 自定义指标采集声明；`rate()` 典型查询 | 可选·进阶 |
 | Lab 3 日志收集（DaemonSet 模式）（可选·进阶） | Filebeat 每节点采集；containerd 日志路径与收集模式 | 可选·进阶 |
@@ -158,6 +158,7 @@ kubectl get servicemonitor -n default
 
 !!! note "配置要点"
     `ServiceMonitor` 三要素（教材 §15.2.3）：
+
     - `metadata.labels.release: kube-prometheus-stack`：匹配 Operator 的 `serviceMonitorSelector`，否则 Prometheus 不会加载该监控规则
     - `selector.matchLabels`：选中目标 Service（不是直接选 Pod）
     - `endpoints[].port: http` 与 `path: /metrics`：指定指标端口名与路径——**Prometheus Operator 自动将其翻译为抓取配置**（若使用普通 `nginx:1.27` 镜像，`/metrics` 会返回 404，真实业务需接入 Exporter 或应用内嵌指标端点）
@@ -264,18 +265,20 @@ kubectl delete -f filebeat-ds.yaml
 ## 本章小结
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 安装 Prometheus + Grafana | `kube-prometheus-stack` 一键装；抓取模型；Grafana 大盘 | `helm upgrade --install`、`node-exporter` DaemonSet | 可选·进阶 |
 | Lab 2 ServiceMonitor 与 PromQL | 声明式抓取配置；`rate()` 查询 | `ServiceMonitor`、`rate(x[5m])`、`by (instance)` | 可选·进阶 |
 | Lab 3 日志收集（DaemonSet 模式） | 每节点采集器模式；containerd 日志路径 | DaemonSet + `hostPath`、`/var/log/pods` | 可选·进阶 |
 
 **核心认知**：
+
 1. **生产监控 = 采集 + 存储 + 告警 + 展示**：`kube-prometheus-stack` 一个 Chart 齐备
 2. **ServiceMonitor 是声明式抓取**：应用暴露 `/metrics` 并匹配端口名与标签，Operator 自动接入抓取
 3. **PromQL 核心套路**：计数器用 `rate()`、按维度 `by ()` 聚合
 4. **日志收集默认 DaemonSet 模式**：每节点一个采集器，读 `/var/log/pods` 与 `/var/log/containers`，应用零改造（现代环境也可配合 OpenTelemetry Collector 统一采集指标/日志/链路）
 
 **与相关实验/教材的衔接**：
+
 - [实验 05 性能与监控](05-performance-and-monitoring.md)：轻量级 `metrics-server` 与 HPA 核心指标链路
 - [实验 10 故障排查](10-troubleshooting.md)：可观测性三支柱中的事件（Events）与现场排障三板斧
 - [实验 13 Helm v4 与 Kustomize](13-helm-delivery.md)：复杂云原生组件栈的 Helm 交付与升级管理

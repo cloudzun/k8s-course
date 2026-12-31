@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 查看证书目录 | 信任根与组件证书体系 | 必做 |
 | Lab 2 生成用户证书 | 认证：X.509 用户身份 | 必做 |
 | Lab 3 创建 SA | 认证：机器身份 | 必做 |
@@ -33,10 +33,11 @@
 | Lab 11 PSA 三动作对比（推荐） | enforce/audit/warn 差异（v1.38） | 推荐 |
 | Lab 12 kubectl auth can-i（推荐） | 权限自检命令 | 推荐 |
 | Lab 13 ValidatingAdmissionPolicy（CEL 原生准入校验）（推荐） | 原生 CEL 表达式拦截违规变更（v1.38 GA） | 推荐 |
+
 ## Lab 1 查看 Kubernetes 证书目录
 
 > **目标**：认识 master 节点上的证书体系——CA 根证书、各组件证书、etcd 证书、admin.conf 认证文件。
-> **验证概念**：Kubernetes 用 **X.509 证书做双向认证**：`ca.crt/ca.key` 是集群的**信任根**，所有组件证书（apiserver、kubelet、etcd 等）都由它签发；apiserver 校验客户端证书时，只认"由 ca 签发的证书"——这就是 Lab 2 里给用户签发证书的原理。
+> **验证概念**：Kubernetes 用 **X.509 证书做双向认证**：`ca.crt/ca.key` 是集群的**信任根**，所有组件证书（apiserver、kubelet、etcd 等）都由它签发；apiserver 校验客户端证书时，只认“由 ca 签发的证书”——这就是 Lab 2 里给用户签发证书的原理。
 
 查看 master 的证书
 
@@ -115,7 +116,7 @@ cat /etc/kubernetes/admin.conf
 !!! info "观察点（admin.conf = 集群管理员 kubeconfig）"
     - `certificate-authority-data`——**就是刚才 base64 转码的 ca.crt**（对比验证：同一串字符），客户端用它校验 apiserver 身份
     - `client-certificate-data / client-key-data`——管理员自己的证书（由 ca 签发的 `kubernetes-admin`），客户端用它向 apiserver 证明身份
-    - 这就是 kubeconfig 的"双向信任"：**CA 校验服务器 + 客户端证书证明自己**
+    - 这就是 kubeconfig 的“双向信任”：**CA 校验服务器 + 客户端证书证明自己**
 
 特别关注证书验证数据certificate-authority-data部分，和之前解码的ca.crt进行对比
 
@@ -127,7 +128,7 @@ cat /etc/kubernetes/admin.conf
 
 ## Lab 2 生成用户证书及配置文件
 
-> **目标**：用 openssl 让集群 CA 签发一个**用户证书**（train），写入 kubeconfig 生成新上下文，体验"能认证但没权限"（Forbidden）。
+> **目标**：用 openssl 让集群 CA 签发一个**用户证书**（train），写入 kubeconfig 生成新上下文，体验“能认证但没权限”（Forbidden）。
 > **验证概念**：① **kubeconfig 三段式**：`cluster`（连哪）+ `user`（我是谁）+ `context`（两者组合）；② **客户端证书认证**：apiserver 用 ca.crt 校验 train.crt 的签名与 CN，通过即认证成功；③ **认证 ≠ 授权**：train 能通过认证（身份有效），但没有任何 RBAC 权限，访问被 Forbidden 拒绝（Lab 4 才授权）。
 
 切换目录
@@ -157,7 +158,7 @@ openssl x509 -req -in train.csr -CA /etc/kubernetes/pki/ca.crt -CAkey /etc/kuber
 !!! note "配置要点（openssl 三步签发用户证书）"
     - `openssl genrsa`——生成用户私钥 `train.key`（2048 位）
     - `openssl req -subj "/CN=train/O=cloudzun"`——生成证书签名请求：**`CN`（Common Name）= 用户名**，`O`（Organization）= 用户组（apiserver 认证时 CN 即用户名、O 即组名，后面 RBAC 按它匹配）
-    - `openssl x509 -req`——**用集群 CA（ca.crt/ca.key）签发**证书：`-CAcreateserial` 生成序列号文件、`-days 500` 有效期。这一步相当于"管理员盖章"，签完 train 就拥有了被集群信任的证书
+    - `openssl x509 -req`——**用集群 CA（ca.crt/ca.key）签发**证书：`-CAcreateserial` 生成序列号文件、`-days 500` 有效期。这一步相当于“管理员盖章”，签完 train 就拥有了被集群信任的证书
 
 查看证书和key文件
 
@@ -395,7 +396,7 @@ kubectl config use-context kubernetes-admin@kubernetes
 ## Lab 3 创建 sa
 
 > **目标**：创建 ServiceAccount（SA）并签发 token，把 token 写进 kubeconfig，用 SA 身份访问集群。
-> **验证概念**：**SA 是给 Pod/程序用的"机器身份"**（对比 Lab 2 用户证书是给人用的）——SA 认证靠 **Bearer Token**（不是证书）；SA 的用户名格式固定为 `system:serviceaccount:<命名空间>:<名字>`（报错里能看到）；v1.24+ 用 `kubectl create token` **动态签发** token。
+> **验证概念**：**SA 是给 Pod/程序用的“机器身份”**（对比 Lab 2 用户证书是给人用的）——SA 认证靠 **Bearer Token**（不是证书）；SA 的用户名格式固定为 `system:serviceaccount:<命名空间>:<名字>`（报错里能看到）；v1.24+ 用 `kubectl create token` **动态签发** token。
 
 创建 lab 命名空间
 
@@ -428,7 +429,7 @@ kubectl config set-credentials lab-sa --token=$TOKEN
 ```
 
 !!! note "配置要点"
-    与 Lab 2 的 `set-credentials` 用法相同，只是认证凭据从"证书文件"换成"**token 字符串**"（`--token=$TOKEN`）——kubeconfig 的 user 段两种凭据都支持。
+    与 Lab 2 的 `set-credentials` 用法相同，只是认证凭据从“证书文件”换成“**token 字符串**”（`--token=$TOKEN`）——kubeconfig 的 user 段两种凭据都支持。
 
 更新认证文件，增加sa的上下文
 
@@ -490,7 +491,7 @@ kubectl config use-context kubernetes-admin@kubernetes
 
 ## Lab 4 给用户授权
 
-> **目标**：用 ClusterRoleBinding 给用户 train 绑定角色（先体验内置 cluster-admin，再自己写一个 Role），让 train 从"认证通过但 Forbidden"变成"有权限"。
+> **目标**：用 ClusterRoleBinding 给用户 train 绑定角色（先体验内置 cluster-admin，再自己写一个 Role），让 train 从“认证通过但 Forbidden”变成“有权限”。
 > **验证概念**：**RBAC 三要素**：`Subject`（谁：User/Group/ServiceAccount）+ `Role/ClusterRole`（权限集合）+ `Binding`（把谁和哪个权限绑一起）——`ClusterRoleBinding` 绑出的权限**全集群生效**，`RoleBinding` 只在一个命名空间生效（Lab 5 讲）。内置角色 `view`（只读）/`edit`（可写）/`admin`（命名空间全权）/`cluster-admin`（集群全权）。
 
 查看clusterroles角色
@@ -573,7 +574,7 @@ kubectl apply -f dev-role.yaml
 kubectl create rolebinding train-dev --role=dev-role --user=train -n default
 ```
 
-> 说明：`--role=dev-role` 引用刚创建的 Role、`--user=train` 绑定用户、`-n default` 绑定在 default 命名空间（RoleBinding 必须带命名空间）。train 现在可以在 default 命名空间查看 Pod、管理 Deployment（下面再用 cluster-admin 绑定体验"最高权限"，两者不冲突）。
+> 说明：`--role=dev-role` 引用刚创建的 Role、`--user=train` 绑定用户、`-n default` 绑定在 default 命名空间（RoleBinding 必须带命名空间）。train 现在可以在 default 命名空间查看 Pod、管理 Deployment（下面再用 cluster-admin 绑定体验“最高权限”，两者不冲突）。
 
 通过设置 clusterrolebinding 给 train 授予最高权限
 
@@ -663,7 +664,7 @@ kubectl delete -f dev-role.yaml
 
 ## Lab 5 给 sa 授权
 
-> **目标**：用 RoleBinding 给 lab 命名空间的 SA（lab-sa）授予**命名空间内**的只读权限，验证"跨命名空间失败、本命名空间成功"。
+> **目标**：用 RoleBinding 给 lab 命名空间的 SA（lab-sa）授予**命名空间内**的只读权限，验证“跨命名空间失败、本命名空间成功”。
 > **验证概念**：**RoleBinding 是命名空间级的绑定**——它把 `view`（ClusterRole）绑给 lab-sa，但只在 **lab 命名空间**生效：lab-sa 能看 lab 里的资源，看其他命名空间仍然 Forbidden（对比 Lab 4 的 ClusterRoleBinding 全集群生效）。
 
 通过创建角色绑定给 lab-sa 授予 lab 命名空间的查看权限
@@ -897,8 +898,8 @@ kubectl delete ns headlamp
 
 ## Lab 7 SecurityContext 安全上下文
 
-> **目标**：用 `securityContext` 给容器"降权"——以非 root 用户运行、只读根文件系统、丢弃危险能力（capabilities），并对比降权前后的权限差异。
-> **验证概念**：**容器默认以 root 身份运行**（宿主机的 root 权限过大，一旦被攻破危害极大）。`securityContext` 是容器/Pod 的"安全设置区"：`runAsUser`（以哪个 UID 运行）、`readOnlyRootFilesystem`（根文件系统只读）、`capabilities`（Linux 能力：`drop ALL` 丢弃全部、`add` 按需添加）。这是容器安全加固的第一步（配合 Lab 8 PSA 强制执行）。
+> **目标**：用 `securityContext` 给容器“降权”——以非 root 用户运行、只读根文件系统、丢弃危险能力（capabilities），并对比降权前后的权限差异。
+> **验证概念**：**容器默认以 root 身份运行**（宿主机的 root 权限过大，一旦被攻破危害极大）。`securityContext` 是容器/Pod 的“安全设置区”：`runAsUser`（以哪个 UID 运行）、`readOnlyRootFilesystem`（根文件系统只读）、`capabilities`（Linux 能力：`drop ALL` 丢弃全部、`add` 按需添加）。这是容器安全加固的第一步（配合 Lab 8 PSA 强制执行）。
 
 先看基线：默认 Pod 以 root 运行
 
@@ -916,7 +917,7 @@ root
 ```
 
 !!! info "观察点（基线）"
-    容器内 `whoami` 返回 **`root`**——默认情况下容器以 root 运行（容器内的 root 与宿主机 root 共享内核权限，有逃逸风险）。这就是下面要加固的"默认状态"。
+    容器内 `whoami` 返回 **`root`**——默认情况下容器以 root 运行（容器内的 root 与宿主机 root 共享内核权限，有逃逸风险）。这就是下面要加固的“默认状态”。
 
 使用范例创建加固 Pod
 
@@ -989,12 +990,12 @@ kubectl delete pod whoami
 kubectl delete -f secured-pod.yaml
 ```
 
-> 说明：SecurityContext 只是"Pod 自己声明安全要求"；**如何强制所有 Pod 都必须安全？**——用命名空间的 Pod Security 标准（Lab 8）。
+> 说明：SecurityContext 只是“Pod 自己声明安全要求”；**如何强制所有 Pod 都必须安全？**——用命名空间的 Pod Security 标准（Lab 8）。
 
 ## Lab 8 Pod Security Admission（PSA）
 
 > **目标**：给命名空间打**安全标准标签**（baseline），强制该命名空间内所有 Pod 必须满足安全要求，验证违规 Pod 创建被拒。
-> **验证概念**：**Pod Security Admission（PSA）**是 v1.25+ 默认启用的准入控制器（取代已废弃的 PSP）。它定义了三个安全级别：**`privileged`**（无限制）/ **`baseline`**（最小限制，默认建议）/ **`restricted`**（最严格，对齐 Lab 7 的加固要求）；通过命名空间标签 `pod-security.kubernetes.io/enforce=<级别>` **强制实施**——违规 Pod 创建即被拒绝（Lab 7 的 SecurityContext 是"自觉"，PSA 是"强制"）。
+> **验证概念**：**Pod Security Admission（PSA）**是 v1.25+ 默认启用的准入控制器（取代已废弃的 PSP）。它定义了三个安全级别：**`privileged`**（无限制）/ **`baseline`**（最小限制，默认建议）/ **`restricted`**（最严格，对齐 Lab 7 的加固要求）；通过命名空间标签 `pod-security.kubernetes.io/enforce=<级别>` **强制实施**——违规 Pod 创建即被拒绝（Lab 7 的 SecurityContext 是“自觉”，PSA 是“强制”）。
 
 创建演示命名空间并打 baseline 标签
 
@@ -1089,7 +1090,7 @@ pod/good-pod created
 ```
 
 !!! info "观察点"
-    普通 Pod（不申请特权、不用 hostPath）**创建成功**——`pod/good-pod created`。对比：**PSA 只拦"越界"的 Pod，正常业务 Pod 不受影响**。生产实践：测试/开发命名空间用 baseline，核心生产命名空间用 restricted。
+    普通 Pod（不申请特权、不用 hostPath）**创建成功**——`pod/good-pod created`。对比：**PSA 只拦“越界”的 Pod，正常业务 Pod 不受影响**。生产实践：测试/开发命名空间用 baseline，核心生产命名空间用 restricted。
 
 **清理**
 
@@ -1221,7 +1222,7 @@ authorization:
 
 ## Lab 10 API Server 审计日志（推荐）
 
-> **目标**：启用审计日志（Audit Policy），验证"谁在什么时候对 apiserver 做了什么"被记录。
+> **目标**：启用审计日志（Audit Policy），验证“谁在什么时候对 apiserver 做了什么”被记录。
 > **验证概念**：教材 §13.5——审计日志是集群的“天眼”：Audit Policy 按 level（None/Metadata/Request/RequestResponse）决定记录粒度；默认不启用，需配置 policy 文件 + apiserver 参数。
 
 !!! warning "生产避坑"
@@ -1261,7 +1262,7 @@ kubectl get pod -n kube-system | grep apiserver    # 1/1 Running
 ```
 
 !!! note "配置要点（Audit Policy，教材 §13.5.2）"
-    `level: Metadata` 记录"谁/何时/做了什么/结果码"（默认推荐）；`resources: secrets` 只对 Secret 访问加细记录（敏感资源重点盯）；`--audit-log-path` 指定输出文件。
+    `level: Metadata` 记录“谁/何时/做了什么/结果码”（默认推荐）；`resources: secrets` 只对 Secret 访问加细记录（敏感资源重点盯）；`--audit-log-path` 指定输出文件。
 
 验证审计日志
 
@@ -1279,7 +1280,7 @@ root@node1:~# head -3 /var/log/kubernetes/audit.log
 ```
 
 !!! info "观察点（审计日志内容，教材 §13.5.3）"
-    日志里能看到 **`user: kubernetes-admin`、`verb: get/list`、`resource: secrets`**——"谁访问了 Secret"一目了然；`level: None` 的兜底规则让其他操作不记录（**控制面开销可控**）。这就是安全审计/合规取证的原料（教材 §13.5）。
+    日志里能看到 **`user: kubernetes-admin`、`verb: get/list`、`resource: secrets`**——“谁访问了 Secret”一目了然；`level: None` 的兜底规则让其他操作不记录（**控制面开销可控**）。这就是安全审计/合规取证的原料（教材 §13.5）。
 
 **清理**
 
@@ -1351,7 +1352,7 @@ kubectl delete ns psa-enforce psa-audit psa-warn
 ## Lab 12 kubectl auth can-i 权限验证（推荐）
 
 > **目标**：用 `kubectl auth can-i` 验证权限（不给权限前/后对比），掌握排障工具。
-> **验证概念**：教材 §11.4.2——`auth can-i` 直接查询"某身份能否做某操作"，**不用真试**——给权限前后各验证一次，形成闭环。
+> **验证概念**：教材 §11.4.2——`auth can-i` 直接查询“某身份能否做某操作”，**不用真试**——给权限前后各验证一次，形成闭环。
 
 ```bash
 # ① 无权限时（普通用户 train，本实验 Lab 2 创建的）
@@ -1376,13 +1377,14 @@ no
 ```
 
 !!! info "观察点（auth can-i，教材 §11.4.2）"
-    授权前 `get pods` 返回 `no`，授权 view 后返回 `yes`；而 `delete pods` 仍是 `no`（view 只读）——**权限验证不用真试**（不会真的去 get/delete），模拟用户身份查询（`--as`）。排障"为什么 Forbidden"时的标准工具。
+    授权前 `get pods` 返回 `no`，授权 view 后返回 `yes`；而 `delete pods` 仍是 `no`（view 只读）——**权限验证不用真试**（不会真的去 get/delete），模拟用户身份查询（`--as`）。排障“为什么 Forbidden”时的标准工具。
 
 **清理**
 
 ```bash
 kubectl delete clusterrolebinding train-view
 ```
+
 ---
 
 ## Lab 13 ValidatingAdmissionPolicy（CEL 原生准入校验）（推荐）
@@ -1478,7 +1480,7 @@ kubectl delete ns cel-demo
 本章通过 13 个实验（Lab 1–13），掌握了 Kubernetes 安全体系的完整主线：**身份认证（你是谁）→ 权限授权（你能干啥）→ 容器加固（Pod 有多安全）→ 集群加固（证书/数据/节点/审计）**。
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 查看证书目录 | master 证书体系：CA 根、组件证书、etcd PKI、admin.conf | X.509、ca.crt/ca.key、双向认证 | 必做 |
 | Lab 2 生成用户证书 | openssl 用 CA 签发用户证书；kubeconfig 三段式；认证≠授权 | CSR、CN/O、set-credentials、Forbidden | 必做 |
 | Lab 3 创建 SA | SA 是机器身份；token 认证；用户名格式 | ServiceAccount、create token、Bearer Token | 必做 |
@@ -1494,14 +1496,16 @@ kubectl delete ns cel-demo
 | Lab 13 ValidatingAdmissionPolicy（CEL） | 原生 CEL 表达式拦截违规资源变更 | `ValidatingAdmissionPolicy`、`CEL`、`Deny` | 推荐 |
 
 **核心认知**：
-1. **认证与授权是两件事**：认证回答"你是谁"（证书 CN / SA token），授权回答"你能干啥"（RBAC）——Lab 2/3 里"能登录但 Forbidden"就是两者分离的最好证明
+
+1. **认证与授权是两件事**：认证回答“你是谁”（证书 CN / SA token），授权回答“你能干啥”（RBAC）——Lab 2/3 里“能登录但 Forbidden”就是两者分离的最好证明
 2. **RBAC 三要素记牢**：`Subject`（User/SA/Group）+ `Role/ClusterRole`（权限）+ `Binding`（关联）——**Binding 决定生效范围**（RoleBinding=命名空间、ClusterRoleBinding=全集群），**Role 决定权限内容**
 3. **两种身份**：User（给人，证书认证）vs ServiceAccount（给程序，token 认证）；v1.24+ 用 `kubectl create token` 动态签发
-4. **从"自觉"到"强制"**：SecurityContext 是 Pod 自己声明安全要求（自觉），PSA 是命名空间强制标准（强制）——生产上两者配合：PSA 定红线，SecurityContext 落实细节
+4. **从“自觉”到“强制”**：SecurityContext 是 Pod 自己声明安全要求（自觉），PSA 是命名空间强制标准（强制）——生产上两者配合：PSA 定红线，SecurityContext 落实细节
 5. **集群安全三道防线**：证书（到期即瘫痪，提前 `certs renew`）、数据（etcd 静态加密防备份泄露）、节点（kubelet 走 RBAC 不裸奔）
-6. **dashboard 是安全链路的活教材**：浏览器输 Token 登录的背后，就是 Lab 1-5 的全部机制在运转
+6. **dashboard 是安全链路的活教材**：浏览器输 Token 登录的背后，就是 Lab 1–5 的全部机制在运转
 
 **与后续章节的衔接**：
+
 - SA + RBAC → 生产权限管理、多团队命名空间隔离（配合 [实验 05](05-performance-and-monitoring.md) ResourceQuota）
 - SecurityContext/PSA → 容器安全加固、CKS 认证方向的基础
 - 证书体系/静态加密 → [实验 01](01-cluster-installation.md) 安装的产物、教材第 13–14 章集群安全与运维

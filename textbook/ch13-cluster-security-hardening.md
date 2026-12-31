@@ -77,6 +77,7 @@ flowchart TB
 ### 13.2.2 证书过期为什么等于集群瘫痪？
 
 因为 Kubernetes 组件之间采用**双向 TLS（mTLS）**：任何一方证书过期，对端校验都会立刻报错 `x509: certificate has expired or is not yet valid` 并中断连接。
+
 - **`apiserver.crt` 过期**：`kubectl`、调度器、控制器、`kubelet` 全部断连 → **整个集群完全失联瘫痪**。
 - **`etcd/server.crt` 或 `peer.crt` 过期**：`apiserver` 无法读写状态、`etcd` 节点间 Raft 心跳断开 → **集群只读或不可用**。
 - **`kubelet` 证书过期**：仅影响该台节点的上报与 `exec`/`logs` 代理（现代 `kubeadm` 集群默认已开启 `kubelet` 客户端证书自动轮换）。
@@ -143,6 +144,7 @@ resources:
 ```
 
 **四个核心运行机制**：
+
 1. **`providers` 顺序决定读写语义**：永远使用**列表第一项**加密新写入的数据；读取时按列表顺序逐个尝试解密。因此 `aescbc` 加密写入，`identity` 兜底解密存量明文。
 2. **只加密新写入的数据**：启用后存量旧 Secret 仍为明文，必须执行一次全量重写触发加密：
    `kubectl get secrets --all-namespaces -o json | kubectl replace -f -`
@@ -210,7 +212,7 @@ resources:
 **加密 Provider 选型对比**：
 
 | Provider | 安全性 | 性能 | 密钥轮换复杂度 | 适用场景 |
-|---|---|---|---|---|
+|:---|:---|:---:|:---|:---|
 | `identity` | 无（明文落盘） | 最高 | — | 仅作存量兜底放在 `providers` 最末尾 |
 | `aescbc` | 中（密钥在本地文件） | 高 | 高（手动改文件 + 全量重写） | 教学实验（实验 09 Lab 9）、隔离内网小集群 |
 | `secretbox` | 中（XSalsa20-Poly1305） | 极高 | 高（同样是本地静态密钥） | 比 `aescbc` 更现代的本地静态加密算法 |
@@ -280,7 +282,7 @@ flowchart LR
 
 ### 13.5.3 生产合规 `audit-policy.yaml` 策略示例
 
-规则按**从上到下、首次命中即生效（First-Match）**执行——因此高优降噪与敏感规则要放上面，兜底放最下面：
+规则按**从上到下、首次命中即生效**（First-Match）执行——因此高优降噪与敏感规则要放上面，兜底放最下面：
 
 ```yaml
 apiVersion: audit.k8s.io/v1
@@ -359,7 +361,7 @@ flowchart TB
 **CIS（Center for Internet Security）Kubernetes Benchmark** 是业界公认的集群加固合规标准，运维团队通常使用开源扫描器 **`kube-bench`** 一键自动化核对数百项配置：
 
 | 检查域 | 关键核查项（生产必须通过项） | 核查目标 |
-|---|---|---|
+|:---|:---|:---|
 | **Control Plane 文件权限** | `/etc/kubernetes/manifests/*.yaml`、`admin.conf`、`scheduler.conf` 权限为 `600`（仅 root 可读写）；`/etc/kubernetes/pki/*.key` 为 `600` | 防止普通宿主机用户窃取核心凭据 |
 | **`kube-apiserver`** | `--anonymous-auth=false`；`--authorization-mode=Node,RBAC`；禁用 `AlwaysAllow`；开启 `--encryption-provider-config`；开启审计日志与日志轮转 | 杜绝未认证入口、保障静态加密与留痕 |
 | **`etcd`** | `--client-cert-auth=true`、`--peer-client-cert-auth=true`、`--auto-tls=false`、数据目录 `/var/lib/etcd` 权限 `700` 且属主 `etcd` | 强制双向 TLS，保护核心状态文件 |
@@ -376,6 +378,7 @@ flowchart TB
     **根因**：存量 `etcd` 中的 Secret 仍是未加密的明文格式；删掉 `identity: {}` 兜底项后，`kube-apiserver` 强行尝试用 `aescbc` 去解密明文数据导致直接解析失败，进而引发核心控制器全线异常。更严重的是，**若后续误删了密钥文件，哪怕是已经加密过的 Secret 也永远无法解密！**
 
     **安全恢复与防坑铁律**：
+
     1. 在控制面宿主机立即编辑 `/etc/kubernetes/enc/enc.yaml`，**补回 `- identity: {}` 到 `providers` 列表最末尾**（切勿改动原有 `aescbc` 密钥值！）。
     2. 保存后静态 Pod 若未立即重载，用 `crictl ps` 找到并重建 `kube-apiserver` 容器（或临时移出/移回 manifest）。
     3. 恢复后再执行全量重写让存量 Secret 逐个平滑转为密文；**密钥轮换必须“先加新密钥放首位 → 全量重写 → 确认无旧前缀后再淘汰旧密钥”**。
@@ -397,7 +400,7 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 #### 常见集群安全与加密故障速查表
 
 | 报错关键词 / 现象 | 高概率根因 | 第一时间定位与修复 |
-|---|---|---|
+|:---|:---|:---|
 | `x509: certificate has expired or is not yet valid` | 组件证书或 `kubeconfig` 客户端证书已过 1 年有效期 | `kubeadm certs check-expiration`；逐台控制面 `renew all` 并更新 `~/.kube/config` |
 | `x509: certificate signed by unknown authority` | 客户端信任了错误的 CA（如重装集群后复用旧 kubeconfig） | 核对 `~/.kube/config` 的 `certificate-authority-data` 与 `/etc/kubernetes/pki/ca.crt` |
 | `x509: certificate is valid for ..., not ...` | 新增了 LB VIP / 域名，但 `apiserver.crt` 的 SAN 未包含 | `openssl x509 -noout -ext subjectAltName` 检查，补充 `certSANs` 后重签 |
@@ -406,6 +409,7 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 | `Secret` 明文意外出现在日志或 Git 历史中 | 对 `secrets` 开了 `RequestResponse` 审计，或将明文 YAML 提交代码库 | 审计立即降级为 `Metadata`；**轮换全部泄露凭据**并接入 External Secrets/Vault |
 
 !!! warning "Secret 管理三大反模式（生产严禁）"
+
     1. **把明文 Secret YAML 提交进 Git**：即使删掉最新提交，历史 commit 中依然留存（应结合 SOPS / Sealed Secrets / External Secrets Operator，见第 8 章）。
     2. **执行 `kubectl apply` 写入含密码的对象**：`kubectl.kubernetes.io/last-applied-configuration` 注解会额外保存一份明文副本。
     3. **在 `audit-policy.yaml` 中记录 `secrets` 请求体**：直接把密码同步进了集中式日志平台，彻底击穿静态加密防线。
@@ -418,10 +422,10 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 
 - **Lab 1（查看证书目录）**：登录控制面节点逐一对照 `/etc/kubernetes/pki/` 下的三大 CA 与叶子证书，建立实物感知
 - **Lab 9（集群安全加固综合）**：
-  1. 执行 `kubeadm certs check-expiration` 查看证书有效期并演示续期；
-  2. 动手配置 `EncryptionConfiguration`（`aescbc` + `identity: {}`），修改 `kube-apiserver` 清单启用加密；
-  3. **进入 `etcd` 容器内运行 `etcdctl get`**，亲眼见证 `k8s:enc:aescbc:v1:key1:` 密文前缀；
-  4. 核对 `/var/lib/kubelet/config.yaml` 的 `anonymous.enabled: false` 与 Webhook 模式。
+    1. 执行 `kubeadm certs check-expiration` 查看证书有效期并演示续期；
+    2. 动手配置 `EncryptionConfiguration`（`aescbc` + `identity: {}`），修改 `kube-apiserver` 清单启用加密；
+    3. **进入 `etcd` 容器内运行 `etcdctl get`**，亲眼见证 `k8s:enc:aescbc:v1:key1:` 密文前缀；
+    4. 核对 `/var/lib/kubelet/config.yaml` 的 `anonymous.enabled: false` 与 Webhook 模式。
 
 > **教学建议**：实操 Lab 9 前务必先备份 `/etc/kubernetes/manifests/kube-apiserver.yaml` 到 `/tmp/`——修改静态 Pod 清单一旦写错缩进，`kubectl` 会瞬间失联，必须靠宿主机文件备份与 `crictl logs` 排障。
 
@@ -475,6 +479,7 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
         核心优势：① 主密钥不落在控制面节点本地磁盘上，攻破节点文件也拿不到根密钥；② 支持依靠 `key_id` 实现零停机无缝轮换密钥；③ 结合内存缓存兼顾高安全与低延迟（§13.3.3）。角色分工：**DEK（数据加密密钥）** 由 `kube-apiserver` 本地生成并缓存，负责真正加密 Secret 数据本体；**KEK（密钥加密密钥）** 永久驻留在外部 KMS/HSM 中永不出境，仅负责加密保护那把小小的 DEK。
 
 !!! tip "CKA 考点标注（域 1 架构与安全 · 25% & 域 5 排障 · 30%）"
+
     - **必考命令**：`kubeadm certs check-expiration`、`kubeadm certs renew all`、`kubeadm init phase kubeconfig admin`、`etcdctl snapshot save / restore`（第 14 章深化）、`crictl ps / logs`（apiserver 挂掉时绕过 kubectl 排障）
     - **必考机制**：三大 CA 信任链与过期影响、`EncryptionConfiguration`（`aescbc` / `kms` v2 / `identity: {}` 兜底）、`kubelet` 安全基线（禁匿名 + Webhook）、审计日志四阶段与四级别、CIS 基线核查
     - **高频场景题**：控制面证书即将过期执行全量续期、为集群启用 `etcd` 静态加密并进容器用 `etcdctl` 验证密文前缀、检查与加固 `kubelet` 配置

@@ -8,7 +8,7 @@
   <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 1 架构（25%）· 交付实操</span></div>
 </div>
 
-> 本章补齐企业级应用交付的核心工具链——**Helm v4（打包、参数化与版本回滚）**、**Kustomize（无模板的声明式环境定制）**以及 **GitOps（Argo CD / Flux 持续交付闭环）**。**Helm v4** 已于 2025 年 11 月正式发布（当前安全维护线为 **v4.3.x**），而 **Helm v3 将于 2027 年 2 月 10 日彻底停止安全维护（EOL）**。本章所有命令、安全实践与迁移指南均已对齐 **Helm v4.3.x + Kubernetes v1.38** 基线。
+> 本章补齐企业级应用交付的核心工具链——**Helm v4（打包、参数化与版本回滚）**、**Kustomize**（无模板的声明式环境定制）以及 **GitOps（Argo CD / Flux 持续交付闭环）**。**Helm v4** 已于 2025 年 11 月正式发布（当前安全维护线为 **v4.3.x**），而 **Helm v3 将于 2027 年 2 月 10 日彻底停止安全维护（EOL）**。本章所有命令、安全实践与迁移指南均已对齐 **Helm v4.3.x + Kubernetes v1.38** 基线。
 
 ## 学习目标
 
@@ -36,7 +36,7 @@
 ### 17.1.2 两大互补工具与 GitOps 演进
 
 | 工具 / 模式 | 核心定位 | 机制特点 | 工程类比 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **Helm v4** | **应用打包与发布** | 模板（Go Template）+ `values.yaml` 渲染；原生支持版本历史、回滚、依赖与 OCI 分发 | Linux 的 `apt` / `dnf` 包管理器 |
 | **Kustomize** | **环境化配置定制** | 不引入模板语言，以 `base` + `overlay` 补丁叠加实现“原样 + 差异” | `git diff` 配置补丁层 |
 | **GitOps（Argo CD / Flux）** | **声明式持续交付闭环** | 以 Git 为唯一事实源（SSOT），集群内控制器自动比对并调和 Helm / Kustomize 产物 | 交付层的 Kubernetes 控制循环 |
@@ -99,7 +99,7 @@ myapp/
 
 ### 17.2.3 模板渲染完整流程
 
-理解 Helm 最重要的一张图是**“渲染在客户端完成，应用在服务端发生”**——从输入配置到集群对象生效的完整流水线如下：
+理解 Helm 最重要的一张图是“**渲染在客户端完成，应用在服务端发生**”——从输入配置到集群对象生效的完整流水线如下：
 
 ```mermaid
 flowchart TB
@@ -221,13 +221,14 @@ helm upgrade（配置出错+回滚）  → revision 3（failed）→ 自动/手�
 **Helm v4** 是 Helm 六年来的首个大版本更新（2025 年 11 月发布，当前安全维护线 **v4.3.x**，如 2026 年 12 月发布的 `v4.3.3`）。
 
 !!! danger "Helm v3 EOL 时间表（2027 年 2 月 10 日）"
+
     - **2026 年 9 月 9 日**：Helm v3 最后一个功能/客户端库小版本发布，此后不再接收常规 Bug 修复与新 K8s API 适配。
     - **2027 年 2 月 10 日**：**Helm v3 彻底停止安全补丁更新（EOL）**。所有生产 CI/CD 流水线、Argo CD / Flux 及运维工作站应在截止日前完成向 Helm v4 的迁移。
 
 **好消息**：现有符合 `apiVersion: v2` 规范的 Helm v3 Chart 无需重写即可直接被 Helm v4 渲染和安装；Helm v4 也能直接接管已有 Helm v3 创建的 Release 历史。真正的兼容性断点集中在 **CLI 参数、应用策略、OCI 登录与插件机制**：
 
 | 变更维度 | Helm v3 旧行为 | Helm v4 新行为（v4.3.x） | 迁移处理建议 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **资源更新策略** | 客户端三方合并（Client-Side Apply） | **新装 Release 默认 Server-Side Apply（SSA）**；升级存量 v3 Release 保持原策略 | 新装无需改动；存量可显式 `--server-side` 灰度切换，冲突时配合 `--force-conflicts` |
 | **失败自动回滚参数** | `--atomic` | 重命名为 **`--rollback-on-failure`** | CI 脚本全量替换（旧参数暂报弃用告警） |
 | **强制重建参数** | `--force` | 重命名为 **`--force-replace`** | CI 脚本全量替换，避免与 SSA `--force-conflicts` 混淆 |
@@ -309,7 +310,7 @@ kubectl apply -k overlays/prod
 ### 17.4.2 Helm vs Kustomize 深度选型对比
 
 | 维度 | Helm v4 | Kustomize |
-|---|---|---|
+|:---|:---|:---|
 | **核心机制** | Go Template 模板 + `values.yaml` 渲染 | `base` + `overlay` 无模板补丁覆盖 |
 | **学习与维护成本** | 需掌握模板语法、缩进函数与 `_helpers.tpl` | **平缓**（纯原生 YAML，CR/Diff 极清晰） |
 | **打包分发与生态** | **极强**（OCI 仓库分发、Artifact Hub 海量现成 Chart） | 弱（主要依赖 Git 目录或远程 Git URL 引用） |
@@ -354,13 +355,13 @@ kubectl kustomize --enable-helm . | kubectl apply -f -
 
 ### 17.5.1 传统 CI/CD（Push）vs GitOps（Pull）
 
-传统的 Jenkins / GitLab CI 部署模式通常是**“推送式（Push）”**：CI 流水线直接持有高权限的集群 `kubeconfig`，构建完镜像后执行 `helm upgrade` 或 `kubectl apply`。这在生产中有三大隐患：
+传统的 Jenkins / GitLab CI 部署模式通常是“**推送式（Push）**”：CI 流水线直接持有高权限的集群 `kubeconfig`，构建完镜像后执行 `helm upgrade` 或 `kubectl apply`。这在生产中有三大隐患：
 
 1. **安全面过大**：外部 CI 服务器持有集群 `cluster-admin` 凭据，一旦 CI 被入侵即等同集群失守。
 2. **状态漂移无人知**：有人手动 `kubectl edit` 改了生产副本数或镜像，CI 不再运行就不会发现，实际状态与 Git 仓库悄悄脱节。
 3. **审计与回滚割裂**：线上到底跑的是哪个版本，需要翻查 CI 执行日志而非单一可信源。
 
-**GitOps（拉取式 / Pull）** 把 Kubernetes 的**控制循环哲学（第 2 章）**延伸到了应用交付层：
+**GitOps**（拉取式 / Pull）把 Kubernetes 的**控制循环哲学**（第 2 章）延伸到了应用交付层：
 
 ```mermaid
 flowchart LR
@@ -393,7 +394,7 @@ flowchart LR
 ### 17.5.2 主流工具对比：Argo CD vs Flux
 
 | 维度 | Argo CD（CNCF 毕业） | Flux（CNCF 毕业） |
-|---|---|---|
+|:---|:---|:---|
 | **交互体验** | **内置功能强大的 Web UI**（拓扑图、Diff 可视化、一键同步/回滚） | 无官方重 UI（纯 CLI + CRD，轻量极简，常配合 Grafana / Headlamp） |
 | **资源模型** | `Application` / `ApplicationSet`（多集群批量编排极强） | `GitRepository` / `OCIRepository` + `Kustomization` / `HelmRelease`（高度模块化） |
 | **多工具支持** | 原生支持 **Helm**、Kustomize、Jsonnet、多源混合 | 原生支持 **Helm Controller**、Kustomize Controller、镜像自动更新 |
@@ -514,6 +515,7 @@ flowchart LR
         `helm upgrade --install` 的语义是“Release 不存在则执行首次 `install`，已存在则执行 `upgrade`”，同一条流水线脚本可重复执行而无需区分首装与更新（§17.2.4）。GitOps 采用集群内控制器**主动拉取（Pull）并持续调和**的模型（§17.5.1），解决了传统 Push 式 CI 的三大痛点：① CI 无需持有高权限集群写凭据（缩小攻击面）；② 人工误改引发的状态漂移会被自动发现与修复（`selfHeal`）；③ Git 成为唯一事实源，所有变更可审阅、可追溯、可一键 `git revert`。
 
 !!! tip "CKA / CKAD 考点标注（2026/2027 新版考纲已将 Helm & Kustomize 纳入实操）"
+
     - **CKA（新版大纲 · 域 1 / 交付实操）**：已明确要求使用 **Helm 与 Kustomize** 安装/升级集群组件与管理配置（如 `helm repo add`、`helm upgrade --install`、`helm template`、`helm uninstall`、`kubectl apply -k`）
     - **CKAD**：Helm 与 Kustomize 均为核心高频考点，重点考核 values 定制、升级与回滚
     - **考试速查**：CKA 考试浏览器允许访问 `https://helm.sh/docs`，考前把本章 §17.2.4 与 §17.4.1 的命令练到肌肉记忆即可轻松拿分

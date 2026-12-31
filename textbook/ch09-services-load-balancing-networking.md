@@ -50,7 +50,7 @@ Kubernetes 集群中同时存在四个职责分明、网段互不重叠的网络
 ### 9.1.2 主流 CNI 插件选型对比
 
 | CNI 插件 | 底层数据面 | NetworkPolicy | 性能与扩展能力 | 典型适用场景 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :--- | :--- |
 | **Calico（本课程 v3.32+）** | BGP 三层路由 / IPIP / VXLAN / 可选 eBPF | 原生完整支持（含全局策略） | 性能优异、运维文档成熟、排障直观 | 生产通用首选（自建/混合云） |
 | **Cilium** | 纯 **eBPF** 内核态编程 | L3/L4 + L7 应用层策略 | 极高性能，可完全替代 `kube-proxy`、内置 Hubble 可观测性与 Gateway API | 大规模集群、高安全、零信任与可观测性一体化 |
 | **Flannel** | VXLAN 叠加网络 | **不支持** | 架构极简、开箱即用 | 个人学习、轻量测试集群 |
@@ -94,7 +94,7 @@ flowchart LR
 **`kube-proxy` 三种内核后端对比（K8s v1.38 演进全景）**：
 
 | 模式 | 底层数据结构 | 查表复杂度 | 负载均衡算法 | 状态与适用场景 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :--- | :--- |
 | **iptables** | 顺序规则链表 | `O(n)` | 概率随机分发 | 经典默认，小规模集群（<1,000 Service）够用 |
 | **IPVS** | 内核 LVS 哈希表 | `O(1)` | 支持 `rr` / `lc` / `sh` 等多种算法 | 大规模生产集群成熟高性能方案 |
 | **nftables（v1.33+ GA）** | Linux 新一代内核规则引擎 | 集合映射近似 `O(1)` | 高效规则集 + 无全量重写开销 | **新一代官方推荐方向**，逐步替代老旧 iptables 后端 |
@@ -107,7 +107,7 @@ flowchart LR
 ### 9.2.3 Service 的四种类型与流量路径
 
 | 类型 | 作用域 | 核心机制 | 适用场景 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | **ClusterIP（默认）** | 集群内部 | 分配集群内虚拟 IP（`10.96.x.x`），仅集群内可达 | 集群内部微服务互访（默认首选） |
 | **NodePort** | 集群外部 | 在 ClusterIP 基础上，于**所有节点**开放同一端口（`30000–32767`）转发至后端 | 开发测试、裸机集群接入外部硬件 LB |
 | **LoadBalancer** | 集群外部 | 自动调用云厂商 API 创建公网/内网 LB，后端指向各节点 NodePort | 公有云生产四层服务或 Gateway 入口暴露 |
@@ -172,13 +172,14 @@ options ndots:5
 ### 9.3.2 域名解析层级与命名空间作用域
 
 | 写法 | 解析范围 | 示例 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `<svc名>` | **仅当前命名空间** | `mysql`（同 ns 下自动补全 `default.svc.cluster.local`） |
 | `<svc名>.<命名空间>` | 跨命名空间简写 | `mysql.prod` |
 | `<svc名>.<命名空间>.svc` | 跨命名空间推荐写法 | `mysql.prod.svc` |
 | `<svc名>.<命名空间>.svc.cluster.local` | 完整 FQDN（少走 search 链） | `mysql.prod.svc.cluster.local` |
 
 !!! warning "生产避坑：命名空间作用域 & `ndots:5` 放大效应"
+
     1. **跨命名空间陷阱**：在 `app` 命名空间的 Pod 里只写 `mysql`，CoreDNS 只会查 `mysql.app.svc.cluster.local`；访问 `db` 命名空间的数据库**必须写 `mysql.db.svc`**！
     2. **外部域名解析延迟**：因默认 `ndots:5`，访问 `api.github.com`（仅 2 个点 < 5）会先按 `search` 列表试探 3 次集群内部域名再查外网；高并发调用外部 API 时，可在域名末尾加点（`api.github.com.`）或部署 **NodeLocal DNSCache** 优化延迟。
 
@@ -316,7 +317,7 @@ spec:
 Gateway API 本身只是一组标准 CRD 规范，必须配合具体控制器实现才能转发流量：
 
 | 控制器实现 | 数据面引擎 | 特点与优势 | 适用场景 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **Envoy Gateway（本课程 v1.10）** | Envoy Proxy | CNCF 官方子项目，Gateway API 原生一等公民，配置简洁、金丝雀/限流/OIDC 丰富 | **新建集群与替换 `ingress-nginx` 通用首选** |
 | **NGINX Gateway Fabric** | NGINX（F5 维护） | 沿用 NGINX 运维心智，轻量高效（注意：与已退役社区 `ingress-nginx` 是不同项目） | 强依赖 NGINX 生态的团队平滑迁移 |
 | **Cilium Gateway API** | eBPF + 内置 Envoy | 若已使用 Cilium CNI，无需额外装独立控制器即可一体化启用 | 已采用 Cilium 的云原生平台 |
@@ -421,7 +422,7 @@ spec:
 ```
 
 !!! warning "CKA 与生产头号陷阱：短横线 `-` 决定 AND 还是 OR！"
-    在 `ingress.from` 中，**一个 `-` 下面同时写 `namespaceSelector` 和 `podSelector` 表示“且（AND）”**（只允许 `prod` 命名空间里带 `app=order-api` 的 Pod）；如果多加了一个 `-` 拆成两项，就变成了**“或（OR）”**（放行 `prod` 整个命名空间**或者**本命名空间带 `app=order-api` 的 Pod），会导致严重越权！写完务必用 `kubectl describe networkpolicy` 核对规则逻辑。
+    在 `ingress.from` 中，**一个 `-` 下面同时写 `namespaceSelector` 和 `podSelector` 表示“且（AND）”**（只允许 `prod` 命名空间里带 `app=order-api` 的 Pod）；如果多加了一个 `-` 拆成两项，就变成了“**或（OR）**”（放行 `prod` 整个命名空间**或者**本命名空间带 `app=order-api` 的 Pod），会导致严重越权！写完务必用 `kubectl describe networkpolicy` 核对规则逻辑。
 
 ### 9.5.3 设计指南：生产三层微隔离基线
 
@@ -462,7 +463,7 @@ flowchart TD
 
 ## 9.7 实验演练指引
 
-本章配套 [实验 07「网络、Gateway API 与服务隔离」](../manual/07-network-and-service.md)（8 个 Lab + 进阶补充）：
+本章配套 [实验 07“网络、Gateway API 与服务隔离”](../manual/07-network-and-service.md)（8 个 Lab + 进阶补充）：
 
 - **Lab 1–4（必做）**：部署多副本应用 → ClusterIP 负载均衡 → NodePort 外部访问 → Headless Service + CoreDNS 轮询解析
 - **Lab 5（必做 · v3.0 升级）**：部署 **Envoy Gateway v1.10**，实践 Gateway API（`GatewayClass` + `Gateway` + `HTTPRoute` 路由、金丝雀权重分流与 TLS 终止）
@@ -506,7 +507,7 @@ flowchart TD
 5. 在 NetworkPolicy 的 `ingress.from` 里，把 `namespaceSelector` 和 `podSelector` 写在同一个 `-` 下，与拆成两个 `-` 写，效果有什么天壤之别？
 
     ??? success "查看参考答案"
-        写在**同一个 `-` 下是逻辑“且（AND）”**：只允许“同时满足该命名空间标签 **且** 带有该 Pod 标签”的精准流量；拆成**两个 `-` 是逻辑“或（OR）”**：放行“匹配该命名空间的所有 Pod **或者** 本命名空间匹配该标签的所有 Pod”，往往会造成远超预期的安全放行范围（§9.5.2）。
+        写在**同一个 `-` 下是逻辑“且（AND）”**：只允许“同时满足该命名空间标签**且**带有该 Pod 标签”的精准流量；拆成**两个 `-` 是逻辑“或（OR）”**：放行“匹配该命名空间的所有 Pod **或者** 本命名空间匹配该标签的所有 Pod”，往往会造成远超预期的安全放行范围（§9.5.2）。
 
 6. 给数据库配置了只放行业务 Pod 的 Egress NetworkPolicy 后，为什么数据库 Pod 突然连 DNS 域名都解析不了了？
 
@@ -519,6 +520,7 @@ flowchart TD
         按“由内向外”或“由外向内”逐层二分定位（§9.6）：① 在集群内直接 `curl <Pod IP>` 确认业务进程本身正常；② `curl <Service ClusterIP>` 并查 `kubectl get endpointslice` 确认 `selector` 与 `readinessProbe` 正常；③ 用测试 Pod `nslookup` 确认 CoreDNS 正常；④ 查 `kubectl describe gateway/httproute` 确认 `Accepted=True`、`ResolvedRefs=True` 且 TLS Secret 有效；⑤ 确认未被 NetworkPolicy 误拦。
 
 !!! tip "CKA 考点标注（域 3：服务与网络 · 权重 20%，CKA 第二重）"
+
     - **必考操作**：`kubectl expose` 创建 ClusterIP/NodePort、编写 **`GatewayClass` / `Gateway` / `HTTPRoute`**（新版 CKA 高频 3–5 题：路径/域名路由、TLS、流量迁移）、编写标准 `Ingress`（`ingressClassName` + `tls`）、编写 `NetworkPolicy`（精准区分 AND vs OR、放行 DNS）
     - **必考机制**：Service 四类型与 `EndpointSlice`、`kube-proxy` 内核转发、Headless + StatefulSet、CoreDNS 跨命名空间解析、Gateway API 角色分离与状态排查（`Accepted` / `ResolvedRefs`）
     - **排障联动（域 5，30%）**：EndpointSlice 为空（selector 错/探针失败）、DNS 解析失败、Gateway/HTTPRoute 404/502、NetworkPolicy 误拦超时

@@ -33,7 +33,7 @@
 应用部署形态演进了三代：**物理机部署**（资源浪费、环境耦合）→ **虚拟机部署（VM）**（Hypervisor 虚拟整套硬件与 Guest OS，隔离强但沉重）→ **容器部署**（共享宿主机内核，轻量高效）。
 
 | 维度 | 虚拟机（VM） | 容器（Container） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 隔离级别 | 硬件级（Hypervisor 虚拟 CPU/内存/网卡） | 操作系统级（共享宿主机 Linux 内核） |
 | 每个实例体积 | 完整 Guest OS + 应用（GB 级） | 仅应用 + 运行时依赖（MB 级） |
 | 启动速度 | 分钟级（需引导 OS 内核） | 毫秒至秒级（本质是启动一个进程） |
@@ -75,7 +75,7 @@ flowchart TB
 > 读图要点：容器**没有自己的内核**，也不虚拟硬件——它只是宿主机上**一组受 Linux 内核严格约束与隔离的普通进程**。在宿主机上执行 `ps -ef`，你甚至能直接看到容器里正在运行的应用进程。
 
 > 💡 **核心认知**
-> 容器不是“迷你虚拟机”。它之所以又轻又快，是因为把隔离交给了内核的 **Namespaces**、把限额交给了内核的 **cgroups v2**、把打包交给了 **镜像分层（OverlayFS）**——三者共同构成现代容器的“铁三角”。
+> 容器不是“迷你虚拟机”。它之所以又轻又快，是因为把隔离交给了内核的 **Namespaces**、把限额交给了内核的 **cgroups v2**、把打包交给了**镜像分层（OverlayFS）**——三者共同构成现代容器的“铁三角”。
 
 
 ### 1.1.2 命名空间（Namespaces）：隔离“看得见”
@@ -83,7 +83,7 @@ flowchart TB
 Linux **Namespaces（命名空间）** 决定了一个进程**能看到哪些系统资源**。创建容器时，内核为它建立独立的命名空间视图，使容器内的进程“误以为”自己独占了一台完整的 Linux 服务器：
 
 | 命名空间 | 内核标志 | 隔离内容 | 容器内的视角 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | **PID** | `CLONE_NEWPID` | 进程编号树 | 应用进程自己是 PID 1，看不到宿主机及其他容器进程 |
 | **Mount** | `CLONE_NEWNS` | 文件系统挂载点 | 只看到镜像构造的独立根文件系统 `/`（配合 `pivot_root`） |
 | **Network** | `CLONE_NEWNET` | 网络栈（网卡/IP/路由/端口） | 拥有独立的 `eth0`、IP 地址、iptables 规则与端口空间 |
@@ -136,7 +136,7 @@ flowchart TB
 #### cgroups v2 核心控制文件速查（对照 K8s 资源模型）
 
 | 控制文件（v2） | 对应 K8s 语义 | 机制与作用 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `cpu.weight`（1–10000，默认 100） | `resources.requests.cpu` | 按权重比例分配空闲 CPU（替代 v1 的 `cpu.shares`） |
 | `cpu.max`（`<quota> <period>`） | `resources.limits.cpu` | 硬性限制时间窗内的 CPU 最大配额；超限会被**节流（throttling）** |
 | `memory.min` / `memory.low` | `requests.memory` / QoS 保护 | 保护低水位内存不被回收或优先保护高优先级 Pod |
@@ -234,7 +234,7 @@ flowchart LR
 ### 1.2.1 三大核心概念
 
 | 概念 | 形象类比 | 技术本质 |
-|---|---|---|
+| :--- | :--- | :--- |
 | **镜像（Image）** | 只读安装包 / 软件模板 | 符合 OCI Image Spec 的只读分层产物（应用 + 依赖 + 启动配置） |
 | **容器（Container）** | 运行中的应用程序实例 | 镜像叠加可写层 + Namespaces + cgroups v2 启动后的受控进程组 |
 | **仓库（Registry）** | 企业应用商店 | 符合 OCI Distribution Spec 的镜像存储与分发服务（Docker Hub / Harbor / ACR 等） |
@@ -260,7 +260,7 @@ docker rmi <镜像>                     # 删除本地镜像（若无容器引�
 在 Kubernetes `containerd` 节点上，经常会遇到多个看似都能“管容器”的命令行工具，混淆它们的命名空间与定位是排障新手的头号误区：
 
 | 工具 | 定位与协议 | 是否兼容 Docker 参数 | 可见 K8s 容器（`k8s.io` 命名空间） | 典型适用场景 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :---: | :--- |
 | **`docker`** | Docker Engine 专属 CLI | 原生 | **否**（走 `dockerd` 独立管理） | 开发机本地构建镜像与调试 |
 | **`crictl`** | **Kubernetes CRI 官方调试 CLI** | 接近 Docker | **是**（原生面向 Pod/容器排障） | **K8s 节点排障首选**（控制面失联时查日志/沙箱） |
 | **`nerdctl`** | `containerd` 社区全功能 CLI | 高度兼容 | 需加 `-n k8s.io` | 替代 Docker 在 `containerd` 节点构建/运行镜像 |
@@ -272,7 +272,7 @@ docker rmi <镜像>                     # 删除本地镜像（若无容器引�
 
 ### 1.2.4 工程实战：多阶段构建与镜像瘦身原理
 
-结合 §1.1.4 的 OverlayFS 分层原理，生产镜像应严守**“构建环境与运行环境分离”**的原则。以下 Go 应用 Dockerfile 对比直观展示了为什么多阶段构建是云原生标配：
+结合 §1.1.4 的 OverlayFS 分层原理，生产镜像应严守“**构建环境与运行环境分离**”的原则。以下 Go 应用 Dockerfile 对比直观展示了为什么多阶段构建是云原生标配：
 
 ```dockerfile
 # 第一阶段：构建阶段（含完整编译器与源码，仅用于产出二进制）
@@ -309,7 +309,7 @@ ENTRYPOINT ["/app"]
 在笔记本上用 `docker run` 跑**一个**容器极度丝滑，但当业务需要在**几十上百台服务器**上长期稳定运行**成千上万个容器**时，单机工具立刻暴露出七大硬伤：
 
 | 单机痛点 | 生产里的真实灾难 | Kubernetes 给出的原生解法（后续章节） |
-|---|---|---|
+| :--- | :--- | :--- |
 | **单点故障与无人自愈** | 半夜进程崩溃或宿主机断电，容器不会自动迁移重启 | 控制器维持期望副本数，自动原地重建或跨节点迁徙（第 2、5 章） |
 | **扩缩容全靠人工** | 大促流量翻 10 倍，人工 SSH 到每台机器 `docker run`？ | 一键 `scale` + HPA 基于 CPU/内存/自定义指标自动伸缩（第 7 章） |
 | **服务发现失效** | 容器重建 IP 就会变，上游服务配置写死 IP 立刻报超时 | **Service** 固定虚拟 IP + **CoreDNS** 集群域名解析（第 9 章） |
@@ -366,7 +366,7 @@ flowchart TB
 > 读图要点：Kubernetes 之所以能成为云原生“操作系统”，关键在于 **L1 层的三大开放插件接口（CRI 运行时 / CNI 网络 / CSI 存储）** 与 **CRD/Operator 扩展机制**——它自己不造轮子，而是定义统一标准，让全球最优秀的网络、存储、安全与 AI 推理项目像插拔外设一样接入集群。
 
 | 层次 | 典型 CNCF / 行业代表项目 | 核心职责 | 本课程对应章节 |
-|---|---|---|---|
+| :--- | :--- | :--- | :---: |
 | **容器运行时（CRI）** | `containerd` 2.2、`CRI-O`、Kata Containers | 拉取镜像、创建沙箱并驱动 `runc`/轻量 VM | 第 1、3 章 |
 | **编排核心** | **Kubernetes v1.38** | 调度、自愈、扩缩容、声明式控制循环 | 全书主线 |
 | **网络与网关（CNI / L7）** | Calico v3.32+、Cilium、**Envoy Gateway**（Gateway API） | Pod 扁平网络、微隔离策略、七层路由与灰度 | 第 3、9 章 |
@@ -382,7 +382,7 @@ flowchart TB
 历史上并非只有 Kubernetes 一个编排器。了解几大竞品的兴衰，能更深刻地看清 Kubernetes 的设计优势与适用边界：
 
 | 对比维度 | Docker Swarm | Apache Mesos | HashiCorp Nomad | **Kubernetes** |
-|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :--- |
 | **定位** | Docker 内置轻量集群 | 早期大数据与容器混合资源调度 | 极简单一二进制多工作负载调度器 | **云原生容器编排与平台底座事实标准** |
 | **运维复杂度** | 极低（几条命令建集群） | 很高（强依赖 ZooKeeper + 框架） | 低（单二进制，运维极轻） | 中等（组件多但 `kubeadm`/托管已高度成熟） |
 | **服务发现与流量** | 基础内置 DNS/轮询 | 需 Marathon-LB 等外挂 | 需配合 Consul / Fabio | **原生 Service + CoreDNS + Gateway API** |
@@ -448,7 +448,7 @@ docker rm -f demo
 3. 在 Kubernetes 节点上，`containerd` 与 `runc` 之间为什么要专门插入一个 `containerd-shim-runc-v2` 垫片进程？
 
     > ✅ **查看参考答案**
-    > `runc` 是一次性工具，按 OCI Runtime Spec 创建并启动容器进程后自身即退出；若让 `containerd` 守护进程直接作为容器父进程，重启或升级 `containerd` 会中断甚至杀死整台节点上的所有容器。`shim` 作为每个 Pod 独立的轻量托管进程，实现了**“运行时守护进程重启与业务容器生命周期解耦”**，同时长期维护容器 stdio 流（支撑 `logs`/`exec`）并可靠上报退出码（§1.1.5）。
+    > `runc` 是一次性工具，按 OCI Runtime Spec 创建并启动容器进程后自身即退出；若让 `containerd` 守护进程直接作为容器父进程，重启或升级 `containerd` 会中断甚至杀死整台节点上的所有容器。`shim` 作为每个 Pod 独立的轻量托管进程，实现了“**运行时守护进程重启与业务容器生命周期解耦**”，同时长期维护容器 stdio 流（支撑 `logs`/`exec`）并可靠上报退出码（§1.1.5）。
 
 
 4. 相比 cgroups v1，现代 Kubernetes（v1.38）全面拥抱的 cgroups v2 解决了哪些核心痛点？为什么要求容器运行时与 `kubelet` 对齐使用 `systemd` 驱动？
@@ -460,7 +460,7 @@ docker rm -f demo
 5. 单机 Docker 的七大痛点中，你认为哪一个对生产可用性影响最大？Kubernetes 用什么核心机制解决它？
 
     > ✅ **查看参考答案**
-    > 开放题，示例：**单点故障与无人自愈**影响最大——进程崩溃无人重启、节点宕机无人迁移，直接导致服务中断。Kubernetes 通过**“声明式 API + 控制循环”**解决：Deployment 经由 ReplicaSet 持续维持期望副本数，任何 Pod 异常或节点失联均自动重建补齐；配合探针、HPA 扩缩容与 Service/Gateway API 实现高可用（第 2、4、5、7、9 章）。
+    > 开放题，示例：**单点故障与无人自愈**影响最大——进程崩溃无人重启、节点宕机无人迁移，直接导致服务中断。Kubernetes 通过“**声明式 API + 控制循环**”解决：Deployment 经由 ReplicaSet 持续维持期望副本数，任何 Pod 异常或节点失联均自动重建补齐；配合探针、HPA 扩缩容与 Service/Gateway API 实现高可用（第 2、4、5、7、9 章）。
 
 
 6. 云原生的“声明式”与传统“命令式”运维有什么本质区别？请举一个生活中的类比。
@@ -470,6 +470,7 @@ docker rm -f demo
 
 
 > 🎯 **CKA 考点标注（前置基础 · 支撑全考纲运行时与排障）**
+>
 > - **无直接独立考题**，但本章机制是理解**域 1（集群架构与运行时 25%）**和**域 5（故障排查 30%）**的底层钥匙。
 > - **高频间接关联**：cgroup v2 与 `SystemdCgroup` 对齐（第 3 章节点安装）、OverlayFS 可写层写满触发 `DiskPressure` 驱逐、内存超 `memory.max` 触发 OOM Killer（退出码 `137`）、OCI 标准下的 `crictl` 运行时排查。
 
@@ -515,7 +516,7 @@ docker rm -f demo
 第 1 章讲过：Docker 擅长“在单机上跑起一个容器”，但**在多台机器上长期运维成百上千个容器**时痛点频出。Kubernetes 针对每个痛点给出了原生机制：
 
 | 单机容器痛点 | Kubernetes 原生机制 | 本章 / 后续深化位置 |
-|---|---|---|
+| :--- | :--- | :--- |
 | 容器崩溃、节点宕机无人接管 | **自愈（Self-healing）**：控制器自动重建、节点故障驱逐 | §2.3 控制循环、第 5 章 |
 | 流量波动需要快速扩缩容 | **弹性伸缩**：手动 `scale` + 自动 HPA / 原地垂直扩缩 | §2.9 演练、第 7 章 |
 | 容器 IP 每次重启都会变化 | **Service**：稳定虚拟 IP（ClusterIP）+ 集群 DNS 名称 | §2.2.4、第 9 章 |
@@ -584,21 +585,21 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 生产中几乎从不直接创建裸 Pod（裸 Pod 删除或节点宕机后不会重建），而是使用**工作负载控制器**声明“需要什么形态的 Pod、保持多少个副本、如何更新”：
 
 - **Deployment（最常用）——无状态多副本应用**：
-  - 通过下层 **ReplicaSet** 维持固定副本数（如 `replicas: 3` 始终保持 3 个健康副本）
-  - 原生支持**滚动更新（Rolling Update）**与一键**回滚（Rollback）**
-  - 支持手动 `kubectl scale` 与基于指标的 HPA 自动扩缩容
+    - 通过下层 **ReplicaSet** 维持固定副本数（如 `replicas: 3` 始终保持 3 个健康副本）
+    - 原生支持**滚动更新（Rolling Update）**与一键**回滚（Rollback）**
+    - 支持手动 `kubectl scale` 与基于指标的 HPA 自动扩缩容
 - **StatefulSet——有状态、有序应用**（如 MySQL 主从、etcd、Kafka）：
-  - 为每个 Pod 提供**稳定且有序的编号**（`web-0`、`web-1`、`web-2`）
-  - 配合 Headless Service 提供稳定 DNS 标识与独立持久化存储（每个 Pod 绑定独立 PVC）
-  - 部署与缩容严格按序执行（先 0 后 1，缩容则逆序）
+    - 为每个 Pod 提供**稳定且有序的编号**（`web-0`、`web-1`、`web-2`）
+    - 配合 Headless Service 提供稳定 DNS 标识与独立持久化存储（每个 Pod 绑定独立 PVC）
+    - 部署与缩容严格按序执行（先 0 后 1，缩容则逆序）
 - **DaemonSet——每节点守护进程**：
-  - 确保集群中**每个符合条件的节点恰好运行 1 个副本**
-  - 典型用途：CNI 网络代理（`calico-node`）、节点监控采集（`node-exporter`）、日志采集（Fluent Bit）
-  - 新节点加入集群时自动补齐副本
+    - 确保集群中**每个符合条件的节点恰好运行 1 个副本**
+    - 典型用途：CNI 网络代理（`calico-node`）、节点监控采集（`node-exporter`）、日志采集（Fluent Bit）
+    - 新节点加入集群时自动补齐副本
 - **Job——一次性批处理任务**：
-  - 保证任务执行到成功退出（`Completed`）为止，通过 `backoffLimit` 控制失败重试上限
+    - 保证任务执行到成功退出（`Completed`）为止，通过 `backoffLimit` 控制失败重试上限
 - **CronJob——周期性定时任务**：
-  - 按标准 Cron 表达式（如 `"0 2 * * *"` 每日凌晨 2 点）定期创建 Job 执行数据备份、报表计算等
+    - 按标准 Cron 表达式（如 `"0 2 * * *"` 每日凌晨 2 点）定期创建 Job 执行数据备份、报表计算等
 
 > 🎯 **选型口诀（第 5 章实操深化）**
 > **无状态用 Deployment、有状态用 StatefulSet、每节点守护用 DaemonSet、一次性批处理用 Job、周期定时用 CronJob**。完整实操见实验手册（实验 03）。
@@ -620,7 +621,7 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 **Service 类型速查**（第 9 章深入机制与选型）：
 
 | 类型 | 作用域 | 核心机制 | 典型适用场景 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | **ClusterIP（默认）** | 集群内部 | 分配集群内虚拟 IP，仅集群内可达 | 微服务间内部调用（默认首选） |
 | **NodePort** | 集群外部 | 在所有节点开放同一端口（30000–32767）转发到 ClusterIP | 测试环境或自建裸机临时暴露 |
 | **LoadBalancer** | 集群外部 | 对接云厂商创建外部负载均衡器，指向集群节点 | 公有云生产四层暴露 |
@@ -643,7 +644,7 @@ Pending（已创建/等待调度或拉镜像） → Running（容器运行中）
 **内置命名空间**：
 
 | 命名空间 | 用途 |
-|---|---|
+| :--- | :--- |
 | `default` | 默认命名空间，命令未指定 `-n` 时资源默认落在这里 |
 | `kube-system` | **系统核心组件**（`kube-apiserver`、`etcd`、`coredns`、CNI 插件等均在此运行） |
 | `kube-public` | 公开只读命名空间，存放集群公共引导信息（如 `cluster-info` ConfigMap） |
@@ -762,7 +763,7 @@ metadata:
 **核心对象命名规范**：
 
 | 对象类型 | 推荐格式 | 生产示例 |
-|---|---|---|
+| :--- | :--- | :--- |
 | Deployment | `{app}-{component}` | `order-api`、`payment-worker` |
 | Service | `{app}-{component}-svc` | `order-api-svc` |
 | ConfigMap | `{app}-{用途}-config` | `order-app-config` |
@@ -776,23 +777,23 @@ metadata:
 
 ## 2.3 命令式 vs 声明式，与控制循环 ⭐
 
-> 本节阐述全书最重要的两个架构思想：**声明式 API** 与 **控制循环（Control Loop）**。吃透本节，你就真正理解了 Kubernetes 与传统脚本自动化工具的本质代差。
+> 本节阐述全书最重要的两个架构思想：**声明式 API** 与**控制循环（Control Loop）**。吃透本节，你就真正理解了 Kubernetes 与传统脚本自动化工具的本质代差。
 
 ### 2.3.1 命令式 vs 声明式：两种操作哲学
 
 - **命令式（Imperative）——“告诉我每一步怎么做”**：
-  - 操作者逐条下达具体指令，系统**只管当下执行，不记忆最终意图**
-  - 典型例子：`docker run -d nginx`、`docker restart web`、`docker stop web`
-  - 特点：临时调试极快，但缺乏状态追踪与自愈保证
+    - 操作者逐条下达具体指令，系统**只管当下执行，不记忆最终意图**
+    - 典型例子：`docker run -d nginx`、`docker restart web`、`docker stop web`
+    - 特点：临时调试极快，但缺乏状态追踪与自愈保证
 - **声明式（Declarative）——“告诉我最终要什么状态”**：
-  - 操作者提交一份描述**期望状态（Desired State）**的 YAML 清单，系统自动规划达成路径并**持续守护**
-  - 典型例子：`kubectl apply -f web.yaml`（声明“需要 3 个 `nginx:1.27` 副本”）
-  - 特点：配置即代码（可进 Git、可 Review、可回滚）、天然幂等、支持持续自愈
+    - 操作者提交一份描述**期望状态（Desired State）**的 YAML 清单，系统自动规划达成路径并**持续守护**
+    - 典型例子：`kubectl apply -f web.yaml`（声明“需要 3 个 `nginx:1.27` 副本”）
+    - 特点：配置即代码（可进 Git、可 Review、可回滚）、天然幂等、支持持续自愈
 
 **`kubectl` 的三种操作模式对比**：
 
 | 操作模式 | 典型命令 | 核心特点 | 典型示例 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | 命令式命令 | `kubectl run` / `scale` / `expose` | 最快，适合临时排障或 CKA 快速生成模板 | `kubectl run tmp --image=busybox -- sleep 3600` |
 | 命令式对象配置 | `kubectl create -f` / `replace -f` | 把 YAML 当作一次性指令，资源已存在时 `create` 直接报错 | `kubectl create -f pod.yaml` |
 | **声明式对象配置** | **`kubectl apply -f`** | **生产标准**：以声明文件为事实来源，幂等创建或局部补丁更新 | `kubectl apply -f deploy.yaml` |
@@ -952,7 +953,7 @@ flowchart TD
 **职责**：将数十个内置控制器打包在同一个二进制进程中运行，各自通过独立控制循环调和对应的资源类型：
 
 | 内置控制器 | 负责调和的对象与职责 |
-|---|---|
+| :--- | :--- |
 | Deployment 控制器 | 管理滚动更新、版本回滚与下层 ReplicaSet |
 | ReplicaSet 控制器 | 维持 Pod 期望副本数（自愈与扩缩容核心） |
 | DaemonSet 控制器 | 确保每个匹配节点运行 1 个守护 Pod |
@@ -1084,7 +1085,7 @@ sequenceDiagram
 集群初始化时由 `kubeadm` 生成根 CA（Certificate Authority），为 `apiserver`、`etcd`、`kubelet` 以及管理员 `kubeconfig` 签发独立证书对，双方通信互相校验身份（mTLS）。
 
 | 组件 | 端口 | 协议 | 访问方 / 用途 |
-|---|---|---|---|
+| :--- | ---: | :---: | :--- |
 | `kube-apiserver` | **6443** | HTTPS | 所有控制面/数据面组件 + `kubectl` 唯一入口 |
 | `etcd` 客户端接口 | **2379** | HTTPS | 仅 `kube-apiserver`（与 `etcdctl` 备份恢复） |
 | `etcd` 集群节点间 | **2380** | HTTPS | 仅 etcd 多节点间 Raft 共识复制 |
@@ -1122,7 +1123,7 @@ kubectl explain deployment.spec  # 逐层深入查看子字段类型与说明
 ### 2.7.2 metadata：对象的“身份档案”
 
 | 字段 | 作用与约束 |
-|---|---|
+| :--- | :--- |
 | `name` | 对象名称（同命名空间内唯一；须符合 DNS 子域名规范：小写字母、数字、连字符 `-`） |
 | `namespace` | 所属命名空间（集群级对象如 `Node`、`PV`、`ClusterRole` 无此字段） |
 | `labels` | 结构化标签键值对（§2.2.6，可被 Selector 匹配） |
@@ -1137,7 +1138,7 @@ kubectl explain deployment.spec  # 逐层深入查看子字段类型与说明
 - **`status`**：由**集群控制器持续回写**，描述“系统此刻的真实状态”，用户不手写它
 
 > 💡 **记忆法**
-> `spec` 是你递交的**“心愿单”**，`status` 是系统实时更新的**“体检报告”**——控制循环不断对比这两份清单并抹平差异。
+> `spec` 是你递交的“**心愿单**”，`status` 是系统实时更新的“**体检报告**”——控制循环不断对比这两份清单并抹平差异。
 
 
 ```bash
@@ -1183,7 +1184,7 @@ spec:                               # 期望状态（用户编写）
 `kubectl` 是操作 Kubernetes 的官方命令行客户端，统一语法为：`kubectl <动词> <资源类型> [名称] [选项]`。
 
 | 高频动词 | 作用 | 常用示例 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `get` | 列出资源摘要（`-o wide` 看节点/IP，`-o yaml` 看完整定义） | `kubectl get pods -A -o wide` |
 | `describe` | 查看对象详细配置与底部 **Events 事件**（排障第一命令） | `kubectl describe pod nginx` |
 | `apply` | **声明式**创建或增量更新（幂等，生产标准） | `kubectl apply -f web.yaml` |
@@ -1322,14 +1323,14 @@ kubectl delete svc web-svc
 ### 2.9.7 演练对照自查
 
 | 演练环节 | 印证的核心概念 | 对应小节 |
-|---|---|---|
+| :--- | :--- | :---: |
 | 查看 `kube-system` | 控制面与数据面组件均以标准 Pod/进程形态运行 | §2.4、§2.5 |
 | `describe` 组件 | 对象结构、启动参数与 `Events` 证据链 | §2.4.1、§2.7 |
 | 建 Pod 读 YAML | 命令式操作、`spec` 与 `status` 分离 | §2.3.1、§2.7.3 |
 | 删 Pod 观自愈 | 控制循环（Watch + Reconcile） | §2.3 |
 | Service + `scale` | 稳定虚拟 IP 入口、声明式弹性伸缩 | §2.2.4、§2.3.4 |
 
-> **衔接实验手册**：上述基础命令的完整训练见 [实验 01「Kubectl 基础与公共操作」](../manual/01-cluster-installation.md)；第 3 章搭建完自有 3 节点集群后，欢迎重新跑一遍深化手感。
+> **衔接实验手册**：上述基础命令的完整训练见 [实验 01“Kubectl 基础与公共操作”](../manual/01-cluster-installation.md)；第 3 章搭建完自有 3 节点集群后，欢迎重新跑一遍深化手感。
 
 ---
 
@@ -1388,6 +1389,7 @@ kubectl delete svc web-svc
 
 
 > 🎯 **CKA 考点标注（域 1：集群架构、安装与配置 · 权重 25%）**
+>
 > - **架构必考**：控制面/数据面各组件职责、`apiserver` 唯一星型入口、`etcd` 状态存储与 Raft 奇数节点原则、`kubelet` 心跳决定节点健康、核心端口（`6443` / `10250` / `2379`）
 > - **命令必考**：`kubectl get` / `describe` / `apply` / `explain`、多集群上下文切换（`kubectl config use-context`）、`-o yaml` 区分 `spec` 与 `status`
 > - **机制必考**：声明式（`apply`）vs 命令式（`create`/`run`）、控制循环自愈、调度器两阶段（Filtering + Scoring）
@@ -1408,7 +1410,7 @@ kubectl delete svc web-svc
 
 1. 对比三种集群部署形态（云托管 / 轻量单机 / `kubeadm`），给出学习与生产的选型逻辑
 2. 完成安装前的四大规划（集群形态、版本锁齐、三网段不重叠、系统前置与内核调优）以及生产容量基线推演
-3. 理解 **etcd 性能底线** 与控制面高可用（Stacked vs External）拓扑架构
+3. 理解 **etcd 性能底线**与控制面高可用（Stacked vs External）拓扑架构
 4. 解释为什么 Kubernetes v1.24+ 移除 `dockershim` 并全面采用 `containerd 2.2`，掌握 **cgroup v2 + `SystemdCgroup = true`** 在 containerd 2.x 中的强校验要求
 5. 完整描述 `kubeadm init`（v1.38 / `v1beta4`）七步初始化原理、静态 Pod 引导与失败排查思路
 6. 解释工作节点 `kubeadm join` 的 `token` + CA hash + TLS Bootstrap 互信机制
@@ -1422,7 +1424,7 @@ kubectl delete svc web-svc
 搭建 Kubernetes 集群有三类主流途径，理解各自的工程定位与可见度差异，才能在学习与生产中做对选择：
 
 | 部署方式 | 代表工具 / 服务 | 核心优势 | 主要局限 | 推荐定位 |
-|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :--- |
 | **云托管集群** | EKS / GKE / AKS / ACK | 一键创建，控制面由云厂商托管、自动升级修复 | 控制面是黑盒，无法亲历底层组件与排障 | **企业生产上云首选**（非学习底层首选） |
 | **轻量单机方案** | minikube / kind / k3s | 秒级启动，单机资源占用低，CI 测试极方便 | 与真实多节点生产拓扑、网络和存储差异明显 | **本地开发调试、快速验证** |
 | **标准自建工具** | **`kubeadm`**（本课程） | 官方标准、过程透明、可扩展至 3 控制面 HA | 需自行规划主机、证书续期与 `etcd` 备份 | **系统学习 + 私有化生产 + CKA 必考** |
@@ -1456,7 +1458,7 @@ kubectl delete svc web-svc
 集群内部同时运行着三个独立的 IP 地址空间，规划时**必须两两互不重叠**：
 
 | 网段类型 | 参数 / 来源 | 本课程规划 | 重叠后果 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **节点网段（物理/内网）** | 宿主机真实网卡 IP | `192.168.0.0/24` | 基础设施物理层，不可随意变动 |
 | **Pod 网段** | `--pod-network-cidr` | `10.244.0.0/16` | 若与节点网段重叠，内核路由将把 Pod IP 误发往物理网关导致全网错乱 |
 | **Service 网段** | `--service-cidr` | `10.96.0.0/12`（默认） | 若与前两者重叠，ClusterIP DNAT 会劫持真实主机或 Pod 流量 |
@@ -1488,7 +1490,7 @@ kubectl delete svc web-svc
 **CIDR 容量推演（Pod 网段 vs 集群规模）**：
 
 | Pod 网段 | 每节点分配子网 | 理论最大节点数 | 理论最大 Pod 数 | 适用规模 |
-|---|---|---|---|---|
+| :--- | :---: | ---: | ---: | :--- |
 | `/16`（如 `10.244.0.0/16`） | `/24`（254 可用 IP） | 256 | 65,536 | 中小型集群、教学与常规生产 |
 | `/14` | `/24` | 1,024 | 262,144 | 中大型企业生产集群 |
 | `/12` | `/24` | 4,096 | 1,048,576 | 超大规模多租户平台 |
@@ -1550,7 +1552,7 @@ flowchart TB
     style E3 fill:#FFF3E0,stroke:#E08A3C
 ```
 
-> 读图要点：**无论哪种拓扑，`etcd` 都必须部署奇数个节点（3 或 5）**，确保多数派 Quorum（`⌊N/2⌋ + 1`）存活（3 节点容忍挂 1 台，5 节点容忍挂 2 台）。中小规模生产首选 **方案 A（Stacked）**，部署与维护成本最低；节点数超过 200 或 I/O 压力极大时再拆分至 **方案 B（External）**。
+> 读图要点：**无论哪种拓扑，`etcd` 都必须部署奇数个节点（3 或 5）**，确保多数派 Quorum（`⌊N/2⌋ + 1`）存活（3 节点容忍挂 1 台，5 节点容忍挂 2 台）。中小规模生产首选**方案 A（Stacked）**，部署与维护成本最低；节点数超过 200 或 I/O 压力极大时再拆分至**方案 B（External）**。
 
 ---
 
@@ -1567,7 +1569,7 @@ flowchart TB
 ### 3.3.2 主流运行时横向对比
 
 | 容器运行时 | 底层隔离机制 | 核心特点 | 适用场景 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **`containerd 2.2`（本课程）** | Linux 进程（`runc`） | 轻量、原生 CRI、CNCF 毕业项目、生态最广 | **绝大多数自建与公有云集群默认首选** |
 | **`CRI-O`** | Linux 进程（`runc`/`crun`） | 专为 Kubernetes 而生，与 K8s 次版本严格对齐 | Red Hat / OpenShift 生态 |
 | **Kata Containers** | 轻量级虚拟机（微内核 VM） | 硬件级强隔离，独立 Guest 内核（开销略增） | 多租户 SaaS、不可信第三方代码沙箱 |
@@ -1676,7 +1678,7 @@ mode: nftables                                    # K8s v1.33+ GA，现代 Linux
 `kubeadm init` 执行完毕后，控制面最重要的“命脉资产”全部落在 `/etc/kubernetes/` 下，这也是第 13 章证书加固与第 14 章备份升级的核心现场：
 
 | 路径 | 存放内容 | 默认有效期 / 备注 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `/etc/kubernetes/pki/ca.{crt,key}` | 集群根 CA（签发所有组件与管理员证书） | **10 年**（绝对核心机密，严禁泄露） |
 | `/etc/kubernetes/pki/apiserver.{crt,key}` | `kube-apiserver` 服务端 TLS 证书（含 SAN 列表） | **1 年**（到期前需 `kubeadm certs renew`） |
 | `/etc/kubernetes/pki/etcd/` | 独立的 `etcd` CA 与服务端/对等同步证书 | `etcd` CA 10 年，节点证书 **1 年** |
@@ -1727,7 +1729,7 @@ sequenceDiagram
 ### 3.7.2 主流 CNI 插件对比
 
 | CNI 插件 | 数据面模型 | NetworkPolicy | 性能与特色 | 典型适用场景 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :--- | :--- |
 | **Flannel** | VXLAN 叠加隧道 | **不支持** | 架构极简、开箱即用、排查门槛最低 | 个人学习、临时测试集群（无隔离诉求） |
 | **Calico（本课程 v3.32+）** | BGP 三层路由 / IPIP / VXLAN / 可选 eBPF | **原生完整支持** | 性能优异、运维文档成熟、BGP 路由直观易排障 | **通用自建生产集群、混合云首选** |
 | **Cilium** | 纯 **eBPF** 内核态编程 | L3/L4 + L7 应用层策略 | 极高性能，可替代 `kube-proxy`、集成 Hubble 可观测与 Gateway API | 超大规模集群、零信任安全与高性能网络一体化 |
@@ -1774,7 +1776,7 @@ spec:
 集群初始化完成绝不是看到 `Your Kubernetes control-plane has initialized successfully` 就万事大吉，必须逐层验收四个关键面：
 
 | 验收层 | 检查对象 / 指标 | 核心验收命令 | 通过标志与底层印证 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **1. 节点层** | 所有控制面与 Worker 节点 | `kubectl get nodes -o wide` | 3 节点全 `Ready`，版本均 `v1.38.x`，运行 `containerd://2.2.x` |
 | **2. 组件层** | `kube-system` 核心系统 Pod | `kubectl get pods -n kube-system` | `apiserver` / `etcd` / `scheduler` / `cm` / `kube-proxy` / `coredns` / `calico` 全 `Running` |
 | **3. 调度层** | 临时业务 Pod 调度落点 | `kubectl run test --image=nginx:1.27` | Pod 成功落到 **Worker** 而非控制面（验证调度器与控制面污点正常） |
@@ -1785,7 +1787,7 @@ spec:
 ### 3.8.1 安装高频故障速查表（定位“第一现场”）
 
 | 报错现象 | 高概率根因 | 第一排查命令 | 修复方向 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `preflight` 报错 swap 开启 | 未永久关闭交换分区 | `swapon --show` / `free -h` | 执行 `swapoff -a` 并注释 `/etc/fstab` |
 | `preflight` 报 `cgroup` / CRI 错误 | `containerd` 未启动或 socket 不符 | `systemctl status containerd` | 启动服务并确认 `unix:///run/containerd/containerd.sock` |
 | `wait-control-plane` 超时 | 控制面镜像 / `pause` 镜像拉取失败 | `journalctl -u kubelet -n 80` + `crictl ps -a` | 补齐国内源镜像或对齐 `pinned_images.sandbox` |
@@ -1805,7 +1807,7 @@ spec:
 
 1. **控制面核心镜像 → 替换 `--image-repository`**：`kubeadm init` 时将 `--image-repository` 指向国内可达镜像源（如 `--image-repository registry.aliyuncs.com/google_containers`）。**边界提醒**：它只接管 `apiserver`、`etcd`、`scheduler`、`controller-manager`、`kube-proxy`、`coredns`，**不管 `kubelet` 启动沙箱时拉取的 `pause` 镜像，也不管后续 `docker.io` 业务镜像**。
 2. **`kubelet` 沙箱 `pause` 镜像 → 本地拉取并对齐 Tag**：在 `containerd 2.2` 的 `pinned_images.sandbox` 配置中指定国内可达镜像，或提前从国内源拉取后用 `ctr -n k8s.io images tag` 重命名成 `kubelet` 期望的精确版本（如 `registry.k8s.io/pause:3.10.1`）。
-3. **业务与 CNI 镜像（`docker.io`） → `hosts.toml` 多源镜像加速**：为 `containerd` 配置按 Registry 生效的 `/etc/containerd/certs.d/docker.io/hosts.toml` 镜像加速目录。由于公共加速站可用性随时间动态波动，原则永远是**“先探活实测，再批量配置，多站兜底”**。
+3. **业务与 CNI 镜像（`docker.io`） → `hosts.toml` 多源镜像加速**：为 `containerd` 配置按 Registry 生效的 `/etc/containerd/certs.d/docker.io/hosts.toml` 镜像加速目录。由于公共加速站可用性随时间动态波动，原则永远是“**先探活实测，再批量配置，多站兜底**”。
 
 ```toml
 # /etc/containerd/certs.d/docker.io/hosts.toml（containerd 2.x 推荐写法）
@@ -1905,6 +1907,7 @@ server = "https://registry-1.docker.io"
 
 
 > 🎯 **CKA 考点标注（域 1：集群架构、安装与配置 · 权重 25%，最高权重域）**
+>
 > - **必考命令**：`kubeadm init`（核心参数与 `v1beta4` 配置文件）、`kubeadm join`、`kubeadm token create --print-join-command`、`kubeadm config images pull`、`kubeadm reset`
 > - **必考机制**：`init` 七步流程与静态 Pod 目录（`/etc/kubernetes/manifests/`）、TLS Bootstrap、`SystemdCgroup = true` 与 cgroup v2、CNI 与 `Ready` 关系、Pod 网段一致性、`etcd` 奇数节点与 HA 拓扑
 > - **必考排障（联动域 5，30%）**：`wait-control-plane` 卡死（镜像/`pause`/cgroup 驱动）、节点持续 `NotReady`（`kubelet` 与 CNI）、网段冲突导致跨节点不通
@@ -1917,7 +1920,7 @@ server = "https://registry-1.docker.io"
 
 > **版本基线**：Kubernetes v1.38（原生 Sidecar GA · Pod 级 resources GA） ｜ **建议学时**：5 学时（理论 2.5h + 实验 2.5h） ｜ **前置章节**：第 2 章 · 第 3 章 ｜ **配套实验**：实验 02 解析 Pod（10 个 Lab） ｜ **CKA 考核域**：域 2 工作负载与调度（15%）· 域 5 排障（30%）
 
-> 本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、10 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 **Kubernetes v1.38** 最新生产能力：完整讲透 **原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 与 **Pod 级 `resources`（v1.38 GA）**，彻底消除多容器编排的历史痛点。
+> 本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、10 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 **Kubernetes v1.38** 最新生产能力：完整讲透**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 与 **Pod 级 `resources`（v1.38 GA）**，彻底消除多容器编排的历史痛点。
 
 ## 学习目标
 
@@ -1927,7 +1930,7 @@ server = "https://registry-1.docker.io"
 2. 区分多容器 Pod 的三种经典协作模式（Sidecar / 适配器 / 大使）
 3. 解释 `imagePullPolicy` 三种取值行为，以及默认策略如何由镜像 tag 决定
 4. 准确掌握 `command` / `args` 与 Dockerfile `ENTRYPOINT` / `CMD` 的覆盖规则
-5. 完整说明 **Init 容器** 与 **原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 的生命周期差异，以及原生 Sidecar 如何终结传统 Sidecar 的四大痛点
+5. 完整说明 **Init 容器**与**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 的生命周期差异，以及原生 Sidecar 如何终结传统 Sidecar 的四大痛点
 6. 掌握三种探针（`startupProbe` / `readinessProbe` / `livenessProbe`）的协作时序、探测方式选型（`httpGet` / `tcpSocket` / `exec` / `grpc`）及核心参数
 7. 完整描述优雅终止全链路（异步摘流 → `preStop` → `SIGTERM` → 宽限期 → `SIGKILL`），并避开“零停机发布丢请求”的竞态陷阱
 8. 区分 `requests` 与 `limits`、CPU 节流 vs 内存 OOM（Exit Code `137`）、QoS 三等级，并掌握 **Pod 级 `resources`（v1.38 GA）** 的共享预算机制
@@ -1952,7 +1955,7 @@ server = "https://registry-1.docker.io"
 每个 Pod 启动时，`kubelet` 会先创建一个极简基础设施容器 **`pause`（Pod 沙箱）**，由它牢牢占住共享命名空间，随后 Init 容器与业务容器依次加入该沙箱：
 
 | 维度 | 是否共享 | 底层机制与工程含义 |
-|---|---|---|
+| :--- | :---: | :--- |
 | **Network 命名空间** | **共享** | 同一个 Pod IP 与端口空间；内部容器直接通过 `localhost:<port>` 通信（但两个容器不能同时监听相同端口） |
 | **UTS 命名空间** | **共享** | 共享同一个主机名（默认为 Pod 名称） |
 | **IPC 命名空间** | **共享** | 支持进程间共享内存（`/dev/shm`）、信号量与消息队列 |
@@ -1974,7 +1977,7 @@ server = "https://registry-1.docker.io"
 - **Adapter（适配器）**：将主容器的异构输出转换为平台统一标准格式，如把旧应用私有文本日志转成标准 JSON，或把业务指标转为 Prometheus 格式暴露。
 - **Ambassador（大使）**：代表主容器连接外部世界，对主容器屏蔽复杂的拓扑与鉴权细节，如本地数据库连接池代理（Cloud SQL Proxy / PgBouncer）。
 
-> **决策逻辑**：**“能一个容器搞定绝不拆两个”**；一旦拆分为多容器，优先评估是否使用 **原生 Sidecar（§4.3.3）** 来获得确定的启动与终止顺序。
+> **决策逻辑**：“**能一个容器搞定绝不拆两个**”；一旦拆分为多容器，优先评估是否使用**原生 Sidecar（§4.3.3）** 来获得确定的启动与终止顺序。
 
 ---
 
@@ -1985,7 +1988,7 @@ server = "https://registry-1.docker.io"
 `imagePullPolicy` 决定 `kubelet` 启动容器前是否需要访问镜像仓库校验或拉取镜像：
 
 | 取值 | 行为逻辑 | 典型适用场景 |
-|---|---|---|
+| :--- | :--- | :--- |
 | **`IfNotPresent`** | 节点本地已有该镜像则直接复用，没有才远程拉取 | **生产环境默认推荐**（配合不可变版本 tag） |
 | **`Always`** | 每次启动容器都向仓库发起 HEAD 校验（digest 变了就拉新层，没变则复用本地缓存） | 开发调试快速迭代同名 tag、或安全合规强制校验 |
 | **`Never`** | 仅使用节点本地预加载镜像，绝不发起任何网络拉取 | 完全断网的离线机房 / 气隙环境 |
@@ -2004,14 +2007,14 @@ server = "https://registry-1.docker.io"
 容器镜像的 Dockerfile 中定义了默认启动行为（`ENTRYPOINT` 与 `CMD`）。在 Kubernetes Pod 清单中可以通过 `command` 和 `args` 精准覆盖它们：
 
 | Kubernetes 字段 | 对应并覆盖 Dockerfile 的 | 作用 |
-|---|---|---|
+| :--- | :--- | :--- |
 | **`command`** | **`ENTRYPOINT`** | 替换启动可执行程序 |
 | **`args`** | **`CMD`** | 替换传递给启动程序的参数 |
 
 **四象限覆盖规则速查（切记不是追加，而是替换）**：
 
 | Pod YAML 写法 | Dockerfile 既有 `ENTRYPOINT` + `CMD` | 实际执行的命令 |
-|---|---|---|
+| :--- | :--- | :--- |
 | 都不写 | 有 `ENTRYPOINT` / `CMD` | 镜像默认 `ENTRYPOINT CMD` |
 | 只写 `args` | 有 `ENTRYPOINT` | 沿用镜像 **`ENTRYPOINT`** + 新的 **`args`** |
 | 只写 `command` | 有 `ENTRYPOINT` + `CMD` | 仅执行新的 **`command`**（镜像原有 `ENTRYPOINT` 和 `CMD` **全部被丢弃**！） |
@@ -2053,7 +2056,7 @@ spec:
 ```
 
 | 安全字段 | 防御的核心风险 |
-|---|---|
+| :--- | :--- |
 | `runAsNonRoot` + `runAsUser` | 禁止 root 启动并锁定低权限 UID，大幅降低逃逸后破坏力 |
 | `readOnlyRootFilesystem: true` | 阻止攻击者篡改二进制或向根分区写入木马（临时目录单独挂 `emptyDir`） |
 | `capabilities.drop: ["ALL"]` | 剥离 `CAP_SYS_ADMIN`、`CAP_NET_RAW` 等危险内核能力 |
@@ -2089,7 +2092,7 @@ spec:
 
 ### 4.3.3 原生 Sidecar 容器（`initContainers[].restartPolicy: Always` · GA）⭐
 
-为了彻底解决上述痛点，Kubernetes 引入了 **原生 Sidecar 容器**（v1.28 Alpha → v1.29 Beta → **v1.33 正式 GA**，在 **v1.38** 中完全成熟且默认开启）。
+为了彻底解决上述痛点，Kubernetes 引入了**原生 Sidecar 容器**（v1.28 Alpha → v1.29 Beta → **v1.33 正式 GA**，在 **v1.38** 中完全成熟且默认开启）。
 
 **它的语法极简**：把辅助容器放进 `spec.initContainers`，并显式为该容器加上 **`restartPolicy: Always`**！
 
@@ -2150,7 +2153,7 @@ spec:
 **普通 Init vs 传统 Sidecar vs 原生 Sidecar 全维度对比**：
 
 | 维度 | 普通 Init 容器 | 传统 Sidecar（`containers[]`） | **原生 Sidecar（`initContainers` + `restartPolicy: Always`）** |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **启动时机** | 主容器之前，串行执行 | 与主容器并发（顺序无保证） | **主容器之前，待其 `startupProbe` 通过后才放行后续容器** |
 | **运行生命周期** | 一次性，跑完即 `exit 0` | 与主容器并行长期运行 | 与主容器并行长期运行（独立重启，不拖累整个 Pod） |
 | **Job 退出兼容性** | 兼容 | **不兼容**（永不退出导致 Job 卡死） | **原生完美兼容**（主容器全部结束后自动终止 Sidecar） |
@@ -2175,7 +2178,7 @@ spec:
 **高频退出码排障速查（第 16 章展开）**：
 
 | 退出码 | 信号 / 含义 | 第一怀疑方向 |
-|---|---|---|
+| ---: | :--- | :--- |
 | **`0`** | 正常退出 | Job 完成，或主进程意外自行结束 |
 | **`1` / `2`** | 通用应用错误 / Shell 命令误用 | 查 `kubectl logs -p` 看程序报错或 `command`/`args` 写错 |
 | **`126` / `127`** | 权限不足无法执行 / 命令不存在 | 检查可执行位 `chmod +x` 与镜像内二进制路径 |
@@ -2222,7 +2225,7 @@ flowchart TD
 ### 4.4.3 四种探测方式选型
 
 | 方式 | 判定成功标准 | 典型适用场景 |
-|---|---|---|
+| :--- | :--- | :--- |
 | **`httpGet`** | HTTP 状态码 `200–399` | Web / REST API 微服务（最贴近业务可用性） |
 | **`tcpSocket`** | 成功完成 TCP 三次握手 | 数据库、Redis、Kafka 等非 HTTP TCP 协议 |
 | **`exec`** | 容器内执行命令退出码为 `0` | 检查本地状态文件、队列积压等定制逻辑（开销略高，避免过频） |
@@ -2233,7 +2236,7 @@ flowchart TD
 - **`postStart` 钩子**：容器创建后立即触发，与主进程**异步并发执行**（主进程不会等它），若 `postStart` 失败会导致容器终止重启。
 - **`preStop` 钩子**：终止流程中在发送 `SIGTERM` **之前**触发，属于**阻塞式执行**（消耗 `terminationGracePeriodSeconds` 宽限期预算），是排空存量连接的黄金窗口。
 
-**注意一个生产极易踩坑的“异步并发竞态”**：当发起 `kubectl delete pod` 或滚动更新时，**控制面从 `EndpointSlice` 摘除该 Pod** 与 **`kubelet` 发起终止容器** 是**两条并行异步的路径**！因为 `kube-proxy` 同步内核规则需要几百毫秒到数秒，如果容器收到 `SIGTERM` 瞬间就关闭监听端口，仍然在途的新请求就会打到已关闭端口上，直接返回 **502 / Connection Refused**！
+**注意一个生产极易踩坑的“异步并发竞态”**：当发起 `kubectl delete pod` 或滚动更新时，**控制面从 `EndpointSlice` 摘除该 Pod** 与 **`kubelet` 发起终止容器**是**两条并行异步的路径**！因为 `kube-proxy` 同步内核规则需要几百毫秒到数秒，如果容器收到 `SIGTERM` 瞬间就关闭监听端口，仍然在途的新请求就会打到已关闭端口上，直接返回 **502 / Connection Refused**！
 
 ```mermaid
 flowchart TD
@@ -2281,7 +2284,7 @@ flowchart TD
 ### 4.5.1 `requests` vs `limits`：调度承诺 vs 运行时上限
 
 | 字段 | 作用阶段 | 执行组件 | 语义 |
-|---|---|---|---|
+| :--- | :---: | :---: | :--- |
 | **`requests`（请求量）** | **调度阶段** | `kube-scheduler` | “我最少需要这么多”——寻找剩余可用资源 ≥ `requests` 的节点；同时也是 HPA 利用率计算分母 |
 | **`limits`（上限值）** | **运行阶段** | `kubelet` + cgroups v2 | “我最多只能用这么多”——写入 `cpu.max` 与 `memory.max` 硬约束 |
 
@@ -2424,7 +2427,7 @@ stateDiagram-v2
     > Pod 删除时，“网络面异步更新 `EndpointSlice` / 内核转发规则”与“容器面执行终止流程”是**并行发生**的。`preStop` 是阻塞式钩子，`sleep 5~10` 用来留出时间窗口让网络规则先摘除旧 Pod IP、停止接收新请求，再发 `SIGTERM` 让应用处理存量连接，避免出现 502（§4.4.4）。若业务收尾需要 60 秒，必须把 **`terminationGracePeriodSeconds`**（默认 30s）调大到至少 `75~80` 秒（覆盖 `preStop` + 应用排空时间），否则超时后会被 `SIGKILL` 强杀。
 
 
-4. 普通 Init 容器与 **原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 有什么本质区别？后者解决了传统 Sidecar 的哪些痛点？
+4. 普通 Init 容器与**原生 Sidecar 容器（`initContainers[].restartPolicy: Always`）** 有什么本质区别？后者解决了传统 Sidecar 的哪些痛点？
 
     > ✅ **查看参考答案**
     > 普通 Init 容器在主容器前串行运行、**跑完即 `exit 0` 退出**；原生 Sidecar 虽然同样写在 `initContainers` 中，但声明了 `restartPolicy: Always`，它会在后续 Init 与主容器之前启动并等待探针就绪，随后**长期伴随主容器并行运行**（§4.3.3）。它一举解决了传统 `containers[]` Sidecar 的三大硬伤：① 无法保证代理先于主容器启动；② Job 场景下主容器已 `Completed` 但 Sidecar 永不退出导致 Job 卡死；③ 优雅终止时主容器与 Sidecar 同时退出导致收尾丢流/丢日志。
@@ -2449,6 +2452,7 @@ stateDiagram-v2
 
 
 > 🎯 **CKA 考点标注（域 2：工作负载与调度 15% · 域 5：排障 30%）**
+>
 > - **必考配置**：三探针（`startup`/`readiness`/`liveness`）参数与区别、`requests`/`limits` 与 **Pod 级 `resources`（v1.38 GA）**、**原生 Sidecar（`initContainers[].restartPolicy: Always`）**、`imagePullPolicy`、`command`/`args` 覆盖、`restartPolicy`
 > - **必考命令**：`kubectl run --command -- <cmd>`、`kubectl logs <pod> -c <container> -p`（查看上次崩溃日志）、`kubectl describe pod`（查 `Events` / `Exit Code` / `OOMKilled`）
 > - **高频排障**：`CrashLoopBackOff`（退出码 `137` OOM vs 探针误杀）、`ImagePullBackOff`（镜像名/tag/`imagePullSecrets`）、`PodInitializing`（Init 容器失败或原生 Sidecar 探针未过）、滚动更新瞬间 502（缺 `preStop`）。
@@ -2647,7 +2651,7 @@ spec:
 内置的 `RollingUpdate` 足以覆盖大多数常规迭代，但在面对**大版本重构、核心支付链路或高风险变更**时，需要更精细的流量切分策略。随着社区 `ingress-nginx` 已于 **2026 年 3 月正式归档退役（EOL）**，现代 Kubernetes 统一借助 **Gateway API（`HTTPRoute`，第 9 章详解）** 实现零注解原生灰度与秒级切流：
 
 | 发布策略 | 核心机制 | 回滚速度 | 资源成本 | 现代 K8s 标准实现 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :---: | :--- |
 | **滚动更新** | 分批新旧交替（§5.2.2） | 中（需反向滚动） | 低（仅多 `+maxSurge`） | Deployment 原生 `RollingUpdate` |
 | **蓝绿部署（Blue/Green）** | 同时部署两套完整环境，瞬间全量切流 | **极快（毫秒级改指向）** | 高（`2×` 集群资源） | 两个 Deployment + 切换 Service `selector` 或 `HTTPRoute` 后端 |
 | **金丝雀发布（Canary）** | 仅切 5%–10% 真实流量验证，稳妥后逐步放量至 100% | **极快（权重调回 0）** | 中（主版本 + 少量灰度副本） | 两个 Deployment + **Gateway API `HTTPRoute` 原生 `weight` 权重**（或 Argo Rollouts） |
@@ -2757,8 +2761,8 @@ flowchart TB
 ### 5.3.3 有序策略、`Parallel` 并发与 `partition` 灰度更新
 
 - **`podManagementPolicy`**：
-  - **`OrderedReady`（默认）**：部署严格 `0 → 1 → 2`（前一个 `Ready` 才建下一个）；缩容与更新严格逆序 `2 → 1 → 0`。
-  - **`Parallel`**：当有状态集群内部无主从启动依赖（如对等分布的缓存/计算分片）时，改为 `Parallel` 可并行创建与扩缩全部副本，大幅缩短大集群启停耗时。
+    - **`OrderedReady`（默认）**：部署严格 `0 → 1 → 2`（前一个 `Ready` 才建下一个）；缩容与更新严格逆序 `2 → 1 → 0`。
+    - **`Parallel`**：当有状态集群内部无主从启动依赖（如对等分布的缓存/计算分片）时，改为 `Parallel` 可并行创建与扩缩全部副本，大幅缩短大集群启停耗时。
 - **分段灰度更新（`updateStrategy.rollingUpdate.partition`）**：例如 5 副本（`web-0`～`web-4`）设置 **`partition: 3`** 后，只有**序号 ≥ 3** 的 Pod（`web-3`、`web-4`）会被升级到新版本，其余 `0–2` 保持旧版本观察验证；确认无误后将 `partition` 改为 `0` 完成全量升级！
 - **PVC 保留防误删保护**：默认情况下，缩容或删除 StatefulSet **不会自动删除对应的 PVC**（防止一次误操作毁掉全部数据库数据）。如需自动回收，可按需配置 `persistentVolumeClaimRetentionPolicy`（K8s v1.32 GA，支持 `whenDeleted` / `whenScaled` 设为 `Delete` 或 `Retain`）。
 
@@ -2813,7 +2817,7 @@ spec:
 ### 5.3.4 StatefulSet vs Deployment 选型对照
 
 | 对比维度 | Deployment | StatefulSet |
-|---|---|---|
+| :--- | :--- | :--- |
 | Pod 命名规则 | 随机哈希后缀（`web-7d4a2e-x1`） | **稳定递增序号（`web-0`、`web-1`、`web-2`）** |
 | 网络域名标识 | 共享 Service 虚拟 IP | **Headless Service + 每副本固定 DNS FQDN** |
 | 存储挂载关系 | 多副本共享同一 PVC 或临时卷 | **`volumeClaimTemplates` 为每副本分配专属 PVC** |
@@ -2832,7 +2836,7 @@ spec:
 
 ### 5.4.1 工作机制与适用场景
 
-**DaemonSet** 不声明 `replicas`，而是严格遵循**“符合条件的每个节点恰好跑 1 个副本”**：
+**DaemonSet** 不声明 `replicas`，而是严格遵循“**符合条件的每个节点恰好跑 1 个副本**”：
 
 - 新 Worker 节点 `join` 入群 → 自动调度并补齐 1 个守护 Pod。
 - 节点被移除 → 对应守护 Pod 自动清理。
@@ -2841,7 +2845,7 @@ spec:
 ### 5.4.2 与 Deployment 的本质区别及控制面污点
 
 | 维度 | Deployment | DaemonSet |
-|---|---|---|
+| :--- | :--- | :--- |
 | 分布基准 | 按固定 `replicas` 数量由调度器均衡放置 | **按节点拓扑，每符合条件节点恰好 1 个** |
 | 扩容新节点行为 | 现有 Pod 不一定迁往新节点 | **立即自动在新节点拉起副本** |
 | `replicas` 字段 | 必填/默认 1 | **无此字段**（等于匹配节点数） |
@@ -2857,7 +2861,7 @@ spec:
 Job 的语义与 Deployment 截然相反——容器**跑完并正常退出（`exit 0`）** 才算成功，标记 **`Completed`**：
 
 | 关键字段 | 作用与默认值 | 工程提示 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `completions` | 需要累计成功完成的 Pod 数量（默认 `1`） | 批处理分片任务可设为总分片数 |
 | `parallelism` | 允许同时并发运行的 Pod 上限（默认 `1`） | 例如 `completions: 10, parallelism: 3` 控制并发度 |
 | `completionMode` | `NonIndexed`（默认）或 **`Indexed`** | `Indexed` 模式自动给每个 Pod 注入 `JOB_COMPLETION_INDEX` 序号，适合分布式分片计算 |
@@ -2874,9 +2878,9 @@ CronJob 按标准 5 段 Cron 表达式（`分 时 日 月 周`）定时派发 Jo
 **生产必配的四个控制字段**：
 
 1. **`concurrencyPolicy`（并发策略）**：当上一轮任务超时还没跑完、下一轮触发时间又到了时怎么办？
-   - **`Allow`（默认）**：允许多个 Job 并发重叠运行。
-   - **`Forbid`**：**生产推荐**（如备份/结账）——上一轮没结束就跳过本轮，避免并发写库打崩业务。
-   - **`Replace`**：强行取消上一轮未完任务，替换为新一轮。
+    - **`Allow`（默认）**：允许多个 Job 并发重叠运行。
+    - **`Forbid`**：**生产推荐**（如备份/结账）——上一轮没结束就跳过本轮，避免并发写库打崩业务。
+    - **`Replace`**：强行取消上一轮未完任务，替换为新一轮。
 2. **`successfulJobsHistoryLimit`（默认 `3`） / `failedJobsHistoryLimit`（默认 `1`）**：限制保留的历史 Job 记录数——**防止一年 365 个残留 Job 与 Pod 把 `etcd` 撑爆！**
 3. **`timeZone`（K8s v1.27+ GA）**：显式指定业务时区（如 `"Asia/Shanghai"`），不再盲目依赖宿主机默认 UTC 时区导致“凌晨 2 点备份跑成了上午 10 点”。
 4. **`startingDeadlineSeconds`**：如果错过触发窗口超过指定秒数（如控制面短暂故障），是否放弃补跑，防止恢复瞬间并发补发海量历史任务。
@@ -2915,7 +2919,7 @@ spec:
 
 ## 5.6 综合走查：典型系统如何组合五大控制器
 
-以一个真实生产级 **电商 / 博客平台与运维底座** 为例，逐一映射选型决策：
+以一个真实生产级**电商 / 博客平台与运维底座**为例，逐一映射选型决策：
 
 - **Web 前端 & 核心订单 API** → **Deployment**（无状态、多副本、`maxUnavailable: 0` 滚动更新，高风险变更接入 Gateway API 金丝雀分流）。
 - **MySQL 主从数据库 & Redis 集群** → **StatefulSet**（稳定标识 `mysql-0/1`、Headless DNS、每副本专属 PVC、严格有序启停）。
@@ -2990,6 +2994,7 @@ spec:
 
 
 > 🎯 **CKA 考点标注（域 2：工作负载与调度 · 权重 15%）**
+>
 > - **必考操作**：`kubectl scale`、`kubectl set image`、`kubectl rollout status / history / undo / pause / resume`、`kubectl create job` / `cronjob`
 > - **必考机制**：Deployment 三层结构与 `maxUnavailable`/`maxSurge`、`revisionHistoryLimit`、StatefulSet 稳定标识 + Headless DNS + `volumeClaimTemplates` + `partition` 更新、Job `Completed`/`backoffLimit`/`ttlSecondsAfterFinished`、CronJob `concurrencyPolicy`/`timeZone`
 > - **高频选型与衔接**：五大控制器选型决策树、**Gateway API `HTTPRoute` 金丝雀权重切流**（替代退役 `ingress-nginx`）
@@ -3047,19 +3052,19 @@ kube-scheduler 决策 → 把目标节点名写入 Pod 的 spec.nodeName（Bindi
 在现代 Kubernetes 中，`kube-scheduler` 基于插件化的 **Scheduling Framework** 运行。宏观上它包含两个核心决策阶段（以及无候选节点时的抢占回退与最终异步绑定）：
 
 1. **阶段一：过滤（Filter）——“哪些节点不合格？”**（一票否决）
-   - 逐节点检查硬性条件，任意一项不满足即刻排除：
-     - **资源是否充足**：节点剩余可分配 CPU / 内存 / 临时存储 / 扩展资源（或 DRA 设备）≥ Pod 的 `requests`
-     - **节点约束**：是否满足 `nodeSelector` 与硬性 `nodeAffinity`（§6.2）
-     - **污点容忍**：Pod 的 `tolerations` 是否覆盖节点上所有 `NoSchedule` / `NoExecute` 污点（§6.4）
-     - **Pod 拓扑与冲突**：`podAffinity` / `podAntiAffinity`、`topologySpreadConstraints`（§6.3）、`hostPort` 冲突、PVC 节点亲和性（如 `local-path`）及节点状态（`Ready`、未 `cordon`）
-   - **结果**：得到“可行候选节点集”。若集合为空，则进入 `PostFilter` 尝试**抢占（Preemption）**——驱逐低优先级 Pod 腾出空间；若仍无解，Pod 保持 `Pending` 并记录 `FailedScheduling` 事件。
+    - 逐节点检查硬性条件，任意一项不满足即刻排除：
+        - **资源是否充足**：节点剩余可分配 CPU / 内存 / 临时存储 / 扩展资源（或 DRA 设备）≥ Pod 的 `requests`
+        - **节点约束**：是否满足 `nodeSelector` 与硬性 `nodeAffinity`（§6.2）
+        - **污点容忍**：Pod 的 `tolerations` 是否覆盖节点上所有 `NoSchedule` / `NoExecute` 污点（§6.4）
+        - **Pod 拓扑与冲突**：`podAffinity` / `podAntiAffinity`、`topologySpreadConstraints`（§6.3）、`hostPort` 冲突、PVC 节点亲和性（如 `local-path`）及节点状态（`Ready`、未 `cordon`）
+    - **结果**：得到“可行候选节点集”。若集合为空，则进入 `PostFilter` 尝试**抢占（Preemption）**——驱逐低优先级 Pod 腾出空间；若仍无解，Pod 保持 `Pending` 并记录 `FailedScheduling` 事件。
 
 2. **阶段二：打分（Score）——“候选节点里选谁最优？”**（择优录取）
-   - 对所有通过过滤的候选节点逐项打分（0–100 分，按插件权重加权求和），得分最高者胜出（同分时随机挑选避免热点）：
-     - **资源均衡**：如 `NodeResourcesFit`（默认 `LeastAllocated` 偏好剩余资源比例更高的节点，避免单机挤爆；也可切换为 `MostAllocated` 装箱模式节省成本）
-     - **分布偏好**：`InterPodAffinity` 与 `PodTopologySpread` 软约束，让同应用副本尽量跨节点/跨可用区分散
-     - **节点亲和偏好**：`nodeAffinity` 中 `preferred` 规则的 `weight` 加分
-     - **镜像本地性**：`ImageLocality` 优先选中本地已缓存目标镜像的节点，加快冷启动
+    - 对所有通过过滤的候选节点逐项打分（0–100 分，按插件权重加权求和），得分最高者胜出（同分时随机挑选避免热点）：
+        - **资源均衡**：如 `NodeResourcesFit`（默认 `LeastAllocated` 偏好剩余资源比例更高的节点，避免单机挤爆；也可切换为 `MostAllocated` 装箱模式节省成本）
+        - **分布偏好**：`InterPodAffinity` 与 `PodTopologySpread` 软约束，让同应用副本尽量跨节点/跨可用区分散
+        - **节点亲和偏好**：`nodeAffinity` 中 `preferred` 规则的 `weight` 加分
+        - **镜像本地性**：`ImageLocality` 优先选中本地已缓存目标镜像的节点，加快冷启动
 
 ```mermaid
 flowchart TD
@@ -3155,7 +3160,7 @@ spec:
 ### 6.2.3 `matchExpressions` 操作符速查
 
 | `operator` | 含义 | `values` 要求 | 示例 |
-|---|---|---|---|
+| :--- | :--- | :---: | :--- |
 | `In` | 标签值在列表中 | 必填非空列表 | `values: ["ssd", "nvme"]` |
 | `NotIn` | 标签值不在列表中 | 必填非空列表 | `values: ["hdd"]` |
 | `Exists` | 标签键存在（不关心值） | 禁止填写 | 判断节点是否具备 `nvidia.com/gpu` 标签 |
@@ -3169,7 +3174,7 @@ spec:
 ### 6.2.4 三种节点选择手段的选型
 
 | 手段 | 表达能力 | 节点故障影响 | 适用场景 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `spec.nodeName` | 绑定唯一节点名（**跳过调度器**） | 节点宕机后 Pod 永久无法漂移 | 仅用于临时调试或 DaemonSet 底层实现（**生产禁用**） |
 | `spec.nodeSelector` | 精确等值匹配（`=`） | 可自动重调度到其他匹配节点 | 简单标签筛选（如 `env: prod`、`accelerator: gpu`） |
 | `spec.affinity.nodeAffinity` | 表达式（`In/NotIn/Exists/Gt/Lt`）+ 软硬约束 | 可自动重调度并保留弹性回退 | 多值选择、排除特定节点、跨可用区软偏好等复杂场景 |
@@ -3249,13 +3254,14 @@ spec:
 ```
 
 **核心概念速记**：
+
 - **`maxSkew`**：允许的**最大分布偏差**（拓扑域内匹配 Pod 的最大数量与最小数量之差）。`maxSkew: 1` 表示最理想均匀分布。
 - **`whenUnsatisfiable`**：`DoNotSchedule`（硬阻塞）或 `ScheduleAnyway`（软打分，尽量均衡但不阻断扩容）。
 - **`minDomains`**（v1.27+ GA）：配合 `DoNotSchedule` 使用，指定集群至少应存在多少个符合条件的拓扑域，防止因可用区尚未扩容而错误放宽均衡计算。
 - **与 `podAntiAffinity` 对比**：
 
 | 维度 | `podAntiAffinity` | `topologySpreadConstraints` |
-|---|---|---|
+| :--- | :--- | :--- |
 | 核心语义 | “别把同标签 Pod 放同一域”（每域最多 1 个，硬性） | “让同标签 Pod 在各域间**均匀分布**”（偏差 ≤ `maxSkew`） |
 | 副本数 > 域数 | `required` 直接卡死 `Pending` | 原生支持（如 6 副本均分 3 个 zone，每 zone 2 个） |
 | 多维度叠加 | 配置冗长 | 原生列表支持“先跨 zone + 再跨 node”双层约束 |
@@ -3297,7 +3303,7 @@ flowchart TD
 
 ### 6.4.1 机制：两个方向的力量
 
-亲和性是 **Pod 主动挑节点**；污点与容忍则是 **节点主动排斥 Pod**：
+亲和性是 **Pod 主动挑节点**；污点与容忍则是**节点主动排斥 Pod**：
 
 - **污点（Taint）**：打在 **Node** 上的“排斥标记”，默认拒绝一切没有对应通行证的 Pod。
 - **容忍（Toleration）**：声明在 **Pod** 上的“通行证”，声明允许被调度到（或继续停留在）带有对应污点的节点上。
@@ -3311,7 +3317,7 @@ node2（污点: dedicated=gpu:NoSchedule）
 ### 6.4.2 三种 `effect` 与 `tolerationSeconds`
 
 | `effect` | 对新 Pod | 对已在运行 Pod | 典型用途 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `NoSchedule` | **禁止调度**（无容忍则过滤排除） | 不影响（继续运行） | 专用节点池（GPU/大数据）、维护前隔离 |
 | `PreferNoSchedule` | **尽量不调度**（软排斥，打分扣分） | 不影响 | 保留应急弹性缓冲区的软隔离节点 |
 | `NoExecute` | **禁止调度** | **立即驱逐**（无容忍直接赶走） | 节点失联、故障隔离或紧急清场 |
@@ -3338,9 +3344,9 @@ spec:
 
 - **控制面保护污点**：`node-role.kubernetes.io/control-plane:NoSchedule`——这就是控制面节点默认不运行业务 Pod 的实现机制。
 - **节点健康污点**（由 `node-lifecycle` 控制器自动添加，`NoExecute`）：
-  - `node.kubernetes.io/not-ready`（节点心跳中断）
-  - `node.kubernetes.io/unreachable`（节点失联，默认为所有普通 Pod 自动注入 300 秒的 `tolerationSeconds` 缓冲，避免网络抖动引发雪崩迁移）
-  - `node.kubernetes.io/disk-pressure` / `memory-pressure` / `pid-pressure` / `network-unavailable` / `unschedulable`
+    - `node.kubernetes.io/not-ready`（节点心跳中断）
+    - `node.kubernetes.io/unreachable`（节点失联，默认为所有普通 Pod 自动注入 300 秒的 `tolerationSeconds` 缓冲，避免网络抖动引发雪崩迁移）
+    - `node.kubernetes.io/disk-pressure` / `memory-pressure` / `pid-pressure` / `network-unavailable` / `unschedulable`
 
 > ℹ️ **DaemonSet 之谜彻底解开**
 > 为什么 `calico-node`、`kube-proxy` 等 DaemonSet 能运行在控制面节点甚至刚出现 `not-ready` 的异常节点上？① DaemonSet 控制器会自动为 Pod 注入对 `not-ready`、`unreachable`、`disk-pressure` 等**故障类污点**的容忍，保证守护进程永不缺位；② **控制面污点不会被自动容忍**，`calico-node` 能跑在控制面上，是因为它的 YAML 清单里**显式声明了对应 `tolerations`**。
@@ -3349,7 +3355,7 @@ spec:
 ### 6.4.4 污点 vs 亲和（两个独立正交维度）
 
 | 维度 | 发起方 | 方向 | 核心作用 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **亲和（`nodeAffinity` / `podAffinity`）** | Pod 主动挑 | Pod → Node | 表达“我要去哪里” |
 | **污点与容忍（`Taint` / `Toleration`）** | Node 主动拒 | Node → Pod | 表达“我拒绝谁进来” |
 
@@ -3408,6 +3414,7 @@ web-pdb   2               N/A               1                     10m
 ```
 
 > ⚠️ **PDB 的两条核心边界（必记）**
+>
 > 1. **只防主动驱逐，不防硬件宕机**：PDB 只约束 `drain`、节点自动缩容、Descheduler 等走 Eviction API 的**自愿中断**；节点突然断电、内核崩溃、进程 OOM 等**非自愿中断**不受 PDB 限制。
 > 2. **防错锁死风险**：如果某单副本应用配了 `minAvailable: 1`（或 3 副本里已有 2 个处于 `CrashLoopBackOff`），`ALLOWED DISRUPTIONS` 会变成 **`0`**，`kubectl drain` 将一直等待重试直至超时卡死！`maxUnavailable`（允许不可用上限）与 `minAvailable`（必须可用保底）必须二选一。
 
@@ -3418,7 +3425,7 @@ web-pdb   2               N/A               1                     10m
 
 ### 6.6.1 传统 Device Plugin 的四大痛点
 
-过去很长时间里，Kubernetes 通过 **Device Plugin** 将 GPU、FPGA、RDMA 网卡等硬件以“整数扩展资源”上报给节点（如 `nvidia.com/gpu: 4`）。在 Web 微服务时代这足够好用，但在 **大模型训练与推理时代** 暴露了四大硬伤：
+过去很长时间里，Kubernetes 通过 **Device Plugin** 将 GPU、FPGA、RDMA 网卡等硬件以“整数扩展资源”上报给节点（如 `nvidia.com/gpu: 4`）。在 Web 微服务时代这足够好用，但在**大模型训练与推理时代**暴露了四大硬伤：
 
 1. **只能按整数分配**：调度器只认数量 `4`，无法灵活地把一张 80GB 显卡切分为“半张卡”或“按 MIG 分区分配给两个推理 Pod”。
 2. **无法描述硬件属性与拓扑**：Pod 不能表达“我要显存 ≥ 40GB、支持 NVLink 互联且与高速网卡同 NUMA 节点的两张卡”。
@@ -3467,15 +3474,15 @@ DRA 已成为现代 AI 集群的官方调度基座，在 **Kubernetes v1.38** �
 - **Core DRA（v1.34 GA）**：核心 API `resource.k8s.io/v1`（`ResourceSlice`、`DeviceClass`、`ResourceClaim`、`ResourceClaimTemplate`）全面稳定。
 - **DRA Extended Resource 兼容（v1.37 GA）**：可将传统扩展资源名（如 `example.com/gpu: 1`）直接映射到某个 `DeviceClass`，让老工作负载无需改写成 `ResourceClaim` 即可享受 DRA 驱动调度。
 - **v1.38 三项重磅 GA**：
-  1. **Partitionable devices（可分区设备）**：驱动可将同一张物理 GPU 声明为“整卡 / 2 张半卡 / 4 张四分之一卡”等互斥分区组合，调度器保证**绝不把重叠的物理分区同时分配给两个 Pod**。
-  2. **Consumable capacity（可消耗共享容量）**：允许多个 `ResourceClaim` 按容量份额（如显存带宽/配额）共享同一物理设备。
-  3. **Binding conditions（绑定条件）**：允许调度器在完成设备匹配后，**等待设备驱动上报硬件就绪（例如完成动态 MIG 切分或拓扑重配）再真正绑定 Pod**，大幅降低启动竞态失败。
+    1. **Partitionable devices（可分区设备）**：驱动可将同一张物理 GPU 声明为“整卡 / 2 张半卡 / 4 张四分之一卡”等互斥分区组合，调度器保证**绝不把重叠的物理分区同时分配给两个 Pod**。
+    2. **Consumable capacity（可消耗共享容量）**：允许多个 `ResourceClaim` 按容量份额（如显存带宽/配额）共享同一物理设备。
+    3. **Binding conditions（绑定条件）**：允许调度器在完成设备匹配后，**等待设备驱动上报硬件就绪（例如完成动态 MIG 切分或拓扑重配）再真正绑定 Pod**，大幅降低启动竞态失败。
 - **协同演进——Gang Scheduling（`PodGroup` API，v1.37 Beta / v1.38 Job Beta）**：面向多机多卡分布式训练，支持“一组 Pod **全有或全无（All-or-Nothing）** 原子调度”，防止 8 个训练 Pod 中只调度成功 4 个而死锁占用昂贵 GPU 集群。
 
 ### 6.6.4 Device Plugin vs DRA 选型对比与配置示例
 
 | 对比维度 | 传统 Device Plugin | DRA（`resource.k8s.io/v1`，v1.38） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 资源表达 | 纯整数计数（如 `nvidia.com/gpu: 2`） | 结构化属性字典 + CEL 表达式过滤（显存、型号、互联拓扑） |
 | 切分与共享 | 需依赖厂商外部方案且调度器不可见 | 原生 **Partitionable devices** 与 **Consumable capacity**（v1.38 GA） |
 | 绑定与初始化 | 仅凭数量盲调，失败多发生在启动期 | 原生 **Binding conditions**（v1.38 GA），设备就绪后再绑定 |
@@ -3643,6 +3650,7 @@ kubectl apply -f llm-inference.yaml
 
 
 > 🎯 **CKA 考点标注（域 2：工作负载与调度 · 权重 15%）**
+>
 > - **必考命令**：`kubectl label node`、`kubectl taint nodes`、`kubectl cordon` / `drain` / `uncordon`、`kubectl get pdb`
 > - **必考机制**：两阶段调度（Filter + Score）、`nodeAffinity`（`required`/`preferred` + `matchExpressions`）、`podAntiAffinity` + `topologyKey`、`topologySpreadConstraints`（`maxSkew`）、污点三种 `effect`、PDB 计算（`minAvailable` / `maxUnavailable`）
 > - **高频场景题**：给定需求（专用节点 / 跨可用区打散 / 安全维护窗口）→ 组合配置亲和性 + 污点容忍 + PDB
@@ -3704,7 +3712,7 @@ flowchart LR
 ### 7.1.3 实时指标 vs 历史指标
 
 | 对比项 | `metrics-server`（`metrics.k8s.io`） | Prometheus + Adapter（完整可观测栈） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 数据保留 | 仅保留最新瞬时窗口（**不存历史**） | 长期时序存储（天/月/年） |
 | 指标维度 | 仅 CPU 与内存 | QPS、P99 延迟、队列深度、业务指标 |
 | 主要用途 | `kubectl top`、基础 HPA / VPA | 告警、仪表盘、自定义指标 HPA（§7.2.2） |
@@ -3752,7 +3760,7 @@ flowchart LR
 ### 7.2.2 指标类型（`autoscaling/v2`）
 
 | 指标来源（`type`） | 说明 | 计算方式（`target.type`） | 典型示例 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `Resource` | Pod 容器 CPU / 内存 | `Utilization`（占 `requests` 百分比）或 `AverageValue` | 平均 CPU 利用率 60%（最常用） |
 | `ContainerResource` | 指定单一容器（排除 Sidecar 干扰） | `Utilization` / `AverageValue` | 只看 `app` 主容器 CPU |
 | `Pods` | 每个 Pod 暴露的自定义指标 | `AverageValue` | 每 Pod 每秒处理请求数 `packets-per-second: 1k` |
@@ -3765,7 +3773,7 @@ flowchart LR
 
 ### 7.2.3 伸缩节奏与完整 `autoscaling/v2` 配置
 
-真实流量充满尖峰和回落。HPA 通过 **`behavior` 稳定窗口与速率限制** 实现“**扩容快准狠，缩容稳慎慢**”：
+真实流量充满尖峰和回落。HPA 通过 **`behavior` 稳定窗口与速率限制**实现“**扩容快准狠，缩容稳慎慢**”：
 
 ```yaml
 apiVersion: autoscaling/v2
@@ -3829,6 +3837,7 @@ VPA 是独立部署的官方生态控制器（最新 VPA 1.8.0 兼容 K8s v1.36�
 3. **Admission Controller（准入控制器）**：作为 Mutating Webhook，在新 Pod 创建时自动写入推荐的 `requests`/`limits`。
 
 **五种更新模式（`updatePolicy.updateMode`）**：
+
 - `Off`（推荐初期基线）：**只出建议不改 Pod**，方便平台团队评估压测水位。
 - `Initial`：仅在 Pod 创建时注入推荐值，运行期不干预。
 - `Recreate`（旧称 `Auto`）：通过驱逐旧 Pod 触发重建以应用新规格。
@@ -3844,6 +3853,7 @@ VPA 是独立部署的官方生态控制器（最新 VPA 1.8.0 兼容 K8s v1.36�
 传统上修改运行中 Pod 的 CPU/内存必须重建 Pod，导致长连接断开、JVM 缓存预热丢失、有状态数据库主从切换。**In-Place Pod Vertical Scaling（v1.27 Alpha → v1.35 GA）** 彻底终结了这一痛点：支持**不重启 Pod、不改变 Pod IP、不触发驱逐**，直接在线更新容器的 `requests` 与 `limits`！
 
 **前置条件**：
+
 - 节点操作系统启用 **cgroup v2**（v1.37+ 默认收紧 cgroup v1 弃用策略）。
 - 容器运行时支持原地更新 cgroup 配额（`containerd` 与 `CRI-O` 均已完整支持）。
 
@@ -3932,6 +3942,7 @@ spec:
 ```
 
 **底层机制与 v1.38 升级避坑**：
+
 - 调度器与 QoS 等级直接依据 Pod 级 `spec.resources` 计算，`kubelet` 将总上限设置在该 Pod 共享的 cgroup 节点上。
 - 未声明自身 `limits` 的容器直接继承并共享 Pod 级预算（注意：若该容器把 `resizePolicy` 设为了 `RestartContainer`，修改 Pod 级上限也会触发它重启）；此外运行中 Pod 已设置的 Pod 级资源字段不可直接删除置空。
 - **v1.38 准入校验收紧**：① **Init 容器的 `limits` 高于 Pod 级 `limits` 时会被准入拒绝**（存量 Pod 不受影响，下次滚动更新或驱逐重建才会暴露！）；② `LimitRange` 现在会校验 Pod 级 `hugepages` 上下限；③ `ResourceQuota` 修复了部分 Pod 级字段缺失时跳过容器级检查的漏洞；④ 同样，**v1.38 已清理旧版 `InPlacePodVerticalScaling` 与 `PodLevelResources` 锁定门控**，升级前务必从 `kubelet` 配置中删掉废弃参数。
@@ -3948,13 +3959,13 @@ spec:
 CPU/内存并非总是流量的最佳代理指标（例如异步消费 Kafka/RabbitMQ 的 Worker，队列积压十万条时 CPU 可能仍不高）。**KEDA（Kubernetes Event-driven Autoscaling）** 弥补了原生 HPA 的两大空白：
 
 - 内置 70+ **Scaler**（Kafka、RabbitMQ、Redis、Prometheus、HTTP 等），直接对接外部事件源并向 HPA 暴露自定义指标。
-- 原生支持 **缩容到 0（Scale-to-Zero）**——无消息时彻底释放资源（原生 HPA 最小只能缩到 1），有事件到达瞬间从 0 拉起。
+- 原生支持**缩容到 0（Scale-to-Zero）**——无消息时彻底释放资源（原生 HPA 最小只能缩到 1），有事件到达瞬间从 0 拉起。
 - 工作模型：创建 `ScaledObject`（针对 Deployment/StatefulSet）或 `ScaledJob`（针对批处理），KEDA 自动维护底层的 HPA 对象。
 
 ### 7.3.6 五大弹性工具选型对比矩阵
 
 | 工具 | 扩缩维度 | 触发指标 | 生效速度与影响 | 缩容至 0 | 典型适用场景 |
-|---|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :---: | :--- |
 | **HPA v2** | 水平（副本数） | CPU/内存、自定义/外部指标 | 秒级–分钟级，无损 | 否（最低 1） | 无状态 Web/API 微服务（**默认首选**） |
 | **VPA（含 In-Place）** | 垂直（`requests`/`limits`） | 历史资源水位与 OOM 事件 | 秒级（原地 GA）或重建 | 否 | 有状态服务、难以水平拆分单体、规格基线校准 |
 | **KEDA** | 水平（事件驱动） | 队列积压、外部数据库/HTTP 事件 | 秒级–分钟级 | **是** | 异步消息消费者、定时批处理、Serverless 化任务 |
@@ -4080,11 +4091,12 @@ flowchart TB
 ```
 
 **命名空间规划与超卖比基线**：
+
 - **规划模型**：小团队按环境（`dev` / `staging` / `prod`）；中型组织按“团队 × 环境”（`order-dev` / `payment-prod`）；大型组织按业务域隔离。
 - **超卖策略（`limits` 总和 / `requests` 总和）**：
-  - **测试/开发环境**：超卖比 **200%–300%**（低 `requests` 高 `limits`，允许闲时争抢降本）。
-  - **通用生产环境**：超卖比 **120%–150%**（`requests` 贴近 P95 实际消耗，保留突发余量）。
-  - **核心数据库/网关**：超卖比 **100%**（`Guaranteed` QoS，`requests = limits`，零资源争抢风险）。
+    - **测试/开发环境**：超卖比 **200%–300%**（低 `requests` 高 `limits`，允许闲时争抢降本）。
+    - **通用生产环境**：超卖比 **120%–150%**（`requests` 贴近 P95 实际消耗，保留突发余量）。
+    - **核心数据库/网关**：超卖比 **100%**（`Guaranteed` QoS，`requests = limits`，零资源争抢风险）。
 - **容量告警红线**：持续监控 `节点实际利用率 / requests 总和`，当整体水位长期超过 **80%–85%** 时主动扩容节点池。
 
 ---
@@ -4100,7 +4112,7 @@ flowchart TB
 > 🔧 **真实生产排障微案例 2：发版滚动更新中途卡死，报 `exceeded quota`**
 > **现象**：`prod` 命名空间平时运行 10 个订单 Pod，配额 `requests.cpu` 恰好设成 `10`，每个 Pod `request=1`。发版更新时旧副本未停、新副本创建失败，ReplicaSet 一直报 `Error creating: pods ... is forbidden: exceeded quota: prod-quota`。
 > **根因**：Deployment 默认滚动策略 `maxSurge: 25%` 要求先拉起最多 3 个新 Pod 再停旧 Pod，临时峰值需求飙升至 `13` 核，突破了 `hard: 10` 的配额天花板。
-> **修复**：规划 `ResourceQuota` 时必须为滚动更新（`maxSurge`）与节点故障漂移预留 **至少 20%–30% 的余量**，或临时将策略调整为 `maxUnavailable: 1, maxSurge: 0`（会略微降低更新期间容量，须谨慎）。
+> **修复**：规划 `ResourceQuota` 时必须为滚动更新（`maxSurge`）与节点故障漂移预留**至少 20%–30% 的余量**，或临时将策略调整为 `maxUnavailable: 1, maxSurge: 0`（会略微降低更新期间容量，须谨慎）。
 
 
 > 🔧 **真实生产排障微案例 3：升级 Kubernetes v1.38 后替换 Pod 被准入拒绝**
@@ -4185,6 +4197,7 @@ flowchart TB
 
 
 > 🎯 **CKA 考点标注（域 2：工作负载与调度 · 域 5：排障）**
+>
 > - **必考操作**：`kubectl autoscale deployment xxx --cpu=50% --min=2 --max=10`（v1.34+ 新语法，旧 `--cpu-percent` 已弃用）、`kubectl top node/pod`、`kubectl describe hpa/resourcequota/limitrange`
 > - **必考机制**：HPA 比例公式与稳定窗口、`LimitRange`（`default`/`defaultRequest`/`min`/`max`/`Forbidden`）、`ResourceQuota`（`hard`/`used`/`exceeded quota`）、In-Place 原地扩缩基本概念
 > - **高频场景题**：给定资源配额/默认限制/弹性伸缩需求 → 编写 `LimitRange`、`ResourceQuota`、`HPA v2` 清单
@@ -4229,6 +4242,7 @@ flowchart TB
 > 云原生应用设计铁律：**代码/镜像与配置严格分离**——用同一份不可变镜像，通过运行时动态注入不同配置驱动所有环境。
 
 Kubernetes 提供两个同构但安全等级不同的原生对象：
+
 - **ConfigMap**：承载**非敏感配置**（地址、端口、开关、日志级别、完整配置文件）。
 - **Secret**：承载**敏感凭据**（数据库密码、API Token、TLS 私钥、镜像仓库凭据）。
 
@@ -4254,6 +4268,7 @@ data:
 ```
 
 常见创建方式：
+
 - 字面量：`kubectl create configmap app-config --from-literal=LOG_LEVEL=info`
 - 单文件：`kubectl create configmap app-config --from-file=app.conf`
 - 整目录：`kubectl create configmap app-config --from-file=conf.d/`（目录下每个文件名作为一个键）
@@ -4310,7 +4325,7 @@ spec:
 ### 8.2.4 两种消费方式对比与选型
 
 | 对比维度 | 卷挂载（Volume） | 环境变量（`env` / `envFrom`） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 呈现形态 | 键 → 目录内文件 | 键 → 进程环境变量 |
 | 适用配置 | 多行配置文件（Nginx/Prometheus/YAML） | 少量键值开关、端口、简单连接串 |
 | **热更新能力** | **支持（`subPath` 除外）** | **不支持（必须重启 Pod）** |
@@ -4369,6 +4384,7 @@ sequenceDiagram
 ```
 
 > 读图要点：
+>
 > 1. **零撕裂原子切换**：因为所有业务文件都软链到 `..data/<key>`，而 Linux 的 `rename(2)` 系统调用是**原子操作**，应用任何时刻读取到的要么全是旧配置、要么全是新配置。
 > 2. **存在同步延迟**：热更新并非瞬间完成，最大延迟约等于 `kubelet` 的同步周期（`--sync-frequency`，默认 1 分钟）叠加 ConfigMap 缓存 TTL（默认约 1 分钟），通常需要几十秒到 1–2 分钟生效。
 > 3. **应用侧责任**：Kubernetes 只负责把磁盘上的文件内容替换掉；**进程是否重新加载新内容，取决于应用代码本身**（如使用 `fsnotify`/`inotify` 监听或响应 `SIGHUP`）。
@@ -4390,6 +4406,7 @@ volumeMounts:
 
 > 🎯 **规避方案**
 > 需要热更新的单文件配置，**绝不要用 `subPath`**：
+>
 > - 方案 A：挂载整个独立子目录（如 `/etc/nginx/conf.d/`），让应用程序加载该目录；
 > - 方案 B：若应用必须保留原目录其他文件，使用 `ConfigMap` + `subPath` 但搭配 **Reloader**（§8.2.7）在配置变更时自动滚动重启 Pod。
 
@@ -4439,7 +4456,7 @@ kubectl get secret mysql-pass -o jsonpath='{.data.password}' | base64 -d
 ### 8.3.3 Secret 的四种核心类型
 
 | `type` 类型 | 典型用途 | 必须包含的键名 | 系统消费方式 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `Opaque`（默认） | 通用敏感信息（密码、Token、API Key） | 任意自定义键 | `secret` 卷挂载 / `secretKeyRef` 环境变量 |
 | `kubernetes.io/tls` | HTTPS TLS 证书与私钥 | 固定 **`tls.crt`** + **`tls.key`** | `Gateway.spec.listeners[].tls.certificateRefs` / 存量 Ingress `spec.tls[].secretName` |
 | `kubernetes.io/dockerconfigjson` | 私有镜像仓库认证凭据 | 固定 **`.dockerconfigjson`** | Pod 的 `spec.imagePullSecrets` |
@@ -4558,7 +4575,7 @@ spec:
 ### 8.4.3 外部密钥方案选型对比矩阵
 
 | 对比维度 | External Secrets Operator（ESO） | Secrets Store CSI Driver | Sealed Secrets / SOPS |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **核心形态** | 同步生成原生 K8s Secret | CSI 卷直挂 `tmpfs` 内存盘 | Git 内保存加密密文，集群内解密 |
 | **是否落盘 `etcd`** | 是（必须配 `etcd` 静态加密） | **否**（默认不建 K8s Secret） | 是（解密后仍生成 K8s Secret） |
 | **支持 `env` 注入** | 原生支持 | 默认不支持（须开可选同步） | 原生支持 |
@@ -4576,7 +4593,7 @@ spec:
 学习完 ConfigMap 与 Secret 后，需要把它们与第 4 章的 **Downward API** 放在一张图里彻底分清边界：
 
 | 注入来源 | 数据归属 | 典型内容 | 回答的问题 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **ConfigMap** | 外部非敏感配置 | 数据库地址、超时阈值、开关、配置文件 | 应用“要什么环境配置” |
 | **Secret** | 外部敏感凭据 | 密码、API Token、TLS 证书、仓库凭据 | 应用“凭什么认证授权” |
 | **Downward API** | **Pod 自身元数据** | Pod 名、Namespace、Pod IP、节点名、Labels/Annotations、资源配额 | 应用“**我自己是谁**” |
@@ -4703,6 +4720,7 @@ flowchart LR
 
 
 > 🎯 **CKA 考点标注（域 1/2 配置管理 · 域 5 排障）**
+>
 > - **必考操作**：`kubectl create configmap` / `secret`（`--from-literal` / `--from-file`）、`kubectl create secret tls` / `docker-registry`、`kubectl get secret -o jsonpath='{.data.xxx}' | base64 -d`
 > - **必考配置**：`configMapKeyRef` / `secretKeyRef`（`env`）、`envFrom`、`configMap` / `secret` 卷挂载、`spec.imagePullSecrets`、`fieldRef`（Downward API）
 > - **必考认知**：卷挂载热更新（`..data` 原子切换）vs `env` / `subPath` 需重启、base64 是编码不是加密
@@ -4757,7 +4775,7 @@ Kubernetes 集群中同时存在四个职责分明、网段互不重叠的网络
 ### 9.1.2 主流 CNI 插件选型对比
 
 | CNI 插件 | 底层数据面 | NetworkPolicy | 性能与扩展能力 | 典型适用场景 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :--- | :--- |
 | **Calico（本课程 v3.32+）** | BGP 三层路由 / IPIP / VXLAN / 可选 eBPF | 原生完整支持（含全局策略） | 性能优异、运维文档成熟、排障直观 | 生产通用首选（自建/混合云） |
 | **Cilium** | 纯 **eBPF** 内核态编程 | L3/L4 + L7 应用层策略 | 极高性能，可完全替代 `kube-proxy`、内置 Hubble 可观测性与 Gateway API | 大规模集群、高安全、零信任与可观测性一体化 |
 | **Flannel** | VXLAN 叠加网络 | **不支持** | 架构极简、开箱即用 | 个人学习、轻量测试集群 |
@@ -4801,7 +4819,7 @@ flowchart LR
 **`kube-proxy` 三种内核后端对比（K8s v1.38 演进全景）**：
 
 | 模式 | 底层数据结构 | 查表复杂度 | 负载均衡算法 | 状态与适用场景 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :--- | :--- |
 | **iptables** | 顺序规则链表 | `O(n)` | 概率随机分发 | 经典默认，小规模集群（<1,000 Service）够用 |
 | **IPVS** | 内核 LVS 哈希表 | `O(1)` | 支持 `rr` / `lc` / `sh` 等多种算法 | 大规模生产集群成熟高性能方案 |
 | **nftables（v1.33+ GA）** | Linux 新一代内核规则引擎 | 集合映射近似 `O(1)` | 高效规则集 + 无全量重写开销 | **新一代官方推荐方向**，逐步替代老旧 iptables 后端 |
@@ -4815,7 +4833,7 @@ flowchart LR
 ### 9.2.3 Service 的四种类型与流量路径
 
 | 类型 | 作用域 | 核心机制 | 适用场景 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | **ClusterIP（默认）** | 集群内部 | 分配集群内虚拟 IP（`10.96.x.x`），仅集群内可达 | 集群内部微服务互访（默认首选） |
 | **NodePort** | 集群外部 | 在 ClusterIP 基础上，于**所有节点**开放同一端口（`30000–32767`）转发至后端 | 开发测试、裸机集群接入外部硬件 LB |
 | **LoadBalancer** | 集群外部 | 自动调用云厂商 API 创建公网/内网 LB，后端指向各节点 NodePort | 公有云生产四层服务或 Gateway 入口暴露 |
@@ -4880,13 +4898,14 @@ options ndots:5
 ### 9.3.2 域名解析层级与命名空间作用域
 
 | 写法 | 解析范围 | 示例 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `<svc名>` | **仅当前命名空间** | `mysql`（同 ns 下自动补全 `default.svc.cluster.local`） |
 | `<svc名>.<命名空间>` | 跨命名空间简写 | `mysql.prod` |
 | `<svc名>.<命名空间>.svc` | 跨命名空间推荐写法 | `mysql.prod.svc` |
 | `<svc名>.<命名空间>.svc.cluster.local` | 完整 FQDN（少走 search 链） | `mysql.prod.svc.cluster.local` |
 
 > ⚠️ **生产避坑：命名空间作用域 & `ndots:5` 放大效应**
+>
 > 1. **跨命名空间陷阱**：在 `app` 命名空间的 Pod 里只写 `mysql`，CoreDNS 只会查 `mysql.app.svc.cluster.local`；访问 `db` 命名空间的数据库**必须写 `mysql.db.svc`**！
 > 2. **外部域名解析延迟**：因默认 `ndots:5`，访问 `api.github.com`（仅 2 个点 < 5）会先按 `search` 列表试探 3 次集群内部域名再查外网；高并发调用外部 API 时，可在域名末尾加点（`api.github.com.`）或部署 **NodeLocal DNSCache** 优化延迟。
 
@@ -5026,7 +5045,7 @@ spec:
 Gateway API 本身只是一组标准 CRD 规范，必须配合具体控制器实现才能转发流量：
 
 | 控制器实现 | 数据面引擎 | 特点与优势 | 适用场景 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | **Envoy Gateway（本课程 v1.10）** | Envoy Proxy | CNCF 官方子项目，Gateway API 原生一等公民，配置简洁、金丝雀/限流/OIDC 丰富 | **新建集群与替换 `ingress-nginx` 通用首选** |
 | **NGINX Gateway Fabric** | NGINX（F5 维护） | 沿用 NGINX 运维心智，轻量高效（注意：与已退役社区 `ingress-nginx` 是不同项目） | 强依赖 NGINX 生态的团队平滑迁移 |
 | **Cilium Gateway API** | eBPF + 内置 Envoy | 若已使用 Cilium CNI，无需额外装独立控制器即可一体化启用 | 已采用 Cilium 的云原生平台 |
@@ -5131,7 +5150,7 @@ spec:
 ```
 
 > ⚠️ **CKA 与生产头号陷阱：短横线 `-` 决定 AND 还是 OR！**
-> 在 `ingress.from` 中，**一个 `-` 下面同时写 `namespaceSelector` 和 `podSelector` 表示“且（AND）”**（只允许 `prod` 命名空间里带 `app=order-api` 的 Pod）；如果多加了一个 `-` 拆成两项，就变成了**“或（OR）”**（放行 `prod` 整个命名空间**或者**本命名空间带 `app=order-api` 的 Pod），会导致严重越权！写完务必用 `kubectl describe networkpolicy` 核对规则逻辑。
+> 在 `ingress.from` 中，**一个 `-` 下面同时写 `namespaceSelector` 和 `podSelector` 表示“且（AND）”**（只允许 `prod` 命名空间里带 `app=order-api` 的 Pod）；如果多加了一个 `-` 拆成两项，就变成了“**或（OR）**”（放行 `prod` 整个命名空间**或者**本命名空间带 `app=order-api` 的 Pod），会导致严重越权！写完务必用 `kubectl describe networkpolicy` 核对规则逻辑。
 
 
 ### 9.5.3 设计指南：生产三层微隔离基线
@@ -5174,7 +5193,7 @@ flowchart TD
 
 ## 9.7 实验演练指引
 
-本章配套 [实验 07「网络、Gateway API 与服务隔离」](../manual/07-network-and-service.md)（8 个 Lab + 进阶补充）：
+本章配套 [实验 07“网络、Gateway API 与服务隔离”](../manual/07-network-and-service.md)（8 个 Lab + 进阶补充）：
 
 - **Lab 1–4（必做）**：部署多副本应用 → ClusterIP 负载均衡 → NodePort 外部访问 → Headless Service + CoreDNS 轮询解析
 - **Lab 5（必做 · v3.0 升级）**：部署 **Envoy Gateway v1.10**，实践 Gateway API（`GatewayClass` + `Gateway` + `HTTPRoute` 路由、金丝雀权重分流与 TLS 终止）
@@ -5222,7 +5241,7 @@ flowchart TD
 5. 在 NetworkPolicy 的 `ingress.from` 里，把 `namespaceSelector` 和 `podSelector` 写在同一个 `-` 下，与拆成两个 `-` 写，效果有什么天壤之别？
 
     > ✅ **查看参考答案**
-    > 写在**同一个 `-` 下是逻辑“且（AND）”**：只允许“同时满足该命名空间标签 **且** 带有该 Pod 标签”的精准流量；拆成**两个 `-` 是逻辑“或（OR）”**：放行“匹配该命名空间的所有 Pod **或者** 本命名空间匹配该标签的所有 Pod”，往往会造成远超预期的安全放行范围（§9.5.2）。
+    > 写在**同一个 `-` 下是逻辑“且（AND）”**：只允许“同时满足该命名空间标签**且**带有该 Pod 标签”的精准流量；拆成**两个 `-` 是逻辑“或（OR）”**：放行“匹配该命名空间的所有 Pod **或者** 本命名空间匹配该标签的所有 Pod”，往往会造成远超预期的安全放行范围（§9.5.2）。
 
 
 6. 给数据库配置了只放行业务 Pod 的 Egress NetworkPolicy 后，为什么数据库 Pod 突然连 DNS 域名都解析不了了？
@@ -5238,6 +5257,7 @@ flowchart TD
 
 
 > 🎯 **CKA 考点标注（域 3：服务与网络 · 权重 20%，CKA 第二重）**
+>
 > - **必考操作**：`kubectl expose` 创建 ClusterIP/NodePort、编写 **`GatewayClass` / `Gateway` / `HTTPRoute`**（新版 CKA 高频 3–5 题：路径/域名路由、TLS、流量迁移）、编写标准 `Ingress`（`ingressClassName` + `tls`）、编写 `NetworkPolicy`（精准区分 AND vs OR、放行 DNS）
 > - **必考机制**：Service 四类型与 `EndpointSlice`、`kube-proxy` 内核转发、Headless + StatefulSet、CoreDNS 跨命名空间解析、Gateway API 角色分离与状态排查（`Accepted` / `ResolvedRefs`）
 > - **排障联动（域 5，30%）**：EndpointSlice 为空（selector 错/探针失败）、DNS 解析失败、Gateway/HTTPRoute 404/502、NetworkPolicy 误拦超时
@@ -5351,7 +5371,7 @@ spec:
 **访问模式（Access Modes）速查**——这是**底层存储硬件/协议的能力约束**，而非权限开关：
 
 | 模式 | 缩写 | 语义与约束 | 典型底层存储 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | `ReadWriteOnce` | **RWO** | 允许被**单个节点**以读写模式挂载（同一节点上的多个 Pod 可同时挂载） | 云盘（EBS/ESSD）、`local-path`、`hostPath` |
 | `ReadOnlyMany` | **ROX** | 允许被**多个节点**以只读模式同时挂载 | NFS、CephFS、只读快照云盘 |
 | `ReadWriteMany` | **RWX** | 允许被**多个节点**以读写模式同时挂载 | NFS、CephFS、Azure Files、EFS |
@@ -5362,7 +5382,7 @@ spec:
 **回收策略（Reclaim Policy）速查**——决定 PVC 被删除后 PV 与底层数据的命运：
 
 | 策略 | 行为 | 适用场景 |
-|---|---|---|
+| :--- | :--- | :--- |
 | **`Retain`（保留）** | PVC 删除后 PV 变为 `Released`，底层盘与数据**原样保留**；需管理员核查并手动清理 `spec.claimRef` 后才可复用或销毁 | **核心数据库与生产重要数据首选**（防止误删 `kubectl delete pvc` 酿成事故） |
 | **`Delete`（删除）** | PVC 删除后，控制器自动删除 PV 并调用存储插件**物理销毁底层盘或目录** | 动态供应的临时数据、可重建缓存、无状态 CI 工作空间 |
 | `Recycle`（已废弃） | 旧版执行 `rm -rf /volume/*` 后重置为 `Available` | 已淘汰，生产禁用，应由动态供应替代 |
@@ -5384,7 +5404,7 @@ spec:
       storage: 5Gi
 ```
 
-静态绑定时，控制面按照 **一对一独占** 原则匹配可用 PV，必须同时满足四项条件：
+静态绑定时，控制面按照**一对一独占**原则匹配可用 PV，必须同时满足四项条件：
 
 1. **PV 状态**：必须处于 `Available`
 2. **存储类一致**：`PV.spec.storageClassName` 与 `PVC.spec.storageClassName` 完全相等（含同为空字符串 `""`）
@@ -5426,7 +5446,7 @@ stateDiagram-v2
 ### 10.3.5 静态绑定 vs 动态供应
 
 | 维度 | 静态绑定（Static） | 动态供应（Dynamic） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 谁创建 PV | 管理员预先手工创建 | `StorageClass` 指定的 Provisioner 自动创建 |
 | 容量灵活性 | 固定死板（易浪费或不够匹配） | 按 PVC 请求精确创建（如要 `8Gi` 就建 `8Gi`） |
 | 运维成本 | 高，每新增服务都要提工单建盘 | 极低，声明 `storageClassName` 即用 |
@@ -5549,7 +5569,7 @@ kubectl get pvc mysqldata -w
 **VolumeSnapshot（`snapshot.storage.k8s.io/v1`）** 为有状态应用提供时间点一致快照能力，对象关系与 PV/PVC 高度对称：
 
 | 快照对象 | 级别 | 类比对象 | 职责 |
-|---|---|---|---|
+| :--- | :---: | :--- | :--- |
 | `VolumeSnapshotClass` | 集群级 | `StorageClass` | 声明快照驱动（`driver`）与删除策略（`deletionPolicy: Retain/Delete`） |
 | `VolumeSnapshot` | 命名空间级 | `PVC` | 用户提交的快照请求，指向源 PVC |
 | `VolumeSnapshotContent` | 集群级 | `PV` | 实际对应底层存储系统里的物理快照元数据 |
@@ -5594,6 +5614,7 @@ spec:
 > **根因**：`StatefulSet` 的 `volumeClaimTemplates` 字段属于**不可变字段（Immutable）**——直接 `apply` 修改模板会被 API Server 校验拦下；同时，单纯手动扩大现有 3 个 PVC 虽能救急，却会导致以后扩容 `replicas: 4` 时新建出来的 `data-mysql-3` 依然只有 `50Gi`！
 >
 > **生产标准无损修复三步法**（零业务中断、不删 Pod）：
+>
 > 1. **先扩现有全部 PVC**：逐个对 `data-mysql-0`、`data-mysql-1`、`data-mysql-2` 执行 `kubectl patch pvc ...` 扩容至 `100Gi`，确认状态全部完成扩容。
 > 2. **仅删除 StatefulSet 控制器壳子（保留运行中 Pod！）**：
 >    `kubectl delete statefulset mysql --cascade=orphan`
@@ -5652,7 +5673,7 @@ spec:
 ### 10.4.7 存储常见故障速查表
 
 | 现象 / 报错关键词 | 高概率根因 | 第一时间定位与修复 |
-|---|---|---|
+| :--- | :--- | :--- |
 | PVC 长期 `Pending`（无匹配 PV） | 静态绑定容量/访问模式/SC 不匹配，或漏写 `storageClassName: ""` | `kubectl describe pvc <名>` 看 `Events`，逐项核对四项匹配规则 |
 | PVC `Pending`（`waiting for first consumer`） | `WaitForFirstConsumer` 模式下尚未创建挂载该 PVC 的 Pod | **属正常等待状态**，部署引用它的 Pod 后会自动绑定 |
 | PVC 卡在 `Terminating` 删不掉 | 仍有运行中或未清理的 Pod 正在引用该 PVC（存储保护 finalizer） | `kubectl get pod -o json` 查引用者并先删除该 Pod |
@@ -5670,14 +5691,14 @@ spec:
 
 - **优点**：零外部依赖、部署极快、直写本地 SSD 延迟极低，是学习动态供应与单机试验的绝佳方案。
 - **三大局限（生产必须清醒认知）**：
-  1. **强绑定单节点**：节点宕机或 Pod 漂移时，其他节点访问不到该目录，Pod 永久卡在 `Pending`
-  2. **不支持 `RWX` 共享**：无法让多副本 Deployment 同时挂载同一个 PVC 读写（这正是实验 11 WordPress 水平扩展受限的根本原因）
-  3. **无副本冗余、无原生快照/硬配额**：底层盘损坏即数据丢失，且目录写入可能超出 PVC 声明容量
+    1. **强绑定单节点**：节点宕机或 Pod 漂移时，其他节点访问不到该目录，Pod 永久卡在 `Pending`
+    2. **不支持 `RWX` 共享**：无法让多副本 Deployment 同时挂载同一个 PVC 读写（这正是实验 11 WordPress 水平扩展受限的根本原因）
+    3. **无副本冗余、无原生快照/硬配额**：底层盘损坏即数据丢失，且目录写入可能超出 PVC 声明容量
 
 ### 10.5.2 主流存储方案对比
 
 | 方案 | 访问模式 | 冗余与容灾 | 性能与延迟 | 运维复杂度 | 典型适用场景 |
-|---|---|---|---|---|---|
+| :--- | :---: | :--- | :---: | :---: | :--- |
 | **`local-path` / Local PV** | RWO | 无（依赖应用自身主从复制） | 极高（本地 NVMe） | 低 | 教学实验、自带多副本的数据库/MQ（Kafka/ES/Cassandra） |
 | **NFS** | RWO / ROX / **RWX** | 视服务端而定（常单点） | 中（网络协议开销） | 低 | 自建集群多副本共享静态文件、WordPress 媒体库、低频归档 |
 | **公有云盘 CSI**（EBS/ESSD/PD） | RWO / RWOP | 高（云端三副本） | 高 | 极低（托管） | 公有云生产有状态服务、核心单实例数据库首选 |
@@ -5782,6 +5803,7 @@ flowchart TD
 
 
 > 🎯 **CKA 考点标注（域 4：存储 · 权重 10%）**
+>
 > - **必考操作**：`kubectl apply -f pv.yaml / pvc.yaml`、`kubectl get pv,pvc,sc`、`kubectl describe pvc <name>` 查看绑定事件、`kubectl patch pvc` 在线扩容、通过 `VolumeSnapshot` 创建/恢复 PVC
 > - **必考机制**：PV/PVC 一对一绑定条件（容量/模式/`storageClassName: ""`）、四大访问模式（`RWO`/`ROX`/`RWX`/`RWOP`）、回收策略（`Retain` vs `Delete`）、StorageClass（`provisioner`/默认类/`WaitForFirstConsumer`/`allowVolumeExpansion`）
 > - **高频场景题**：为应用配置持久化（静态 vs 动态）、将 PVC 挂入 Pod 特定路径、扩容现有 PVC 与 StatefulSet 模板、多副本共享存储选型
@@ -5815,6 +5837,7 @@ flowchart TD
 第 2 章 §2.4.1 讲过 `kube-apiserver` 是集群唯一的星型入口，所有 `kubectl` 命令、控制器调和与 Pod 内部调用都必须穿过它的安全关卡，展开后即为**三道门**：
 
 <!-- 原 ASCII 图已转为 Mermaid -->
+
 ```mermaid
 flowchart LR
     req[/"客户端请求\n(kubectl / Pod / 控制器)"/] --> auth["① 认证\nAuthentication\n你是谁？"]
@@ -5838,7 +5861,7 @@ flowchart LR
 > 读图要点：**三道门严格串行、各有独立拒绝出口**。请求只有连过三关才能落盘到 `etcd`。“能连上集群但报错不让操作”，就是第一道门（认证）通过了，但被第二道门（授权）或第三道门（准入）拦了下来。
 
 | 关卡 | 核心问题 | 失败状态码 | 代表机制 | 对应实验 |
-|---|---|---|---|---|
+|:---:|:---|:---:|:---|:---|
 | ① 认证 | 你是谁？ | `401 Unauthorized` | X.509 证书 / OIDC / SA Token | 实验 09 Lab 1–2 |
 | ② 授权 | 你能干什么？ | `403 Forbidden` | RBAC / Node / Webhook | 实验 09 Lab 3–6 |
 | ③ 准入 | 请求本身合法吗？ | `Forbidden` / 校验错误 | LimitRange / ResourceQuota / PSA / CEL 策略 | 实验 09 Lab 7–8（第 12 章） |
@@ -5856,7 +5879,7 @@ flowchart LR
 Kubernetes 将访问者清晰划分为两类主体：
 
 | 身份类型 | 面向对象 | 是否存在 K8s 资源对象 | 典型凭据 | 内部用户名格式 |
-|---|---|---|---|---|
+|:---|:---|:---:|:---|:---|
 | **`User`（普通用户）** | 人类（管理员、开发者） | **否**（无 `User` 对象，属外部概念） | X.509 客户端证书 / OIDC JWT | 证书 `CN` 或 Token `sub`（如 `train`、`alice`） |
 | **`ServiceAccount`（SA）** | 程序（Pod 内进程、CI/CD） | **是**（命名空间级对象） | 短期签发 Bearer JWT Token | `system:serviceaccount:<ns>:<sa名>` |
 
@@ -5955,7 +5978,7 @@ jwt:
 **ServiceAccount（SA）** 是运行在集群内的 Pod 与 CI/CD 流水线的专属身份。自 **Kubernetes v1.24 起**，SA Token 机制发生了里程碑式的安全升级（在 **v1.38** 中已是绝对默认）：
 
 | 对比维度 | 旧机制（v1.24 之前，已淘汰） | 新机制（TokenRequest API / Bound Token，v1.24+） |
-|---|---|---|
+|:---|:---|:---|
 | 是否自动建 Secret | 自动创建一个 `kubernetes.io/service-account-token` Secret | **不再自动创建长期静态 Secret** |
 | Token 有效期 | **永不过期**（泄露即永久沦陷） | **有时限**（`kubectl create token` 默认 **1 小时**；Pod 挂卷默认 1 小时并自动轮换） |
 | 绑定范围（Binding） | 仅绑定 SA，可被拿到任意环境重放 | **绑定目标 Pod 对象与 UID + 指定 `audience`**（Pod 一删，Token 立即失效！） |
@@ -6049,7 +6072,7 @@ flowchart LR
 ### 11.3.2 交叉组合生效范围矩阵（必背）
 
 | 角色类型 \ 绑定类型 | `RoleBinding`（命名空间级） | `ClusterRoleBinding`（集群级） |
-|---|---|---|
+|:---|:---|:---|
 | **`Role`**（命名空间级） | ✅ 仅在该 `RoleBinding` 所在命名空间生效 | ❌ **非法组合**（API Server 直接拒绝创建） |
 | **`ClusterRole`**（集群级） | ✅ **被收窄到该 `RoleBinding` 所在命名空间生效**（不含集群级资源） | ✅ **全集群生效**（全部命名空间 + `Node`/`PV`/`Namespace` 等） |
 
@@ -6074,7 +6097,7 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ```
 
-> **易错提示**：给 `ServiceAccount` 授权时，`subjects[].namespace` 指的是 **SA 所在的命名空间**（如 `ci`），而 `metadata.namespace` 指的是 **权限生效的目标命名空间**（如 `prod`）——实验 09 与真实 CI/CD 排障中最常搞混的就是这两个 `namespace`！
+> **易错提示**：给 `ServiceAccount` 授权时，`subjects[].namespace` 指的是 **SA 所在的命名空间**（如 `ci`），而 `metadata.namespace` 指的是**权限生效的目标命名空间**（如 `prod`）——实验 09 与真实 CI/CD 排障中最常搞混的就是这两个 `namespace`！
 
 ### 11.3.3 `Group` 用户组与内置特殊组
 
@@ -6082,10 +6105,10 @@ roleRef:
 
 - **来源**：X.509 证书中的 `O` 字段（如 `CN=train, O=devs`），或 OIDC JWT 中的 `groups` 声明。
 - **高频内置特殊组**：
-  - `system:masters`：无条件拥有 `cluster-admin` 超级权限的最高组（`kubeadm` 生成的 `admin.conf` 即属此组；**注意：该组直接绕过 RBAC 鉴权，绝不滥用！**）。
-  - `system:serviceaccounts:<ns>`：代表某个命名空间里的所有 `ServiceAccount`。
-  - `system:authenticated`：所有通过认证的合法用户。
-  - `system:unauthenticated`：未认证匿名用户。
+    - `system:masters`：无条件拥有 `cluster-admin` 超级权限的最高组（`kubeadm` 生成的 `admin.conf` 即属此组；**注意：该组直接绕过 RBAC 鉴权，绝不滥用！**）。
+    - `system:serviceaccounts:<ns>`：代表某个命名空间里的所有 `ServiceAccount`。
+    - `system:authenticated`：所有通过认证的合法用户。
+    - `system:unauthenticated`：未认证匿名用户。
 
 ### 11.3.4 `rules` 三要素写法与 `ClusterRole` 聚合
 
@@ -6117,7 +6140,7 @@ rules:
 ### 11.3.5 内置高频角色速查
 
 | 内置 ClusterRole | 典型能力 | 生产使用建议 |
-|---|---|---|
+|:---|:---|:---|
 | `cluster-admin` | 全集群无限制超级权限（含 RBAC 与 CRD） | **严格限制**：仅限集群平台管理员或应急运维 |
 | `admin` | 某命名空间内几乎全权（含创建 `Role`/`RoleBinding`） | 配合 `RoleBinding` 授予业务团队 Namespace 负责人 |
 | `edit` | 命名空间内读写业务资源（含 **Secrets**，但不可改 RBAC） | 配合 `RoleBinding` 授予受信任开发者（注意 Secret 读取风险） |
@@ -6145,7 +6168,7 @@ rules:
 RBAC 遵循**纯白名单、无显式 Deny（拒绝）规则**的哲学——你赋予的每一条 `rules` 都会做并集叠加，无法用“另一条规则收回”。生产推荐设计矩阵如下：
 
 | 角色 / 场景 | 绑定方式 | 推荐角色 / 核心权限 | 明确禁止的高危权限 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | 普通研发（日常排查） | `RoleBinding`（业务 ns） | 内置 `view` + 必要时追加 `pods/log` | 禁读 `secrets`、禁 `pods/exec`、禁改生产配置 |
 | 值班 SRE（应急排障） | `RoleBinding`（按需） | `edit`（剔除或审计 `secrets`）+ `pods/exec` | 避免长期常驻 `cluster-admin` |
 | 业务团队 Namespace 管理员 | `RoleBinding`（团队 ns） | 内置 `admin` | 无权修改 `ClusterRole`、`Node`、`PV`、`Namespace` |
@@ -6182,6 +6205,7 @@ kubectl auth can-i --list -n dev --as=train
 > `Error from server (Forbidden): error when retrieving current configuration: deployments.apps "order-api" is forbidden: User "system:serviceaccount:ci:deployer" cannot get resource "deployments" in API group "apps" in the namespace "prod"`
 >
 > **逐层排查流程**（耗时 2 分钟）：
+>
 > 1. **确认在哪道门**：报错含 `Forbidden` 且精准打印了用户名 `system:serviceaccount:ci:deployer` → 认证已通过，问题锁定在 **RBAC 授权**。
 > 2. **精准复现验证**：
 >    `kubectl auth can-i get deployments.apps -n prod --as=system:serviceaccount:ci:deployer` → 输出 `no`。
@@ -6192,7 +6216,7 @@ kubectl auth can-i --list -n dev --as=train
 #### 常见权限故障速查表
 
 | 报错现象 / 提示 | 所属关卡 | 高概率根因 | 修复方向 |
-|---|---|---|---|
+|:---|:---:|:---|:---|
 | `error: You must be logged in to the server (Unauthorized)` | ① 认证（`401`） | 证书/Token 过期、CA 不匹配、kubeconfig 指错用户 | 检查 `kubeadm certs check-expiration`、重新签发或更新 OIDC Token |
 | `pods is forbidden: User "system:anonymous" cannot ...` | ① 认证未通过 | 请求未携带任何有效凭据，落入匿名身份 | 检查 kubeconfig `current-context` 或 `kubectl` 是否指定了错误配置文件 |
 | `deployments.apps is forbidden: User "..." cannot get ...` | ② 授权（`403`） | 未绑定角色、绑定建错命名空间或 `apiGroups` 漏写 `"apps"` | 跑 `kubectl auth can-i --list --as=...` 核对绑定位置与 `rules` |
@@ -6254,7 +6278,7 @@ kubectl auth can-i --list -n dev --as=train
 4. 自定义 `Role` 里 `apiGroups: [""]` 是什么意思？如果误写成 `apiGroups: ["core"]` 或 `apiGroups: ["v1"]` 会怎样？
 
     > ✅ **查看参考答案**
-    > `apiGroups: [""]` 表示 **核心 API 组（Core Group）**，涵盖 `pods`、`services`、`configmaps`、`secrets`、`persistentvolumeclaims` 等最基础的资源（§11.3.4）。如果误写成 `"core"` 或 `"v1"`，RBAC 引擎匹配不到任何实际 API 组，规则形同虚设，请求依然返回 `403 Forbidden`。编写前养成好习惯：先运行 `kubectl api-resources` 核对 `APIGROUP` 列。
+    > `apiGroups: [""]` 表示**核心 API 组**（Core Group），涵盖 `pods`、`services`、`configmaps`、`secrets`、`persistentvolumeclaims` 等最基础的资源（§11.3.4）。如果误写成 `"core"` 或 `"v1"`，RBAC 引擎匹配不到任何实际 API 组，规则形同虚设，请求依然返回 `403 Forbidden`。编写前养成好习惯：先运行 `kubectl api-resources` 核对 `APIGROUP` 列。
 
 
 5. 用户 `train` 证书有效但执行 `kubectl get pods` 报 `Forbidden`——问题出在哪道门？怎么修复？
@@ -6267,12 +6291,14 @@ kubectl auth can-i --list -n dev --as=train
 
     > ✅ **查看参考答案**
     > 使用命名空间级的 `Role` + `RoleBinding` 即可实现最小权限：
+    >
     > 1. 创建角色：`kubectl create role pod-reader -n default --verb=get,list,watch --resource=pods,pods/log`（`pods/log` 是查看日志必需的子资源）；
     > 2. 创建绑定：`kubectl create rolebinding pod-reader-binding -n default --role=pod-reader --user=train`（若对象是 SA，则换为 `--serviceaccount=default:my-sa`）；
     > 3. 三向验证：`kubectl auth can-i get pods -n default --as=train`（应返回 `yes`）、`kubectl auth can-i get pods/log -n default --as=train`（`yes`）、`kubectl auth can-i get pods -n kube-system --as=train`（应返回 `no`，确认跨命名空间已隔离）。
 
 
 > 🎯 **CKA 考点标注（域 1/2/3 · 授权与 RBAC 高频必考）**
+>
 > - **必考操作**：`kubectl create role / clusterrole / rolebinding / clusterrolebinding`、`kubectl create token <sa>`、`kubectl auth can-i`（含 `--as` 与 `--as-group`）、`kubectl config use-context`
 > - **必考机制**：三道门（`401` vs `403` vs 准入）、RBAC 四对象交叉生效规则、`rules` 三要素（核心组 `""`、子资源如 `pods/log`）、v1.24+ Bound SA Token 机制与 `automountServiceAccountToken: false`
 > - **高频场景题**：按最小权限要求为 `ServiceAccount` 或 `User` 配置跨命名空间授权、排查 CI/CD 或 Pod 访问 API Server 报 `Forbidden`
@@ -6285,7 +6311,7 @@ kubectl auth can-i --list -n dev --as=train
 
 > **版本基线**：Kubernetes v1.38（PSA v1.38 · CEL GA） ｜ **建议学时**：5 学时（理论 2.5h + 实验 2.5h） ｜ **前置章节**：第 7 章 · 第 8 章 · 第 11 章 ｜ **配套实验**：实验 09 认证与授权（Lab 7–8） ｜ **CKA 考核域**：域 1/2/3 安全与策略（高频必考）
 
-> 本章讲解安全模型的**第三道门（准入控制）**与**容器/供应链级安全加固**——第 11 章管“谁能访问集群”（认证与授权），本章管“提交的 YAML 合不合规、容器镜像可不可信、进程跑得安不安全”。全章基于 **Kubernetes v1.38**，全面升级 **Pod Security Admission（`v1.38` 版本锁定）** 与原生 **ValidatingAdmissionPolicy（CEL 表达式准入策略，GA）**，并涵盖 Cosign/Sigstore 镜像签名与现代容器运行时基线。配套 [实验 09“认证与授权”](../manual/09-authentication-and-authorization.md) Lab 7–8。
+> 本章讲解安全模型的**第三道门**（准入控制）与**容器/供应链级安全加固**——第 11 章管“谁能访问集群”（认证与授权），本章管“提交的 YAML 合不合规、容器镜像可不可信、进程跑得安不安全”。全章基于 **Kubernetes v1.38**，全面升级 **Pod Security Admission（`v1.38` 版本锁定）** 与原生 **ValidatingAdmissionPolicy（CEL 表达式准入策略，GA）**，并涵盖 Cosign/Sigstore 镜像签名与现代容器运行时基线。配套 [实验 09“认证与授权”](../manual/09-authentication-and-authorization.md) Lab 7–8。
 
 ## 学习目标
 
@@ -6308,6 +6334,7 @@ kubectl auth can-i --list -n dev --as=train
 第 11 章的三道门中，**准入控制（Admission Control）发生在认证和授权之后、对象写入 `etcd` 之前**——它是资源落盘前的最后一道技术闸门。更细粒度地看，准入阶段本身分为两个严格有序的阶段：**先修改（Mutating），再做对象 Schema 校验，最后做合规校验（Validating）**。
 
 <!-- 原 ASCII 图已转为 Mermaid -->
+
 ```mermaid
 flowchart LR
     auth["认证 + 授权\n（第 11 章）"] --> mut["阶段 1：Mutating\n· 内置修改控制器\n· MutatingWebhook\n（如注入默认值/Sidecar）"]
@@ -6329,7 +6356,7 @@ flowchart LR
 ### 12.1.2 内置准入控制器（前后知识点的汇聚点）
 
 | 准入控制器 | 类型 | 核心职责 | 关联章节 |
-|---|---|---|---|
+|:---|:---:|:---|:---|
 | `LimitRange` | Mutating + Validating | 给未写资源的容器自动填默认值 + 拦截单 Pod 资源超限 | 第 7 章 |
 | `ResourceQuota` | Validating | 拦截命名空间累计资源/对象数量超配（`exceeded quota`） | 第 7 章 |
 | `ServiceAccount` | Mutating | 校验 SA 存在性并按需注入 Bound Token 投影卷 | 第 11 章 |
@@ -6353,7 +6380,7 @@ flowchart LR
 PSA 将官方《Pod Security Standards（PSS）》固化为三个标准安全级别：
 
 | 级别 | 安全定位 | 核心限制与要求（逐级叠加） | 适用场景 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **`privileged`** | 完全放开 | 无任何限制，等同于不启用 PSA | 极少数系统组件命名空间（如 `kube-system`、CNI/CSI 驱动） |
 | **`baseline`** | **最小安全底线（默认推荐）** | 禁止 `privileged: true`、`hostNetwork`/`hostPID`/`hostIPC`、`hostPath`、特权端口（非标准）、危险 `capabilities`（如 `SYS_ADMIN`）等 | **大多数常规业务命名空间的起步标准** |
 | **`restricted`** | **纵深加固（核心/多租户）** | 包含 `baseline` 全部限制 **+** 强制 `runAsNonRoot: true`、`allowPrivilegeEscalation: false`、`capabilities.drop: ["ALL"]`（仅允许 `add: ["NET_BIND_SERVICE"]`）、`seccompProfile.type: RuntimeDefault`（或 `Localhost`）及受限卷类型 | **生产核心业务、金融、多租户共享集群与新上线微服务** |
@@ -6363,7 +6390,7 @@ PSA 将官方《Pod Security Standards（PSS）》固化为三个标准安全级
 **PSS 核心控制项对照速查**：
 
 | 检查维度 | `privileged` | `baseline` | `restricted` |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | `hostNetwork` / `hostPID` / `hostIPC` | 允许 | **禁止** | **禁止** |
 | `securityContext.privileged: true` | 允许 | **禁止** | **禁止** |
 | `capabilities` | 无限制 | 仅允许默认安全子集（禁 `SYS_ADMIN`/`NET_ADMIN` 等） | **必须 `drop: ["ALL"]`**，仅允许 `add: ["NET_BIND_SERVICE"]` |
@@ -6377,10 +6404,10 @@ PSA 将官方《Pod Security Standards（PSS）》固化为三个标准安全级
 
 ### 12.2.2 实施方式：命名空间标签与 `v1.38` 版本锁定
 
-PSA 通过给 **Namespace 打标签** 生效，包含三个**动作**（可同时叠加使用）：
+PSA 通过给 **Namespace 打标签**生效，包含三个**动作**（可同时叠加使用）：
 
 | 动作标签 | 违规行为 | 典型用途 |
-|---|---|---|
+|:---|:---|:---|
 | `pod-security.kubernetes.io/enforce` | **直接拒绝创建**（返回 `403 Forbidden`） | 已经改造合规的命名空间强卡红线 |
 | `pod-security.kubernetes.io/audit` | 允许创建，但写入 **API Server 审计日志** | 存量业务盘点与长期安全合规追踪 |
 | `pod-security.kubernetes.io/warn` | 允许创建，但向客户端终端返回 **Warning 警告** | 开发者联调提示与上线前灰度观察 |
@@ -6424,6 +6451,7 @@ privileged (container "bad" must not set securityContext.privileged=true)
 过去多年，PSA 只能管“Pod 安全”这一件事；如果想强制实施“**所有业务镜像必须来自公司内网 Harbor**”“**禁止使用 `:latest` 标签**”“**所有 Deployment 至少 2 副本**”这类组织级策略，唯一办法是部署外部 `ValidatingAdmissionWebhook`（例如 Kyverno 或 OPA Gatekeeper）。
 
 但外部 Webhook 有三个绕不开的工程痛点：
+
 1. **网络延迟与可用性放大**：每次 API 写请求都要跨网络调一次外部策略 Pod；一旦 Webhook Pod 崩溃且配置了 `failurePolicy: Fail`，**整个集群控制面都可能锁死**（甚至连修复 Webhook 自己的更新都被拦住！）。
 2. **TLS 证书运维负担**：Webhook Server 必须持续维护与轮换自签 TLS 证书及 `caBundle`。
 3. **资源开销**：为了保证控制面高可用，策略控制器本身往往需要多副本 HA 部署与监控。
@@ -6488,7 +6516,7 @@ spec:
 ### 12.3.4 全景对比：PSA vs CEL 原生策略 vs Webhook（Kyverno / OPA）
 
 | 对比维度 | 内置 PSA | `ValidatingAdmissionPolicy`（CEL） | Kyverno / OPA Gatekeeper |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **执行位置** | `kube-apiserver` 进程内 | `kube-apiserver` 进程内 | 外部 Webhook Pod（HTTP 回调） |
 | **延迟与故障域** | 极低，无外部依赖 | **极低（微秒/毫秒级），零控制面锁死风险** | 相对较高，需保障 Webhook HA 与证书 |
 | **策略语言** | 预置 3 级别（不可自定义） | **CEL 表达式**（简洁强类型，非图灵完备） | Kyverno：YAML 声明式；OPA：Rego（表达力极强） |
@@ -6498,8 +6526,9 @@ spec:
 | **策略报告/CLI** | 靠 `audit`/`warn` | 轻量原生 | 生态完善（`PolicyReport` CRD、CI 离线测试） |
 
 > **选型决策逻辑**：
+>
 > - **第一层（必开）**：用内置 **PSA** 定死 Pod 安全底线（`baseline` / `restricted` + 锁定 `v1.38`）。
-> - **第二层（优先）**：纯资源校验规则（镜像仓库白名单、禁 `:latest`、必带 `limits`、命名规范）优先用 **原生 `ValidatingAdmissionPolicy`（CEL）**，性能最优、运维零负担。
+> - **第二层（优先）**：纯资源校验规则（镜像仓库白名单、禁 `:latest`、必带 `limits`、命名规范）优先用**原生 `ValidatingAdmissionPolicy`**（CEL），性能最优、运维零负担。
 > - **第三层（按需）**：需要自动注入/生成资源（Mutate/Generate）、跨资源查外部数据、校验 Cosign 镜像签名或统一合规大盘报告时，再引入 **Kyverno**（YAML 友好，上手快）或 **OPA Gatekeeper**（跨云/微服务统一 Rego 策略复用）。
 
 #### 进阶技巧：`matchConditions` 豁免与 Kyverno 对照示例
@@ -6639,7 +6668,7 @@ spec:
 **关键字段速查表**：
 
 | 字段 | 作用与防什么 | 生产标准建议 |
-|---|---|---|
+|:---|:---|:---|
 | `runAsNonRoot: true` + `runAsUser: 1000` | 禁止 UID 0 启动并明确固定非特权 UID，防 root 权限滥用 | **必填组合**（单写 `runAsUser` 易被改回 0；单写 `runAsNonRoot` 对默认 root 镜像会启动失败） |
 | `readOnlyRootFilesystem: true` | 容器镜像层只读，防恶意写入/篡改二进制 | 搭配 `emptyDir`（挂载 `/tmp`、`/var/cache`）使用 |
 | `capabilities.drop: ["ALL"]` | 剥离 `SYS_ADMIN`、`NET_RAW` 等高危内核能力 | 搭配 `add: ["NET_BIND_SERVICE"]`（若非必要，端口改用 8080 连 add 都不需要） |
@@ -6702,6 +6731,7 @@ flowchart LR
 > **根因**：官方基础镜像 `nginx:1.27` 的 `Dockerfile` 默认 `USER root`（因为需要写 `/var/cache/nginx`、`/var/run/nginx.pid` 并绑定 80 端口）。只写 `runAsNonRoot: true` 而不更换镜像或设置非特权 `runAsUser`，`kubelet` 在启动容器时会直接拦截。
 >
 > **修复方案（按推荐优先级）**：
+>
 > 1. **首选**：改用非 root 官方镜像（如 `nginxinc/nginx-unprivileged:1.27`，默认以 UID `101` 监听 `8080` 端口），同时为 `/var/cache/nginx` 与 `/var/run` 挂载可写 `emptyDir`。
 > 2. **备选**：若为短期难以改造的遗留 root 镜像，优先评估是否可启用 `hostUsers: false`（User Namespace 隔离）；否则将该老应用临时放入独立命名空间并设置为 `enforce=baseline` + `warn=restricted`，制定限期改造计划，**绝不为单个老应用把整个生产命名空间降级成 `privileged`**！
 
@@ -6709,7 +6739,7 @@ flowchart LR
 #### 准入与容器安全故障速查表
 
 | 报错关键词 / 现象 | 高概率根因 | 第一时间定位与修复 |
-|---|---|---|
+|:---|:---|:---|
 | `violates PodSecurity "baseline:v1.38"` | 命名空间开启了 `enforce=baseline`，清单含 `privileged`/`hostPath`/`hostNetwork` 等 | 按报错提示逐项移除高危字段，确需特权的系统组件迁移至专属 ns |
 | `violates PodSecurity "restricted:v1.38"` | 缺少 `runAsNonRoot`/`allowPrivilegeEscalation: false`/`drop: ["ALL"]`/`seccompProfile` | 对照 §12.4.1 模板补齐 Pod/容器级 `securityContext` |
 | `CreateContainerConfigError`（runAsNonRoot） | 设了 `runAsNonRoot: true`，但基础镜像默认 `USER root` 且未指定非零 UID | 更换 unprivileged 镜像或显式设非零 `runAsUser` 并挂载可写 `emptyDir` |
@@ -6746,13 +6776,13 @@ flowchart LR
 1. 准入控制在请求处理流程的哪个位置？“补默认值”和“拒绝请求”分别是哪类控制器？为什么 Mutating 必须排在 Validating 之前？
 
     > ✅ **查看参考答案**
-    > 准入控制位于认证和授权之后、对象持久化写入 `etcd` 之前（§12.1.1）。“补默认值”是 **Mutating（修改型）**控制器（如 `LimitRange` 填默认 `requests`、`ServiceAccount` 挂 Token）；“拒绝请求”是 **Validating（校验型）**控制器（如 `ResourceQuota` 超限、PSA 违规、CEL 策略拦截）。Mutating 必须排在 Validating 之前，因为校验需要针对“已经修改定型的最终对象”执行，既防止未补默认值前误拒，也防止 Mutating 注入的内容（如 Sidecar 容器）绕过安全检查。
+    > 准入控制位于认证和授权之后、对象持久化写入 `etcd` 之前（§12.1.1）。“补默认值”是 **Mutating**（修改型）控制器（如 `LimitRange` 填默认 `requests`、`ServiceAccount` 挂 Token）；“拒绝请求”是 **Validating**（校验型）控制器（如 `ResourceQuota` 超限、PSA 违规、CEL 策略拦截）。Mutating 必须排在 Validating 之前，因为校验需要针对“已经修改定型的最终对象”执行，既防止未补默认值前误拒，也防止 Mutating 注入的内容（如 Sidecar 容器）绕过安全检查。
 
 
 2. 第 7 章的 `exceeded quota` 报错，是哪道门拦下的？为什么不是授权问题？
 
     > ✅ **查看参考答案**
-    > 是第三道门——**准入控制（Admission）**拦下的（§12.1.2）。用户已经通过了身份验证（认证）并拥有创建 Pod 的 RBAC 权限（授权），但在写入 `etcd` 前被 `ResourceQuota`（Validating 准入控制器）检查出命名空间累计资源超出上限，因此以 `Forbidden / exceeded quota` 拒绝。
+    > 是第三道门——**准入控制**（Admission）拦下的（§12.1.2）。用户已经通过了身份验证（认证）并拥有创建 Pod 的 RBAC 权限（授权），但在写入 `etcd` 前被 `ResourceQuota`（Validating 准入控制器）检查出命名空间累计资源超出上限，因此以 `Forbidden / exceeded quota` 拒绝。
 
 
 3. `baseline` 和 `restricted` 的核心区别是什么？生产默认推荐哪个？为什么要给 PSA 标签加 `enforce-version=v1.38`？
@@ -6782,10 +6812,11 @@ flowchart LR
 7. 相比传统的 Kyverno / OPA Webhook，Kubernetes 原生 `ValidatingAdmissionPolicy`（CEL）最大的三个优势是什么？什么场景下仍需要外部策略引擎？
 
     > ✅ **查看参考答案**
-    > 三大优势：① **进程内执行，极低延迟**（无需跨网络调 HTTP Webhook）；② **高可用与零死锁风险**（不依赖外部策略 Pod 存活，避免 `failurePolicy: Fail` 锁死控制面）；③ **零证书运维与零额外组件**（无需维护 TLS 轮换与 `caBundle`）（§12.3.1）。当需要 **Mutate（自动注入/改写字段）**、**Generate（自动派生配套资源）**、**外部网络校验（如验证 Cosign 镜像签名）**或完整 `PolicyReport` 合规报告时，仍需引入 Kyverno 或 OPA Gatekeeper（§12.3.4）。
+    > 三大优势：① **进程内执行，极低延迟**（无需跨网络调 HTTP Webhook）；② **高可用与零死锁风险**（不依赖外部策略 Pod 存活，避免 `failurePolicy: Fail` 锁死控制面）；③ **零证书运维与零额外组件**（无需维护 TLS 轮换与 `caBundle`）（§12.3.1）。当需要 **Mutate（自动注入/改写字段）**、**Generate（自动派生配套资源）**、**外部网络校验**（如验证 Cosign 镜像签名）或完整 `PolicyReport` 合规报告时，仍需引入 Kyverno 或 OPA Gatekeeper（§12.3.4）。
 
 
 > 🎯 **CKA 考点标注（域 1/2/3 · 准入与容器安全）**
+>
 > - **必考操作**：`kubectl label ns <ns> pod-security.kubernetes.io/enforce=baseline`（含 `enforce-version=v1.38`）、编写 `SecurityContext` 加固组合、创建 `docker-registry` Secret 并挂载 `imagePullSecrets`、阅读/应用 `ValidatingAdmissionPolicy`（CEL）与 Binding
 > - **必考机制**：Mutating → Validating 顺序、PSA 三级别三动作与版本锁定、CEL 原生策略 vs Webhook 选型、`runAsNonRoot` + `runAsUser` + `drop: ["ALL"]` + `seccompProfile: RuntimeDefault`
 > - **高频场景题**：按 `restricted` 标准加固 Pod、排查老镜像在 PSA 命名空间下启动失败、用 CEL 禁止 `:latest` 镜像或强制指定仓库前缀
@@ -6867,6 +6898,7 @@ flowchart TB
 ### 13.2.2 证书过期为什么等于集群瘫痪？
 
 因为 Kubernetes 组件之间采用**双向 TLS（mTLS）**：任何一方证书过期，对端校验都会立刻报错 `x509: certificate has expired or is not yet valid` 并中断连接。
+
 - **`apiserver.crt` 过期**：`kubectl`、调度器、控制器、`kubelet` 全部断连 → **整个集群完全失联瘫痪**。
 - **`etcd/server.crt` 或 `peer.crt` 过期**：`apiserver` 无法读写状态、`etcd` 节点间 Raft 心跳断开 → **集群只读或不可用**。
 - **`kubelet` 证书过期**：仅影响该台节点的上报与 `exec`/`logs` 代理（现代 `kubeadm` 集群默认已开启 `kubelet` 客户端证书自动轮换）。
@@ -6933,6 +6965,7 @@ resources:
 ```
 
 **四个核心运行机制**：
+
 1. **`providers` 顺序决定读写语义**：永远使用**列表第一项**加密新写入的数据；读取时按列表顺序逐个尝试解密。因此 `aescbc` 加密写入，`identity` 兜底解密存量明文。
 2. **只加密新写入的数据**：启用后存量旧 Secret 仍为明文，必须执行一次全量重写触发加密：
    `kubectl get secrets --all-namespaces -o json | kubectl replace -f -`
@@ -7000,7 +7033,7 @@ resources:
 **加密 Provider 选型对比**：
 
 | Provider | 安全性 | 性能 | 密钥轮换复杂度 | 适用场景 |
-|---|---|---|---|---|
+|:---|:---|:---:|:---|:---|
 | `identity` | 无（明文落盘） | 最高 | — | 仅作存量兜底放在 `providers` 最末尾 |
 | `aescbc` | 中（密钥在本地文件） | 高 | 高（手动改文件 + 全量重写） | 教学实验（实验 09 Lab 9）、隔离内网小集群 |
 | `secretbox` | 中（XSalsa20-Poly1305） | 极高 | 高（同样是本地静态密钥） | 比 `aescbc` 更现代的本地静态加密算法 |
@@ -7070,7 +7103,7 @@ flowchart LR
 
 ### 13.5.3 生产合规 `audit-policy.yaml` 策略示例
 
-规则按**从上到下、首次命中即生效（First-Match）**执行——因此高优降噪与敏感规则要放上面，兜底放最下面：
+规则按**从上到下、首次命中即生效**（First-Match）执行——因此高优降噪与敏感规则要放上面，兜底放最下面：
 
 ```yaml
 apiVersion: audit.k8s.io/v1
@@ -7150,7 +7183,7 @@ flowchart TB
 **CIS（Center for Internet Security）Kubernetes Benchmark** 是业界公认的集群加固合规标准，运维团队通常使用开源扫描器 **`kube-bench`** 一键自动化核对数百项配置：
 
 | 检查域 | 关键核查项（生产必须通过项） | 核查目标 |
-|---|---|---|
+|:---|:---|:---|
 | **Control Plane 文件权限** | `/etc/kubernetes/manifests/*.yaml`、`admin.conf`、`scheduler.conf` 权限为 `600`（仅 root 可读写）；`/etc/kubernetes/pki/*.key` 为 `600` | 防止普通宿主机用户窃取核心凭据 |
 | **`kube-apiserver`** | `--anonymous-auth=false`；`--authorization-mode=Node,RBAC`；禁用 `AlwaysAllow`；开启 `--encryption-provider-config`；开启审计日志与日志轮转 | 杜绝未认证入口、保障静态加密与留痕 |
 | **`etcd`** | `--client-cert-auth=true`、`--peer-client-cert-auth=true`、`--auto-tls=false`、数据目录 `/var/lib/etcd` 权限 `700` 且属主 `etcd` | 强制双向 TLS，保护核心状态文件 |
@@ -7167,6 +7200,7 @@ flowchart TB
 > **根因**：存量 `etcd` 中的 Secret 仍是未加密的明文格式；删掉 `identity: {}` 兜底项后，`kube-apiserver` 强行尝试用 `aescbc` 去解密明文数据导致直接解析失败，进而引发核心控制器全线异常。更严重的是，**若后续误删了密钥文件，哪怕是已经加密过的 Secret 也永远无法解密！**
 >
 > **安全恢复与防坑铁律**：
+>
 > 1. 在控制面宿主机立即编辑 `/etc/kubernetes/enc/enc.yaml`，**补回 `- identity: {}` 到 `providers` 列表最末尾**（切勿改动原有 `aescbc` 密钥值！）。
 > 2. 保存后静态 Pod 若未立即重载，用 `crictl ps` 找到并重建 `kube-apiserver` 容器（或临时移出/移回 manifest）。
 > 3. 恢复后再执行全量重写让存量 Secret 逐个平滑转为密文；**密钥轮换必须“先加新密钥放首位 → 全量重写 → 确认无旧前缀后再淘汰旧密钥”**。
@@ -7189,7 +7223,7 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 #### 常见集群安全与加密故障速查表
 
 | 报错关键词 / 现象 | 高概率根因 | 第一时间定位与修复 |
-|---|---|---|
+|:---|:---|:---|
 | `x509: certificate has expired or is not yet valid` | 组件证书或 `kubeconfig` 客户端证书已过 1 年有效期 | `kubeadm certs check-expiration`；逐台控制面 `renew all` 并更新 `~/.kube/config` |
 | `x509: certificate signed by unknown authority` | 客户端信任了错误的 CA（如重装集群后复用旧 kubeconfig） | 核对 `~/.kube/config` 的 `certificate-authority-data` 与 `/etc/kubernetes/pki/ca.crt` |
 | `x509: certificate is valid for ..., not ...` | 新增了 LB VIP / 域名，但 `apiserver.crt` 的 SAN 未包含 | `openssl x509 -noout -ext subjectAltName` 检查，补充 `certSANs` 后重签 |
@@ -7198,6 +7232,7 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 | `Secret` 明文意外出现在日志或 Git 历史中 | 对 `secrets` 开了 `RequestResponse` 审计，或将明文 YAML 提交代码库 | 审计立即降级为 `Metadata`；**轮换全部泄露凭据**并接入 External Secrets/Vault |
 
 > ⚠️ **Secret 管理三大反模式（生产严禁）**
+>
 > 1. **把明文 Secret YAML 提交进 Git**：即使删掉最新提交，历史 commit 中依然留存（应结合 SOPS / Sealed Secrets / External Secrets Operator，见第 8 章）。
 > 2. **执行 `kubectl apply` 写入含密码的对象**：`kubectl.kubernetes.io/last-applied-configuration` 注解会额外保存一份明文副本。
 > 3. **在 `audit-policy.yaml` 中记录 `secrets` 请求体**：直接把密码同步进了集中式日志平台，彻底击穿静态加密防线。
@@ -7211,10 +7246,10 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 
 - **Lab 1（查看证书目录）**：登录控制面节点逐一对照 `/etc/kubernetes/pki/` 下的三大 CA 与叶子证书，建立实物感知
 - **Lab 9（集群安全加固综合）**：
-  1. 执行 `kubeadm certs check-expiration` 查看证书有效期并演示续期；
-  2. 动手配置 `EncryptionConfiguration`（`aescbc` + `identity: {}`），修改 `kube-apiserver` 清单启用加密；
-  3. **进入 `etcd` 容器内运行 `etcdctl get`**，亲眼见证 `k8s:enc:aescbc:v1:key1:` 密文前缀；
-  4. 核对 `/var/lib/kubelet/config.yaml` 的 `anonymous.enabled: false` 与 Webhook 模式。
+    1. 执行 `kubeadm certs check-expiration` 查看证书有效期并演示续期；
+    2. 动手配置 `EncryptionConfiguration`（`aescbc` + `identity: {}`），修改 `kube-apiserver` 清单启用加密；
+    3. **进入 `etcd` 容器内运行 `etcdctl get`**，亲眼见证 `k8s:enc:aescbc:v1:key1:` 密文前缀；
+    4. 核对 `/var/lib/kubelet/config.yaml` 的 `anonymous.enabled: false` 与 Webhook 模式。
 
 > **教学建议**：实操 Lab 9 前务必先备份 `/etc/kubernetes/manifests/kube-apiserver.yaml` 到 `/tmp/`——修改静态 Pod 清单一旦写错缩进，`kubectl` 会瞬间失联，必须靠宿主机文件备份与 `crictl logs` 排障。
 
@@ -7275,6 +7310,7 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 
 
 > 🎯 **CKA 考点标注（域 1 架构与安全 · 25% & 域 5 排障 · 30%）**
+>
 > - **必考命令**：`kubeadm certs check-expiration`、`kubeadm certs renew all`、`kubeadm init phase kubeconfig admin`、`etcdctl snapshot save / restore`（第 14 章深化）、`crictl ps / logs`（apiserver 挂掉时绕过 kubectl 排障）
 > - **必考机制**：三大 CA 信任链与过期影响、`EncryptionConfiguration`（`aescbc` / `kms` v2 / `identity: {}` 兜底）、`kubelet` 安全基线（禁匿名 + Webhook）、审计日志四阶段与四级别、CIS 基线核查
 > - **高频场景题**：控制面证书即将过期执行全量续期、为集群启用 `etcd` 静态加密并进容器用 `etcdctl` 验证密文前缀、检查与加固 `kubelet` 配置
@@ -7295,9 +7331,9 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 
 1. 说出集群运维的四大对象（节点 / 控制面 / 数据 / 版本）与“先备份、先演练”工程铁律
 2. 执行完整的节点维护窗口流程（`cordon` → `drain` → 维护 → `uncordon`），准确处理 `local storage` / PDB 阻塞 / 孤儿 Pod 等异常，并说明 PDB 在其中的保护边界
-3. 完整走查 **`kubeadm` v1.37 → v1.38 升级路径**（控制面 → Worker 逐台 → Addons 核对），解释 Kubernetes **版本偏斜策略（Version Skew Policy）**与不能跳次要版本的底层原因
+3. 完整走查 **`kubeadm` v1.37 → v1.38 升级路径**（控制面 → Worker 逐台 → Addons 核对），解释 Kubernetes **版本偏斜策略**（Version Skew Policy）与不能跳次要版本的底层原因
 4. 设计 etcd 备份策略（频率 / 保留 / 异地 / 加密 / 演练闭环），并独立走查 `etcdctl snapshot save / status / restore` 灾备恢复五步流程，说清“恢复会丢失什么”
-5. 对比**堆叠 etcd（Stacked etcd）与外部 etcd（External etcd）**两种控制面高可用拓扑，并解释 Raft 多数派为什么要求奇数节点（3 / 5 / 7）
+5. 对比**堆叠 etcd**（Stacked etcd）与**外部 etcd**（External etcd）两种控制面高可用拓扑，并解释 Raft 多数派为什么要求奇数节点（3 / 5 / 7）
 6. 区分 etcd 快照与 **Velero** 应用级灾备的职责边界，依据 RTO / RPO 矩阵规划 L1–L4 灾备等级与固定运维日历
 7. 对比 **Cluster Autoscaler vs Karpenter** 的扩缩容机制、适用场景与选型决策逻辑
 
@@ -7308,13 +7344,14 @@ kube-bench run --targets=node --check 4.2.1,4.2.2
 前 13 章接触的 `drain`、证书续期、快照备份在生产中从来不是孤立动作，而是**可审计、可回滚、有前置检查与后置验证的变更流程**。日常集群运维围绕四个核心对象展开：
 
 | 运维对象 | 例行动作 | 变更风险等级 | 关联章节 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **节点（Node）** | 维护窗口（`cordon` / `drain` / `uncordon`）、内核补丁、污点隔离、弹性扩缩 | 中（依赖多副本与 PDB） | 第 6 章、§14.2、§14.7 |
 | **控制面（Control Plane）** | 证书续期、参数调优、控制面 HA 巡检、静态 Pod 变更 | 高（影响全集群管控面） | 第 13 章、§14.5 |
 | **数据（Data）** | etcd 快照与异地归档、碎片整理、PV 快照、Velero 应用级灾备、恢复演练 | 极高（决定 RPO / RTO） | 第 10 章、§14.4、§14.5 |
 | **版本（Version）** | `kubeadm` 小版本/次版本升级、Addons（CNI / CoreDNS / Gateway API）同步升级 | 高（涉及 API 废弃与数据面重启） | §14.3 |
 
 > 💡 **核心认知：两条运维铁律**
+>
 > 1. **先备份，再动集群**：任何升级、迁移、内核变更或证书轮换前，必须先留一份刚校验通过的 etcd 快照。
 > 2. **先演练，再上生产**：升级必须在 staging 环境走完一轮并核对弃用 API；备份必须周期性在隔离环境真正做一次 `restore` 验证。**流程的价值在于“出事时有确定的退路”。**
 
@@ -7365,7 +7402,7 @@ kubectl uncordon node2
 `drain` 在生产中最常遇到四类报错，**切忌盲目加 `--force`**：
 
 | 卡住报错 / 现象 | 底层原因 | 规范处理方式 |
-|---|---|---|
+|:---|:---|:---|
 | `cannot delete DaemonSet-managed Pods` | 节点上运行着 `calico-node`、`kube-proxy`、日志采集等 DaemonSet | 加 `--ignore-daemonsets`（DaemonSet 本应保留在每台节点，直到节点关机） |
 | `cannot delete Pods with local storage` | Pod 挂载了 `emptyDir` 等本地临时卷，驱逐后卷内数据会丢失 | 确认数据为缓存/可重建临时文件后，加 `--delete-emptydir-data` |
 | `Cannot evict pod as it would violate the pod's disruption budget` | 该应用当前可用副本数已触及 PDB 下限（`ALLOWED DISRUPTIONS = 0`） | **优先排查原因**：等其他节点新 Pod 变为 `Ready` / 排查是否 `Pending`；仅在紧急止损且业务允许降级时临时调整 PDB 或使用 `--disable-eviction`（慎用） |
@@ -7373,6 +7410,7 @@ kubectl uncordon node2
 
 > ⚠️ **生产避坑：分清 `--delete-emptydir-data`、`--force` 与 `--disable-eviction`**
 > 这三个参数是“**显式确认后果**”的安全开关，绝不能当成默认习惯盲敲：
+>
 > - `--delete-emptydir-data`：确认节点上的 `emptyDir` 数据允许随 Pod 销毁；
 > - `--force`：确认无控制器托管的**裸 Pod** 删了不需要自动重建（并不会跳过 PDB 校验！）；
 > - `--disable-eviction`：改用普通 Delete API 直接删除 Pod，**完全绕过 PDB 保护**，仅在节点即将物理失联或 PDB 配置死锁时由值班负责人审批使用。
@@ -7414,7 +7452,7 @@ kubectl get pdb -A
 Kubernetes 对集群各组件之间的版本差有严格上限，称为**版本偏斜策略**（假设 `kube-apiserver` 当前处于次要版本 `v1.38`）：
 
 | 组件 | 相对 `kube-apiserver`（`v1.38`）允许的版本范围 | 核心约束说明 |
-|---|---|---|
+|:---|:---|:---|
 | **`kube-apiserver`（HA 多控制面）** | `v1.37` ~ `v1.38`（最多差 1 个次版本） | 升级控制面期间允许短暂共存 1 个次版本差 |
 | **`kube-controller-manager` / `kube-scheduler`** | `v1.37` ~ `v1.38`（**不得高于 apiserver**） | 必须与 apiserver 同版本或落后至多 1 个次版本 |
 | **`kubelet`** | `v1.35` ~ `v1.38`（**不得高于 apiserver**，最多落后 3 个次版本） | 官方自 v1.28 起放宽至 `-3`，确保大规模节点池可平滑分批升级 |
@@ -7506,7 +7544,7 @@ Worker 升级时的三层保障链：
 `kubeadm upgrade` 只负责核心控制面、`CoreDNS`、`kube-proxy` 与 `kubelet` 配置，**不会自动升级第三方 Addons**：
 
 | Addon 组件 | 升级方式与核对要点 | 风险提示 |
-|---|---|---|
+|:---|:---|:---|
 | **CNI（Calico v3.32+）** | 查阅 Calico 与 K8s v1.38 官方兼容矩阵，按 Operator / Manifest 滚动升级 | 高风险操作：升级期间可能短暂影响新建 Pod IP 分配或策略下发，须选低峰期 |
 | **CoreDNS** | `kubeadm upgrade plan` 会提示目标 CoreDNS 版本，升级后确认 `kube-system` 中副本 `Ready` 且 DNS 解析正常 | 若曾自定义过 Corefile，务必先备份 ConfigMap 防止参数冲突 |
 | **七层网关（Envoy Gateway）** | 按 Gateway API CRD 版本与 Envoy Gateway 发行说明先升 CRD、再升控制器（注：原 `ingress-nginx` 已于 2026-03 归档退役，存量集群应规划迁移） | 跨次版本先用测试 `HTTPRoute` 验证路由与 TLS |
@@ -7519,6 +7557,7 @@ Worker 升级时的三层保障链：
 - **控制面灾难性升级失败**：`kubeadm` **不支持直接 `downgrade` 降级命令**；唯一可靠的整体回滚路径是利用升级前留存的 etcd 快照恢复集群状态（§14.4），并将控制面组件静态 Pod 与二进制回退到原版本。
 
 > 🎯 **CKA 考点：升级题常见失分点**
+>
 > - 忘记先 `kubectl drain` 就直接升 Worker 的 `kubelet`（或升完忘记 `kubectl uncordon`）；
 > - 在**其余控制面节点**或 **Worker 节点**误敲 `kubeadm upgrade apply`（除首个控制面外，其余节点一律敲 **`kubeadm upgrade node`**）；
 > - 升级完 `kubelet` 包忘记执行 `systemctl daemon-reload && systemctl restart kubelet`；
@@ -7534,7 +7573,7 @@ Worker 升级时的三层保障链：
 ### 14.4.1 备份策略四要素
 
 | 决策维度 | 生产建议 | 设计依据 |
-|---|---|---|
+|:---|:---|:---|
 | **频率** | 每小时~每日定时快照 + **每次重大变更（升级/迁移/大批量改动）前**手动快照 | 控制 RPO（允许丢失的最大时间窗口） |
 | **保留** | 本地滚动保留最近 7 天 + 对象存储保留 30 天 / 月度归档 | 防磁盘打满，同时应对“潜伏数日才发现的误删/脏变更” |
 | **存放位置** | **异地独立存储**（独立于集群的 S3/OSS/MinIO 对象存储或灾备主机） | 防止控制面主机磁盘损坏或整个可用区故障导致快照陪葬 |
@@ -7660,7 +7699,7 @@ flowchart TB
 > 读图要点：无论采用哪种拓扑，**所有 `kubectl` 与 Worker 节点都只连接统一的 `--control-plane-endpoint`（VIP:6443）**。`kube-controller-manager` 与 `kube-scheduler` 内置 **Leader 选举**（同一时刻仅 1 个 Active，其余 Standby，主节点挂掉秒级切换），而 `kube-apiserver` 本身是无状态的，可全部 Active 并发承载请求。
 
 | 对比维度 | 堆叠 etcd（Stacked etcd） | 外部 etcd（External etcd） |
-|---|---|---|
+|:---|:---|:---|
 | **所需机器数** | 至少 **3 台**（控制面与 etcd 共用） | 至少 **6 台**（3 台控制面 + 3 台独立 etcd） |
 | **部署与运维复杂度** | 低（`kubeadm init --control-plane-endpoint` 原生一键集成） | 高（需单独规划、安装、升级与监控 etcd 集群） |
 | **故障耦合度** | 中：损失 1 台控制面节点，同时损失 1 个 etcd 成员 | 低：控制面节点与数据存储完全隔离，apiserver 负载波动不抢占 etcd 磁盘 IO |
@@ -7670,10 +7709,10 @@ flowchart TB
 
 ### 14.5.2 etcd Raft 共识：为什么必须是奇数节点
 
-etcd 底层使用 **Raft 共识算法**：每次写操作必须获得集群中**多数派（超过一半，即 `floor(N/2) + 1`）**节点持久化确认后才算提交。因此 `N` 节点集群最多只能容忍 `(N - 1) / 2` 台节点同时故障（向下取整）：
+etcd 底层使用 **Raft 共识算法**：每次写操作必须获得集群中**多数派**（超过一半，即 `floor(N/2) + 1`）节点持久化确认后才算提交。因此 `N` 节点集群最多只能容忍 `(N - 1) / 2` 台节点同时故障（向下取整）：
 
 | etcd 节点数 `N` | 多数派要求（Quorum） | 可容忍故障节点数 | 工程评估 |
-|---|---|---|---|
+|:---:|:---:|:---:|:---|
 | **1 节点** | 1 | **0** | 仅适合单机实验/教学 |
 | **3 节点** | 2 | **1** | **生产默认甜点值** |
 | **4 节点** | 3 | **1**（挂 2 台即失 majority） | **最差选择**：花 4 台成本，容错数与 3 节点完全一样，且写确认还更慢 |
@@ -7684,10 +7723,10 @@ etcd 底层使用 **Raft 共识算法**：每次写操作必须获得集群中**
 
 ### 14.5.3 灾备等级（RTO / RPO）与故障域设计
 
-**故障域（Failure Domain）**从小到大分为：容器 → Pod → 节点 → 机架 → 可用区（AZ）→ 区域（Region）。高可用设计的基本原则是：**任何一个单一故障域失效，都不应导致核心业务完全不可用**（控制面跨 2–3 个 AZ，核心业务 Pod 配合第 6 章 `topologySpreadConstraints` 跨 AZ 打散）。
+**故障域**（Failure Domain）从小到大分为：容器 → Pod → 节点 → 机架 → 可用区（AZ）→ 区域（Region）。高可用设计的基本原则是：**任何一个单一故障域失效，都不应导致核心业务完全不可用**（控制面跨 2–3 个 AZ，核心业务 Pod 配合第 6 章 `topologySpreadConstraints` 跨 AZ 打散）。
 
 | 灾备等级 | RTO（恢复时间目标） | RPO（数据丢失目标） | 典型实现方案 |
-|---|---|---|---|
+|:---|:---:|:---:|:---|
 | **L1 基础级** | `< 4h` | `< 24h` | 每日 etcd 快照 + 异地对象存储归档（§14.4） |
 | **L2 标准级** | `< 1h` | `< 1h` | 高频 etcd 快照 + CSI `VolumeSnapshot`（第 10 章）+ **Velero** 应用级灾备 |
 | **L3 高级** | `< 15min` | `≈ 0` | 多集群主备架构 + 数据库主从/异步复制 + 全局 DNS / GSLB 切换 |
@@ -7724,7 +7763,7 @@ flowchart LR
 把“该做的事”固定为制度化的运维日历，是避免故障累积的关键（与第 16 章 SRE 规范联动）：
 
 | 周期 | 运维巡检 / 执行项 | 达标标准与关联工具 |
-|---|---|---|
+|:---:|:---|:---|
 | **每日** | 告警收敛巡检、CrashLoop / Pending 异常 Pod 扫描、备份任务成功状态核对 | Prometheus / Alertmanager + 自动化巡检，确认无静默失败的备份 |
 | **每周** | 节点 CPU/内存利用率与 `requests` 水位复盘、磁盘/inode 与容器镜像垃圾清理趋势 | `kubectl top` + Grafana 容量大盘；防止触发 `DiskPressure` 驱逐 |
 | **每月** | **控制面证书有效期检查**、etcd DB 大小监控与必要时的碎片整理（defrag） | 剩余 `< 90 天` 启动续期（`kubeadm certs check-expiration`，见第 13 章与实验 12 Lab 4）；etcd DB 默认配额 2 GiB，接近上限及时告警清理历史 revision |
@@ -7745,7 +7784,7 @@ flowchart LR
 第 7 章讲解了 **Pod 级**扩缩容（HPA / VPA / In-Place Vertical Scaling）；当集群所有节点都塞满、新 Pod 因 `Insufficient cpu/memory` 卡在 `Pending` 时，就需要**节点级**自动扩缩器按需拉起或回收云主机节点。目前主流方案有 **Cluster Autoscaler（CA）** 与 **Karpenter**：
 
 | 对比维度 | Cluster Autoscaler（CA） | Karpenter |
-|---|---|---|
+|:---|:---|:---|
 | **底层调度抽象** | 绑定云厂商预定义的**节点组（NodeGroup / ASG / MIG）** | **无节点组（Group-less）**：直接监听 Pending Pod 需求，按需实时挑选最优机型 |
 | **机型与 Spot 混部灵活性** | 较低：通常需为不同 CPU/内存/GPU/架构维护多个独立节点组 | 极高：通过 `NodePool` + `EC2NodeClass` 等声明约束，自动匹配最便宜且刚好的实例规格（含 Spot/按量混部） |
 | **扩容速度** | 较慢（需经过云厂商 ASG 扩组 → 节点注册链路，常需 2–4 分钟） | 快（直调云实例 API，通常 40–60 秒拉起并就绪，适合突发大流量与 AI 批处理） |
@@ -7828,10 +7867,11 @@ flowchart LR
 7. Cluster Autoscaler 与 Karpenter 在扩缩容机制上最核心的区别是什么？分别适合什么场景？
 
     > ✅ **查看参考答案**
-    > Cluster Autoscaler 绑定云厂商预定义的**节点组（ASG/MIG）**进行扩缩，多云兼容性最成熟，适合节点规格规整的通用托管集群；Karpenter 采用**无节点组（Group-less）**设计，直接根据 Pending Pod 需求实时挑选最优机型与 Spot 实例，扩容更快且内置碎片整合（Consolidation）降本能力，适合流量剧烈波动、重度使用 Spot 或异构 GPU 混部的集群（§14.7.1）。
+    > Cluster Autoscaler 绑定云厂商预定义的**节点组**（ASG/MIG）进行扩缩，多云兼容性最成熟，适合节点规格规整的通用托管集群；Karpenter 采用**无节点组**（Group-less）设计，直接根据 Pending Pod 需求实时挑选最优机型与 Spot 实例，扩容更快且内置碎片整合（Consolidation）降本能力，适合流量剧烈波动、重度使用 Spot 或异构 GPU 混部的集群（§14.7.1）。
 
 
 > 🎯 **CKA 考点标注（域 1 架构与配置 25% · 域 5 排障 30%）**
+>
 > - **必考命令**：`etcdctl snapshot save / status / restore`、`kubeadm upgrade plan / apply / node`、`kubectl cordon / drain / uncordon`、`kubectl get pdb -A`
 > - **必考流程**：etcd 备份恢复五步（CKA 极高频实操题）、`kubeadm` 控制面与 Worker 升级顺序（**记住只有首控制面用 `apply`，其余一律用 `node`**）、节点维护窗口四步曲
 > - **必考概念**：版本偏斜策略（`±1` 次版本升级禁止跳级）、堆叠 vs 外部 etcd、Raft 奇数节点与 `--control-plane-endpoint`
@@ -7854,7 +7894,7 @@ flowchart LR
 2. 明确区分实时快照（`metrics-server` / `kubectl top`）与生产监控栈（Prometheus 体系）的定位边界与选型逻辑
 3. 画出 **OpenTelemetry + Prometheus + Loki + Tempo + Grafana** 现代云原生可观测性全景架构图，并说明 `traceID` 如何打通三信号关联
 4. 掌握 `ServiceMonitor` 采集模型与核心 `PromQL` 查询思路（计数器 `rate()`、按标签聚合与告警防抖 `for:`）
-5. 解释 Kubernetes 的日志铁律（`stdout/stderr` 落盘路径）并对比 **DaemonSet 采集 vs Sidecar 采集** 的架构取舍
+5. 解释 Kubernetes 的日志铁律（`stdout/stderr` 落盘路径）并对比 **DaemonSet 采集 vs Sidecar 采集**的架构取舍
 6. 区分 **Events（事件）** 与 **Audit Logs（审计日志）** 的来源、生命周期与安全合规用途
 7. 依据 **RED / USE 方法论**设计分层监控指标与 Alertmanager 告警收敛策略，避免“告警风暴”
 
@@ -7900,7 +7940,7 @@ flowchart TB
 > 读图要点：**四大信号不是四个孤岛，而是互相跳转的证据网**——告警（Metrics）发现延迟飙升 → 查事件（Events）确认是否有 Pod 重启/驱逐/拉镜像失败 → 下钻日志（Logs）拿报错堆栈与 `traceID` → 打开追踪（Traces）火焰图一眼锁定拖慢请求的下游依赖或慢 SQL。
 
 | 信号类型 | 核心回答问题 | 数据形态与成本 | 典型工具 | CKA 考试相关性 |
-|---|---|---|---|---|
+|:---|:---|:---|:---|:---|
 | **指标（Metrics）** | “现在和过去趋势如何？” | 聚合数值时序，存储成本低，适合长期保留与告警 | `kubectl top` / Prometheus | `kubectl top` 必考；Prometheus 了解 |
 | **日志（Logs）** | “应用内部具体说了什么？” | 非结构化/JSON 文本，体积大，需分级与轮转 | `kubectl logs` / Loki / ES | **`kubectl logs --previous` 必考** |
 | **追踪（Traces）** | “一次跨服务请求慢在哪？” | 树状 Span 链路，按比例采样降低开销 | OpenTelemetry / Tempo / Jaeger | 生产必备（非 CKA 直接考题） |
@@ -7919,7 +7959,7 @@ flowchart TB
 Kubernetes 生态里存在两条完全不同的指标链路，很多初学者容易混淆：
 
 | 对比维度 | `metrics-server` | Prometheus 体系 |
-|---|---|---|
+|:---|:---|:---|
 | **核心定位** | 集群内**实时资源快照**（Core Metrics API：`metrics.k8s.io`） | **生产级时序监控平台**（自定义/业务/集群全量指标） |
 | **数据保留期** | **不落盘、无历史**（仅保留内存中最近约 1 分钟窗口） | 长期持久化（本地 TSDB + 远程对象存储 Thanos/Mimir/VM） |
 | **指标粒度** | 仅节点与 Pod/容器级 CPU、内存当前值 | 节点、Pod、cAdvisor、API Server、etcd、应用业务 QPS/延迟/错误率 |
@@ -8030,6 +8070,7 @@ kubectl logs <pod> --since=10m            # 只看最近 10 分钟输出
 ```
 
 **必须牢记两个边界**：
+
 1. 容器崩溃重启后，`kubectl logs <pod>` 只能看到**新启动的当前容器**输出；要看崩溃前的报错堆栈，必须加 **`--previous`**（简写 `-p`）。
 2. Pod 一旦被删除，节点上的容器日志文件会被垃圾回收，**`kubectl logs` 彻底失效**——这就是生产必须把日志“送出集群”集中存储的根本原因。
 
@@ -8044,12 +8085,12 @@ Kubernetes 约定：**容器直接把日志输出到 `stdout` / `stderr`**（推
   → kubelet 对外提供 kubectl logs 读取接口；日志采集 DaemonSet 统一尾随读取
 ```
 
-> **核心原则**：**“打日志 = 打 `stdout/stderr`”**。把日志写进容器内普通文件（或 `emptyDir`）会导致无法被 `kubectl logs` 直接查看，且容易写满节点磁盘触发 `DiskPressure` 驱逐。
+> **核心原则**：“**打日志 = 打 `stdout/stderr`**”。把日志写进容器内普通文件（或 `emptyDir`）会导致无法被 `kubectl logs` 直接查看，且容易写满节点磁盘触发 `DiskPressure` 驱逐。
 
 ### 15.3.3 两种集中采集模式对比
 
 | 维度 | DaemonSet 模式（节点级 · 主流默认） | Sidecar 模式（Pod 级 · 特殊场景） |
-|---|---|---|
+|:---|:---|:---|
 | **架构形态** | 每节点运行 1 个采集器（OTel Collector / Grafana Alloy / Vector / Fluent Bit），读取 `/var/log/containers/` | 每个业务 Pod 内多挂载 1 个辅助容器（或原生 Sidecar），共享 `emptyDir` 读取业务文件日志 |
 | **应用侵入性** | **零侵入**：业务只需写 `stdout/stderr`，运维统一纳管全集群 | 需修改每个工作负载 YAML 注入 Sidecar |
 | **资源开销** | 低（按节点数线性增长，与 Pod 密度解耦） | 高（随 Pod 数量翻倍，且多容器管理复杂） |
@@ -8062,8 +8103,8 @@ Kubernetes 约定：**容器直接把日志输出到 `stdout` / `stderr`**（推
 - **结构化与分级**：输出单行 JSON（含 `ts`、`level`、`msg`、`trace_id`、`service`），严格区分 `ERROR / WARN / INFO / DEBUG`，生产默认关闭 `DEBUG` 防日志爆炸。
 - **敏感信息脱敏**：严禁打印密码、Token、身份证号、银行卡号或完整的 Secret 内容。
 - **集中存储选型**：
-  - **Grafana Loki**：号称“日志界的 Prometheus”，**只对低基数标签（如 `namespace`、`app`、`env`）建索引，不对全文建倒排索引**，日志块压缩直存 S3/OSS 对象存储——存储成本仅为 ELK 的 `1/5–1/10`，且与 Grafana/Prometheus/Tempo 原生无缝下钻，是现代云原生首选。
-  - **Elasticsearch / OpenSearch（ELK）**：全文倒排索引极强，适合超复杂 ad-hoc 关键词模糊搜索、审计取证与长文本分析，但集群内存/磁盘与运维成本显著更高。
+    - **Grafana Loki**：号称“日志界的 Prometheus”，**只对低基数标签（如 `namespace`、`app`、`env`）建索引，不对全文建倒排索引**，日志块压缩直存 S3/OSS 对象存储——存储成本仅为 ELK 的 `1/5–1/10`，且与 Grafana/Prometheus/Tempo 原生无缝下钻，是现代云原生首选。
+    - **Elasticsearch / OpenSearch（ELK）**：全文倒排索引极强，适合超复杂 ad-hoc 关键词模糊搜索、审计取证与长文本分析，但集群内存/磁盘与运维成本显著更高。
 
 ```logql
 # Loki LogQL 典型排障查询：过滤 prod 命名空间 order-api 最近 5xx 错误 JSON 日志
@@ -8144,7 +8185,7 @@ flowchart TB
     style GRAF fill:#F5F5F5,stroke:#666666,stroke-width:2px
 ```
 
-> 读图要点：**OTel Collector 是解耦核心**——应用代码只向 Collector 输出一种标准协议（OTLP），后续无论底层后端从 Jaeger 换成 Tempo，还是从 ES 换成 Loki，**业务代码零改动**。同时 Collector 的 **`k8sattributes` 处理器**会自动给遥测数据打上 `namespace`、`pod`、`node`、`deployment` 标签，**尾部采样（Tail Sampling）**则可做到“正常 200ms 请求只留 1%，所有报错或慢请求 100% 保留”。
+> 读图要点：**OTel Collector 是解耦核心**——应用代码只向 Collector 输出一种标准协议（OTLP），后续无论底层后端从 Jaeger 换成 Tempo，还是从 ES 换成 Loki，**业务代码零改动**。同时 Collector 的 **`k8sattributes` 处理器**会自动给遥测数据打上 `namespace`、`pod`、`node`、`deployment` 标签，**尾部采样**（Tail Sampling）则可做到“正常 200ms 请求只留 1%，所有报错或慢请求 100% 保留”。
 
 ### 15.5.2 OTel Collector 最小管道配置与 LGTM 关联闭环
 
@@ -8187,7 +8228,7 @@ service:
 - **Logs → Traces**：在 Loki 看到 `NullPointerException` 或超时日志时，通过日志字段里的 `trace_id` 反向还原整条跨服务调用链。
 
 | 查询语言 | 对应后端 | 擅长场景 | 极简示例 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **PromQL** | Prometheus / Mimir | 趋势曲线、聚合统计、SLA/告警阈值 | `rate(http_requests_total{status=~"5.."}[5m])` |
 | **LogQL** | Grafana Loki | 关键字过滤、JSON 字段提取、错误聚类 | `{namespace="prod"} \|= "timeout" \| json` |
 | **TraceQL** | Grafana Tempo | 按服务、耗时或错误状态筛选跨链路火焰图 | `{status=error && duration>1s}` |
@@ -8201,7 +8242,7 @@ service:
 监控最忌“把所有指标全堆到大盘上”。生产设计应遵循两套业界经典模型，按层级拆解：
 
 | 方法论 | 适用层级 | 核心指标定义 | Kubernetes 典型映射 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **RED**（面向服务/请求） | 微服务、Gateway、API、前端 | **R**ate（请求速率/QPS）、**E**rrors（错误率）、**D**uration（延迟分布 P50/P95/P99） | `http_requests_total`、`http_request_duration_seconds_bucket`、Envoy Gateway 指标 |
 | **USE**（面向资源/节点） | Node、CPU、内存、磁盘、网络、etcd | **U**tilization（利用率）、**S**aturation（饱和度/排队）、**E**rrors（硬件/系统错误） | CPU Throttling、磁盘 IO wait、内存 Working Set / Limit、网络丢包、etcd fsync 延迟 |
 
@@ -8212,13 +8253,13 @@ service:
 “每天收 200 条微信/钉钉告警”等于没有告警（工程师会直接免打扰）。生产 Alertmanager 必须落实四条收敛规则：
 
 1. **分级路由（只把“可立即行动的症状”半夜叫人）**：
-   - **P0 / Critical（电话/短信，立即醒来）**：直接面向用户的 SLO 违背（如核心支付 5xx 错误率 > 1% 持续 5m、多控制面集群 API 不可用、磁盘即将 100% 写满）。
-   - **P1 / Warning（IM 群通知，工作时间处理）**：预测性/局部风险（如单节点 CPU 持续高水位、证书剩余 < 30 天、某非核心 Pod 重启次数增加）。
-   - **Info / Ticket（自动建单或大盘巡检，不弹窗）**：容量趋势、低优先级配置漂移。
+    - **P0 / Critical（电话/短信，立即醒来）**：直接面向用户的 SLO 违背（如核心支付 5xx 错误率 > 1% 持续 5m、多控制面集群 API 不可用、磁盘即将 100% 写满）。
+    - **P1 / Warning（IM 群通知，工作时间处理）**：预测性/局部风险（如单节点 CPU 持续高水位、证书剩余 < 30 天、某非核心 Pod 重启次数增加）。
+    - **Info / Ticket（自动建单或大盘巡检，不弹窗）**：容量趋势、低优先级配置漂移。
 2. **防抖动延迟（`for:`）**：所有告警规则必须设置合理的 `for` 窗口（如 `for: 5m`），避免瞬时毛刺误报。
 3. **Alertmanager 分组与抑制（`group_by` & `inhibit_rules`）**：
-   - **分组**：按 `cluster`、`namespace`、`alertname` 聚合，节点宕机时合并为 **1 条消息**而不是 50 条 Pod 告警。
-   - **抑制**：当触发 `NodeNotReady` 时，自动抑制该节点上所有衍生的 `PodPending` / `ContainerDown` 告警（只报根因，不报连带噪音）。
+    - **分组**：按 `cluster`、`namespace`、`alertname` 聚合，节点宕机时合并为 **1 条消息**而不是 50 条 Pod 告警。
+    - **抑制**：当触发 `NodeNotReady` 时，自动抑制该节点上所有衍生的 `PodPending` / `ContainerDown` 告警（只报根因，不报连带噪音）。
 4. **基于症状而非原因（SLO Burn Rate）**：优先对“错误预算消耗速率”告警（例如 5 分钟内烧掉了本月 2% 的故障预算），而非仅盯着“单台机器 CPU > 85%”。
 
 ```yaml
@@ -8275,10 +8316,10 @@ groups:
 本章配套两组实验：
 
 - **基础必做**：
-  - [实验 05“资源管理与监控”](../manual/05-performance-and-monitoring.md) Lab 1–2：安装 `metrics-server` 并验证 `kubectl top` 与 HPA 指标闭环（§15.2.1）
-  - [实验 10“故障排查”](../manual/10-troubleshooting.md) Lab 1：排查三板斧（`describe` 事件 / `logs --previous` / `events`）标准动作（§15.7）
+    - [实验 05“资源管理与监控”](../manual/05-performance-and-monitoring.md) Lab 1–2：安装 `metrics-server` 并验证 `kubectl top` 与 HPA 指标闭环（§15.2.1）
+    - [实验 10“故障排查”](../manual/10-troubleshooting.md) Lab 1：排查三板斧（`describe` 事件 / `logs --previous` / `events`）标准动作（§15.7）
 - **可选·进阶**：
-  - [实验 14“生产可观测性（可选·进阶）”](../manual/14-observability-optional.md)（3 个 Lab）：部署 `kube-prometheus-stack`（Prometheus + Grafana）→ 编写 `ServiceMonitor` 与执行 PromQL → 部署 DaemonSet 模式日志收集（§15.2.2–15.3.3）
+    - [实验 14“生产可观测性（可选·进阶）”](../manual/14-observability-optional.md)（3 个 Lab）：部署 `kube-prometheus-stack`（Prometheus + Grafana）→ 编写 `ServiceMonitor` 与执行 PromQL → 部署 DaemonSet 模式日志收集（§15.2.2–15.3.3）
 
 ---
 
@@ -8338,6 +8379,7 @@ groups:
 
 
 > 🎯 **CKA 考点标注（域 5：故障排查 30% 数据底座）**
+>
 > - **必考命令**：`kubectl logs <pod> --previous`（以及 `-c <容器>`、`--tail`）、`kubectl top node / pod`、`kubectl get events -A --sort-by=.lastTimestamp`、`kubectl describe pod <pod>`（Events 段）
 > - **必考机制**：`stdout/stderr` 标准日志路径、Event 临时性（1 小时 TTL）、`metrics-server` 与 `kubectl top` / HPA 依赖链路
 > - **生产进阶（非 CKA 直接考题）**：OpenTelemetry Collector、Prometheus + `ServiceMonitor` + `PromQL`、Loki / Tempo / Grafana 关联与告警收敛
@@ -8361,7 +8403,7 @@ groups:
 4. 熟练选择 **`kubectl exec` vs `kubectl debug`（临时容器 / 副本调试 / 节点调试）**，在不依赖 SSH 的前提下安全排查精简镜像与宿主机问题
 5. 掌握**可靠性三件套**：零中断滚动更新（`maxUnavailable: 0` + `readinessProbe`）、**优雅终止全时序**（消除 502 竞态）与 **PDB 数学计算规则**
 6. 解释主动演练（混沌工程思想）的最小实践与 Node `NotReady` 默认驱逐窗口（300 秒）
-7. 使用 **SLI / SLO / Error Budget** 量化可靠性，并按**无指责复盘（Blameless Post-mortem）**模板输出带 `5 Whys` 与闭环行动项的真实复盘报告
+7. 使用 **SLI / SLO / Error Budget** 量化可靠性，并按**无指责复盘**（Blameless Post-mortem）模板输出带 `5 Whys` 与闭环行动项的真实复盘报告
 
 ---
 
@@ -8434,7 +8476,7 @@ flowchart TD
 **含义**：API Server 已接收 Pod 对象，但**调度器尚未把它绑定到节点**（或等待绑定动态卷）。
 
 | 排查步骤 | 检查命令 / Events 关键词 | 常见根因 | 修复方向 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | ① 查调度失败原因 | `kubectl describe pod <pod>` → `FailedScheduling` | 汇总全部排除节点原因，如 `0/3 nodes are available` | 逐字读出括号内的排除计数明细 |
 | ② 资源不足 | `Insufficient cpu` / `Insufficient memory` | `requests` 写得过大，或节点已满载 | 下调过高的 `requests` / 清理冗余负载 / 扩容节点 |
 | ③ 亲和 / 污点冲突 | `didn't match pod anti-affinity` / `untolerated taint` | `nodeSelector`、`required` 亲和、反亲和副本数超过节点数、节点污点无对应容忍 | 修正标签与约束、补充 `tolerations` 或改用 `preferred` |
@@ -8446,7 +8488,7 @@ flowchart TD
 **含义**：Pod 已成功调度到节点，但 `kubelet` 通知 `containerd` 拉取镜像失败并进入指数退避重试。
 
 | Events 报错关键词 | 精准含义 | 修复方向 |
-|---|---|---|
+|:---|:---|:---|
 | `manifest for ... not found` | 镜像名拼写错误，或该 `tag` 在仓库中根本不存在 | 核对镜像名、仓库路径与具体版本号 |
 | `pull access denied` / `unauthorized` | 私有仓库缺少拉取凭据，或 Secret 过期/所在命名空间不对 | 创建 `dockerconfigjson` Secret 并在 Pod `imagePullSecrets` 引用 |
 | `i/o timeout` / `TLS handshake timeout` | 节点无法连通镜像仓库（DNS/代理/防火墙/国内网络） | 在节点侧验证网络与仓库镜像源配置，必要时配置镜像仓库代理/内网 Registry |
@@ -8457,7 +8499,7 @@ flowchart TD
 **含义**：容器启动后不久即退出，`kubelet` 按 `restartPolicy` 不断拉起并指数退避等待（10s → 20s → 40s → … → 上限 300s）。**排障双板斧**：`kubectl logs <pod> --previous` + `kubectl describe pod <pod>` 查看 **`Last State` 的 `Reason` 与 `Exit Code`**。
 
 | 退出码（Exit Code） | 信号 / 典型含义 | 高频根因 | 第一排查动作 |
-|---|---|---|---|
+|:---:|:---|:---|:---|
 | **`0`** | 正常退出 | 一次性任务误配 `restartPolicy: Always`（Deployment 默认值），跑完即退被反复拉起 | 改用 `Job` / `CronJob`（`OnFailure` / `Never`） |
 | **`1`** | 通用应用错误 | 应用启动异常（配置错、环境变量缺失、连不上 DB/Redis、端口被占） | **`kubectl logs <pod> --previous`** 看报错堆栈 |
 | **`2`** | Shell 误用/语法错 | 启动脚本或命令参数写错 | 检查 `command` / `args` 与脚本语法 |
@@ -8522,7 +8564,7 @@ flowchart LR
 > 读图要点：**二分法最省时间**——只要直连 `<Pod IP>:<targetPort>` 返回 200，应用进程本身就已洗脱嫌疑，问题必然落在 Service / DNS / Gateway / NetworkPolicy 四个转发环节之一。
 
 | 排查层级 | 验证命令 | 异常信号与典型根因 |
-|---|---|---|
+|:---|:---|:---|
 | ① **后端 EndpointSlice** | `kubectl get endpointslice -l kubernetes.io/service-name=<svc>`（或 `kubectl get ep <svc>`） | **列表为空！** 90% 是 Service 的 **`selector` 标签拼错**（如大小写 `app=Web` vs `app=web`），或后端 Pod **`readinessProbe` 未通过**被摘除 |
 | ② **端口映射一致性** | `kubectl describe svc <svc>` 对比 Pod `containerPort` | Service `targetPort` 写错（与容器实际监听端口不一致），或应用只监听了 `127.0.0.1` 而非 `0.0.0.0` |
 | ③ **CoreDNS 解析** | `kubectl exec <test-pod> -- nslookup <svc>.<ns>.svc` | 解析失败：服务名/命名空间写错，或 `kube-system` 中 `coredns` 异常 / **Egress NetworkPolicy 漏放 53/UDP** |
@@ -8534,7 +8576,7 @@ flowchart LR
 `kubectl get nodes` 出现 `NotReady` 或 `Unknown` 时，先在控制面查看节点状况，再登录问题节点（或通过 `kubectl debug node/<name>`）逐项核查：
 
 | 排查顺序 | 命令 | 典型根因与修复方向 |
-|---|---|---|
+|:---|:---|:---|
 | ① 看节点 Conditions | `kubectl describe node <node>` | 关注 `Ready`、`MemoryPressure`、`DiskPressure`、`PIDPressure`、`NetworkUnavailable` 五大条件与 `Events` |
 | ② 查 `kubelet` 服务 | `systemctl status kubelet` & `journalctl -u kubelet -n 100 --no-pager` | `kubelet` 停止/未开机自启、配置文件（`/var/lib/kubelet/config.yaml`）写错、证书过期或 `swap` 未关闭 |
 | ③ 查容器运行时 | `systemctl status containerd` & `crictl ps` | `containerd` 挂死、Socket 路径错、或 **`SystemdCgroup` 与 `kubelet` 不一致** |
@@ -8566,7 +8608,7 @@ kubectl describe pod <pod> -n <ns> # 挂载阶段报错重点看 FailedMount / M
 CKA 域 5 经常出现“执行 `kubectl get nodes` 直接报 `connection refused` 或 `i/o timeout`”的极端故障。此时控制面 API Server 本身已下线，必须登录控制面节点，**绕开 `kubectl` 直接用 `crictl` 和静态 Pod 清单排查**：
 
 | 故障症状 | 排查入口 | 高频根因与修复 |
-|---|---|---|
+|:---|:---|:---|
 | `connection to server 6443 was refused` | `sudo crictl ps -a` + `sudo crictl logs <apiserver-cid>` | `/etc/kubernetes/manifests/kube-apiserver.yaml` 参数拼错、`--etcd-servers` 指向错、证书路径写错或已过期 |
 | `etcd` 容器反复重启 | `sudo crictl logs <etcd-cid>` / `/var/log/pods/kube-system_etcd-*` | 数据目录权限异常、端口 `2379/2380` 冲突、磁盘空间打满（`NOSPACE`）或 `etcd.yaml` 挂载路径错 |
 | Pod 永远 `Pending` 且 `describe` 无 `FailedScheduling` 事件 | `kubectl get pods -n kube-system` 看 `kube-scheduler` | 调度器静态 Pod 崩溃、镜像名写错或 `scheduler.conf` kubeconfig 损坏 |
@@ -8578,7 +8620,7 @@ CKA 域 5 经常出现“执行 `kubectl get nodes` 直接报 `connection refuse
 
 ### 16.3.1 为什么生产不应该动不动 SSH 进节点
 
-现代生产容器越来越多采用 `distroless`、`scratch` 或精简 `alpine` 镜像——里面既没有 `curl`/`nslookup`，甚至连 `/bin/sh` 都没有；同时，出于安全合规，生产节点通常禁止向开发开放 SSH 登录权限。**`kubectl debug`（基于临时容器 `ephemeralContainers`，v1.23+ GA）**提供了三种零侵入、全可审计的官方排障路径：
+现代生产容器越来越多采用 `distroless`、`scratch` 或精简 `alpine` 镜像——里面既没有 `curl`/`nslookup`，甚至连 `/bin/sh` 都没有；同时，出于安全合规，生产节点通常禁止向开发开放 SSH 登录权限。**`kubectl debug`**（基于临时容器 `ephemeralContainers`，v1.23+ GA）提供了三种零侵入、全可审计的官方排障路径：
 
 ```bash
 # 路径 ①：临时容器（向运行中的 Pod 注入调试容器，共享网络与可选进程命名空间）
@@ -8627,7 +8669,7 @@ sudo crictl images                        # 查看节点本地缓存镜像（配
 考试或值班遇到报错时，按这张表快速映射“**现象 → 第一条命令 → 常见根因 → 修复动作**”：
 
 | 故障现象 | 第一条检查命令 | 最常见根因 | 修复方向 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | 节点 `NotReady` | `journalctl -u kubelet -n 50` | `kubelet` 挂 / 磁盘满 / CNI 异常 / 证书过期 | 修 `kubelet` / 清磁盘 / 查 `calico-node` |
 | Pod `Pending` | `kubectl describe pod` | 资源不足 / 亲和冲突 / 污点不容忍 / PVC 未绑 | 调 `requests` / 改约束 / 补容忍 |
 | `ImagePullBackOff` | `kubectl describe pod` | 镜像名/tag 错 / 私有仓缺凭据 / 网络超时 | 改镜像 / 配 `imagePullSecrets` |
@@ -8648,7 +8690,7 @@ sudo crictl images                        # 查看节点本地缓存镜像（配
 无论 CKA 考场计时器跳动还是深夜 P0 群响个不停，按以下节奏快速收敛范围：
 
 | 时间窗口 | 核心动作 | 目标产出 |
-|---|---|---|
+|:---:|:---|:---|
 | **0–1 min** | `kubectl config current-context` 确认集群；`kubectl get nodes` 看健康 | 排除“敲错集群”与节点/控制面整体失联 |
 | **1–3 min** | `kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded` | 一秒筛出全集群异常 Pod 与所在命名空间 |
 | **3–6 min** | `kubectl get events -n <ns> --field-selector type=Warning --sort-by=.lastTimestamp` + `describe` | 从最新 Warning 事件锁定精准报错关键词 |
@@ -8729,18 +8771,19 @@ sequenceDiagram
 
 ### 16.5.3 驱逐可靠性：PDB 数学计算与边界
 
-`PodDisruptionBudget`（PDB）通过 `minAvailable` 或 `maxUnavailable` 限制**自愿中断（Voluntary Disruptions，如 `drain` / 节点升级 / 弹性缩容）**期间同时不可用的副本上限。核心计算公式：
+`PodDisruptionBudget`（PDB）通过 `minAvailable` 或 `maxUnavailable` 限制**自愿中断**（Voluntary Disruptions，如 `drain` / 节点升级 / 弹性缩容）期间同时不可用的副本上限。核心计算公式：
 
 ```text
 ALLOWED DISRUPTIONS = 当前健康可用副本数（currentHealthy） - 期望最少可用副本数（desiredHealthy）
 ```
 
 **百分比取整规则**（易错考点）：
+
 - `minAvailable` 使用百分比时：**向上取整**（更保守，确保“至少这么多”）。
 - `maxUnavailable` 使用百分比时：**向上取整**（允许至少多下线 1 个以防死锁；但注意**必须核对实际 `kubectl get pdb` 输出**）。
 
 | 场景（目标 `replicas`） | PDB 配置 | `desiredHealthy` 计算 | 若当前 100% 健康，`ALLOWED DISRUPTIONS` | 风险评估 |
-|---|---|---|---|---|
+|:---|:---|:---|---:|:---|
 | `replicas: 1` | `minAvailable: 1` | `1` | **`0`** | **危险！永久锁死 `drain`** |
 | `replicas: 3` | `minAvailable: 2` | `2` | **`1`** | 合理：允许逐台迁移 |
 | `replicas: 4` | `minAvailable: 70%` | `ceil(4 × 0.7) = 3` | **`1`** | 合理：至少保 3 个健康 |
@@ -8791,13 +8834,14 @@ kubectl get pdb -n prod
 - **Error Budget（错误预算 = `100% - SLO`）**：用来调和“**发布新功能速度**”与“**系统稳定性**”的硬约束。预算充足时可大胆发布与做混沌演练；**预算耗尽时暂停非紧急功能上线，全员聚焦稳定性修复**。
 
 | SLO 可用性目标 | 每年允许不可用时长 | 每月（30 天）允许不可用时长 | 典型业务等级 |
-|---|---|---|---|
+|:---|---:|---:|:---|
 | **99%（2 个 9）** | `87.6 小时` | `7.2 小时` | 内部测试 / 非关键后台报表 |
 | **99.9%（3 个 9）** | `8.76 小时` | `43.2 分钟` | 企业内部核心工具 / 中台服务 |
 | **99.95%** | `4.38 小时` | `21.6 分钟` | 电商主站 / 常见核心微服务 |
 | **99.99%（4 个 9）** | `52.6 分钟` | `4.3 分钟` | 金融支付 / 关键基础设施底座 |
 
 > **Google SRE 推荐：基于错误预算消耗速率（Burn Rate）的多窗口告警**——相比死板的“错误率 > 1%”，按消耗速率分级更能精准降噪：
+>
 > - **1 小时内烧掉月度预算的 2%（`14.4×` 消耗速率）且近 5 分钟仍持续**：**P0 电话立即唤醒**（严重故障，数天内就会耗尽全年预算）。
 > - **6 小时内烧掉月度预算的 5%（`6×` 消耗速率）且近 30 分钟仍持续**：**P0 告警**（持续慢性失血）。
 > - **3 天内烧掉月度预算的 10%（`1×` 消耗速率）**：**P1 工单通知**（工作时间排查优化，半夜不吵醒值班员）。
@@ -8808,6 +8852,7 @@ kubectl get pdb -n prod
 > **① 事件概要**：2026-11-18 14:12–14:26（共 **14 分钟**），`prod` 命名空间核心 `order-api`（原 6 副本）在日常发版期间出现 502 错误率飙升至 **18.4%**，影响下单请求约 2,400 笔；消耗当月 Error Budget（21.6 分钟）的 **65%**。
 >
 > **② 精确时间线（UTC+8）**：
+>
 > - `14:12`：CI/CD 执行 `helm upgrade` 发布 `order-api:v2.8.0`，新镜像启动预热变慢（需 28s）。
 > - `14:13`：滚动更新启动，新 Pod 因缺少 `preStop` 且旧 Pod 被快速终止，Gateway 仍向旧 Pod IP 转发产生首批 502。
 > - `14:15`：新版本中引入的本地缓存未设上限，高峰流量下 2 个新副本内存突破 `1Gi` 触发 `OOMKilled`（退出码 `137`），陷入 `CrashLoopBackOff`。
@@ -8815,6 +8860,7 @@ kubectl get pdb -n prod
 > - `14:26`：全部 6 个旧版副本就绪并扛稳流量，5xx 错误率归零，故障恢复。
 >
 > **③ 根因分析（5 Whys）**：
+>
 > 1. **为什么发版即出现 502？** → 旧 Pod 收到 `SIGTERM` 后立刻停服务，但 Gateway/内核规则摘除尚未完成（竞态窗口）；且新 Pod 缺 `startupProbe`。
 > 2. **为什么紧接着大规模雪崩？** → `v2.8.0` 2 个新副本发生 `OOMKilled` 退出，剩余副本瞬间承载翻倍流量进一步加剧抖动。
 > 3. **为什么新版本 OOM 没在上线前发现？** → Staging 环境压测流量仅为生产的 1/10，未触发本地缓存膨胀。
@@ -8822,6 +8868,7 @@ kubectl get pdb -n prod
 > 5. **系统性缺口是什么？** → 缺少统一上线基线校验（未强制检查 `preStop` / `startupProbe` / 金丝雀门禁）。
 >
 > **④ 闭环改进措施（Blameless，对事不对人）**：
+>
 > - **补齐优雅终止基线**（Owner：平台组 / Deadline：11-25）：所有核心 Deployment 模板增加 `preStop: sleep 5`、`terminationGracePeriodSeconds: 60` 与 `startupProbe`，并纳入 CI 准入策略检查（`ValidatingAdmissionPolicy`）。
 > - **修复缓存并补压测**（Owner：订单研发 / Deadline：11-28）：为本地缓存设置最大条数与 TTL 淘汰；Staging 按生产 1.2× 峰值流量跑通回归压测。
 > - **引入渐进式发布**（Owner：SRE / Deadline：12-10）：基于 Envoy Gateway `HTTPRoute` 权重分流接入 5% → 25% → 100% 金丝雀发布，错误率 > 1% 自动回滚。
@@ -8898,6 +8945,7 @@ kubectl get pdb -n prod
 
 
 > 🎯 **CKA 考点标注（域 5：故障排查 · 权重 30%，CKA 第一重）**
+>
 > - **必考命令**：`kubectl describe pod/node/svc/pvc`（精读 Events 段）、`kubectl logs <pod> --previous`、`kubectl get endpointslice` / `kubectl get ep`、`kubectl debug`、`journalctl -u kubelet -n 50`
 > - **必考场景**：`CrashLoopBackOff`（退出码 `0 / 1 / 127 / 137 / 143`）、`ImagePullBackOff`、Node `NotReady`（`kubelet` / `containerd` / 磁盘 / CNI）、Service/DNS 不通、PVC `Pending`/`FailedMount`、`Forbidden`（RBAC）、`exceeded quota`
 > - **必考机制**：探针失败摘除与重启、优雅终止（`preStop` + `terminationGracePeriodSeconds`）、PDB 计算、零中断滚动更新
@@ -8910,7 +8958,7 @@ kubectl get pdb -n prod
 
 > **版本基线**：Kubernetes v1.38 · Helm v4.3.x ｜ **建议学时**：4 学时（理论 2h + 实验 2h） ｜ **前置章节**：第 8 章 · 第 9 章 ｜ **配套实验**：实验 13 Helm 交付 ｜ **CKA 考核域**：域 1 架构（25%）· 交付实操
 
-> 本章补齐企业级应用交付的核心工具链——**Helm v4（打包、参数化与版本回滚）**、**Kustomize（无模板的声明式环境定制）**以及 **GitOps（Argo CD / Flux 持续交付闭环）**。**Helm v4** 已于 2025 年 11 月正式发布（当前安全维护线为 **v4.3.x**），而 **Helm v3 将于 2027 年 2 月 10 日彻底停止安全维护（EOL）**。本章所有命令、安全实践与迁移指南均已对齐 **Helm v4.3.x + Kubernetes v1.38** 基线。
+> 本章补齐企业级应用交付的核心工具链——**Helm v4（打包、参数化与版本回滚）**、**Kustomize**（无模板的声明式环境定制）以及 **GitOps（Argo CD / Flux 持续交付闭环）**。**Helm v4** 已于 2025 年 11 月正式发布（当前安全维护线为 **v4.3.x**），而 **Helm v3 将于 2027 年 2 月 10 日彻底停止安全维护（EOL）**。本章所有命令、安全实践与迁移指南均已对齐 **Helm v4.3.x + Kubernetes v1.38** 基线。
 
 ## 学习目标
 
@@ -8938,7 +8986,7 @@ kubectl get pdb -n prod
 ### 17.1.2 两大互补工具与 GitOps 演进
 
 | 工具 / 模式 | 核心定位 | 机制特点 | 工程类比 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **Helm v4** | **应用打包与发布** | 模板（Go Template）+ `values.yaml` 渲染；原生支持版本历史、回滚、依赖与 OCI 分发 | Linux 的 `apt` / `dnf` 包管理器 |
 | **Kustomize** | **环境化配置定制** | 不引入模板语言，以 `base` + `overlay` 补丁叠加实现“原样 + 差异” | `git diff` 配置补丁层 |
 | **GitOps（Argo CD / Flux）** | **声明式持续交付闭环** | 以 Git 为唯一事实源（SSOT），集群内控制器自动比对并调和 Helm / Kustomize 产物 | 交付层的 Kubernetes 控制循环 |
@@ -9003,7 +9051,7 @@ myapp/
 
 ### 17.2.3 模板渲染完整流程
 
-理解 Helm 最重要的一张图是**“渲染在客户端完成，应用在服务端发生”**——从输入配置到集群对象生效的完整流水线如下：
+理解 Helm 最重要的一张图是“**渲染在客户端完成，应用在服务端发生**”——从输入配置到集群对象生效的完整流水线如下：
 
 ```mermaid
 flowchart TB
@@ -9126,6 +9174,7 @@ helm upgrade（配置出错+回滚）  → revision 3（failed）→ 自动/手�
 **Helm v4** 是 Helm 六年来的首个大版本更新（2025 年 11 月发布，当前安全维护线 **v4.3.x**，如 2026 年 12 月发布的 `v4.3.3`）。
 
 > 🚨 **Helm v3 EOL 时间表（2027 年 2 月 10 日）**
+>
 > - **2026 年 9 月 9 日**：Helm v3 最后一个功能/客户端库小版本发布，此后不再接收常规 Bug 修复与新 K8s API 适配。
 > - **2027 年 2 月 10 日**：**Helm v3 彻底停止安全补丁更新（EOL）**。所有生产 CI/CD 流水线、Argo CD / Flux 及运维工作站应在截止日前完成向 Helm v4 的迁移。
 
@@ -9133,7 +9182,7 @@ helm upgrade（配置出错+回滚）  → revision 3（failed）→ 自动/手�
 **好消息**：现有符合 `apiVersion: v2` 规范的 Helm v3 Chart 无需重写即可直接被 Helm v4 渲染和安装；Helm v4 也能直接接管已有 Helm v3 创建的 Release 历史。真正的兼容性断点集中在 **CLI 参数、应用策略、OCI 登录与插件机制**：
 
 | 变更维度 | Helm v3 旧行为 | Helm v4 新行为（v4.3.x） | 迁移处理建议 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **资源更新策略** | 客户端三方合并（Client-Side Apply） | **新装 Release 默认 Server-Side Apply（SSA）**；升级存量 v3 Release 保持原策略 | 新装无需改动；存量可显式 `--server-side` 灰度切换，冲突时配合 `--force-conflicts` |
 | **失败自动回滚参数** | `--atomic` | 重命名为 **`--rollback-on-failure`** | CI 脚本全量替换（旧参数暂报弃用告警） |
 | **强制重建参数** | `--force` | 重命名为 **`--force-replace`** | CI 脚本全量替换，避免与 SSA `--force-conflicts` 混淆 |
@@ -9216,7 +9265,7 @@ kubectl apply -k overlays/prod
 ### 17.4.2 Helm vs Kustomize 深度选型对比
 
 | 维度 | Helm v4 | Kustomize |
-|---|---|---|
+|:---|:---|:---|
 | **核心机制** | Go Template 模板 + `values.yaml` 渲染 | `base` + `overlay` 无模板补丁覆盖 |
 | **学习与维护成本** | 需掌握模板语法、缩进函数与 `_helpers.tpl` | **平缓**（纯原生 YAML，CR/Diff 极清晰） |
 | **打包分发与生态** | **极强**（OCI 仓库分发、Artifact Hub 海量现成 Chart） | 弱（主要依赖 Git 目录或远程 Git URL 引用） |
@@ -9261,13 +9310,13 @@ kubectl kustomize --enable-helm . | kubectl apply -f -
 
 ### 17.5.1 传统 CI/CD（Push）vs GitOps（Pull）
 
-传统的 Jenkins / GitLab CI 部署模式通常是**“推送式（Push）”**：CI 流水线直接持有高权限的集群 `kubeconfig`，构建完镜像后执行 `helm upgrade` 或 `kubectl apply`。这在生产中有三大隐患：
+传统的 Jenkins / GitLab CI 部署模式通常是“**推送式（Push）**”：CI 流水线直接持有高权限的集群 `kubeconfig`，构建完镜像后执行 `helm upgrade` 或 `kubectl apply`。这在生产中有三大隐患：
 
 1. **安全面过大**：外部 CI 服务器持有集群 `cluster-admin` 凭据，一旦 CI 被入侵即等同集群失守。
 2. **状态漂移无人知**：有人手动 `kubectl edit` 改了生产副本数或镜像，CI 不再运行就不会发现，实际状态与 Git 仓库悄悄脱节。
 3. **审计与回滚割裂**：线上到底跑的是哪个版本，需要翻查 CI 执行日志而非单一可信源。
 
-**GitOps（拉取式 / Pull）** 把 Kubernetes 的**控制循环哲学（第 2 章）**延伸到了应用交付层：
+**GitOps**（拉取式 / Pull）把 Kubernetes 的**控制循环哲学**（第 2 章）延伸到了应用交付层：
 
 ```mermaid
 flowchart LR
@@ -9300,7 +9349,7 @@ flowchart LR
 ### 17.5.2 主流工具对比：Argo CD vs Flux
 
 | 维度 | Argo CD（CNCF 毕业） | Flux（CNCF 毕业） |
-|---|---|---|
+|:---|:---|:---|
 | **交互体验** | **内置功能强大的 Web UI**（拓扑图、Diff 可视化、一键同步/回滚） | 无官方重 UI（纯 CLI + CRD，轻量极简，常配合 Grafana / Headlamp） |
 | **资源模型** | `Application` / `ApplicationSet`（多集群批量编排极强） | `GitRepository` / `OCIRepository` + `Kustomization` / `HelmRelease`（高度模块化） |
 | **多工具支持** | 原生支持 **Helm**、Kustomize、Jsonnet、多源混合 | 原生支持 **Helm Controller**、Kustomize Controller、镜像自动更新 |
@@ -9427,6 +9476,7 @@ flowchart LR
 
 
 > 🎯 **CKA / CKAD 考点标注（2026/2027 新版考纲已将 Helm & Kustomize 纳入实操）**
+>
 > - **CKA（新版大纲 · 域 1 / 交付实操）**：已明确要求使用 **Helm 与 Kustomize** 安装/升级集群组件与管理配置（如 `helm repo add`、`helm upgrade --install`、`helm template`、`helm uninstall`、`kubectl apply -k`）
 > - **CKAD**：Helm 与 Kustomize 均为核心高频考点，重点考核 values 定制、升级与回滚
 > - **考试速查**：CKA 考试浏览器允许访问 `https://helm.sh/docs`，考前把本章 §17.2.4 与 §17.4.1 的命令练到肌肉记忆即可轻松拿分
@@ -9444,7 +9494,7 @@ flowchart LR
 
 学完本章，你应该能够：
 
-1. 从业务需求出发设计生产风格 Web 应用的集群架构，贯彻**“数据与应用分离”**原则
+1. 从业务需求出发设计生产风格 Web 应用的集群架构，贯彻“**数据与应用分离**”原则
 2. 独立逐层落地完整资源链：**Secret / PVC / StatefulSet（数据层）→ Deployment / 探针 / preStop（应用层）→ Service / Gateway API（访问层）→ HPA（扩展层）→ PDB / ResourceQuota / NetworkPolicy（保护与隔离层）**
 3. 准确解释多副本共享存储（`local-path` RWO vs NFS / 云盘 RWX）的物理边界与生产选型
 4. 执行“通不通、丢不丢、够不够”三层验证体系，并按“先入口、再应用、后数据”的规范顺序清理
@@ -9462,7 +9512,7 @@ flowchart LR
 将其拆解为六个技术子问题，逐一映射至全书机制：
 
 | 子问题 | 生产技术决策 | 机制来源 |
-|---|---|---|
+|:---|:---|:---|
 | **数据库怎么跑？** | MySQL `StatefulSet` + 独立 `volumeClaimTemplates` PVC + Headless Service | 第 5 章、第 10 章 |
 | **密码怎么管？** | `Secret` 注入环境变量（YAML 零明文，生产建议开启静态加密） | 第 8 章、第 13 章 |
 | **前端应用怎么跑？** | WordPress `Deployment` 多副本 + 三类探针 + `preStop` + `resources` | 第 4 章、第 5 章 |
@@ -9532,8 +9582,9 @@ flowchart TB
 > 读图要点：**一条受控入口、两条清晰边界、一道内网防火墙**。外部 HTTPS 流量先经过 **Gateway API（Envoy Gateway）** 完成 TLS 终止与域名匹配，再转发至 `wordpress-svc` 均衡到多个无状态前端副本；前端仅通过 `NetworkPolicy` 放行的 `3306` 端口访问 `mysql` Headless Service 背后的 `mysql-0` 有状态实例。
 
 > 💡 **核心架构原则：能无状态就无状态，必须有状态就给它最稳妥的家**
-> - **前端（WordPress）**删了重建不影响业务连续性 → 用 `Deployment`，可自由滚动更新与弹性扩缩。
-> - **数据库（MySQL）**数据必须持久、网络身份必须稳定 → 用 `StatefulSet` + 独立 PVC + `Secret` 凭据。
+>
+> - **前端**（WordPress）删了重建不影响业务连续性 → 用 `Deployment`，可自由滚动更新与弹性扩缩。
+> - **数据库**（MySQL）数据必须持久、网络身份必须稳定 → 用 `StatefulSet` + 独立 PVC + `Secret` 凭据。
 > - **分离的收益**：前端放心高频迭代与扩缩容，核心数据层保持稳固与最小变更面。
 
 
@@ -9813,45 +9864,51 @@ spec:
 ### 18.3.1 三层验证框架（通不通、丢不丢、够不够）
 
 1. **全链路连通验证（“通不通”）**
-   ```bash
-   # 检查 Gateway 与 HTTPRoute 状态（必须 Accepted: True / ResolvedRefs: True）
-   kubectl get gateway,httproute -n wp
-   kubectl describe httproute wp-route -n wp
 
-   # 携带域名请求入口（WordPress 首次访问根路径返回 302 跳转安装页）
-   curl -i -H "Host: wp.example.com" http://<GATEWAY_NODE_IP>:<HTTP_PORT>/wp-admin/install.php
-   ```
-   预期返回 HTTP 200 与 WordPress 安装页面，一次证明：**Gateway API 路由 ✓ → Service 转发 ✓ → Pod 就绪 ✓ → NetworkPolicy 放行 ✓ → MySQL 连通 ✓**。
+    ```bash
+    # 检查 Gateway 与 HTTPRoute 状态（必须 Accepted: True / ResolvedRefs: True）
+    kubectl get gateway,httproute -n wp
+    kubectl describe httproute wp-route -n wp
+
+    # 携带域名请求入口（WordPress 首次访问根路径返回 302 跳转安装页）
+    curl -i -H "Host: wp.example.com" http://<GATEWAY_NODE_IP>:<HTTP_PORT>/wp-admin/install.php
+    ```
+
+    预期返回 HTTP 200 与 WordPress 安装页面，一次证明：**Gateway API 路由 ✓ → Service 转发 ✓ → Pod 就绪 ✓ → NetworkPolicy 放行 ✓ → MySQL 连通 ✓**。
 
 2. **持久化验证（“丢不丢”）**
-   ```bash
-   # ① 向 PVC 挂载目录写入标识文件
-   WP_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
-   kubectl exec -n wp "$WP_POD" -- sh -c 'echo persistence-ok > /var/www/html/wp-content/persist.txt'
 
-   # ② 强制删除全部 WordPress Pod，等待控制器重建
-   kubectl delete pod -n wp -l app=wordpress
-   kubectl wait --for=condition=Ready pod -n wp -l app=wordpress --timeout=120s
+    ```bash
+    # ① 向 PVC 挂载目录写入标识文件
+    WP_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
+    kubectl exec -n wp "$WP_POD" -- sh -c 'echo persistence-ok > /var/www/html/wp-content/persist.txt'
 
-   # ③ 在新 Pod 中读取标识文件
-   NEW_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
-   kubectl exec -n wp "$NEW_POD" -- cat /var/www/html/wp-content/persist.txt
-   ```
-   返回 `persistence-ok` 证明数据落在持久卷上而非容器临时可写层。
+    # ② 强制删除全部 WordPress Pod，等待控制器重建
+    kubectl delete pod -n wp -l app=wordpress
+    kubectl wait --for=condition=Ready pod -n wp -l app=wordpress --timeout=120s
+
+    # ③ 在新 Pod 中读取标识文件
+    NEW_POD=$(kubectl get pod -n wp -l app=wordpress -o jsonpath='{.items[0].metadata.name}')
+    kubectl exec -n wp "$NEW_POD" -- cat /var/www/html/wp-content/persist.txt
+    ```
+
+    返回 `persistence-ok` 证明数据落在持久卷上而非容器临时可写层。
 
 3. **弹性与保护验证（“够不够”）**
-   ```bash
-   kubectl get hpa,pdb -n wp
-   kubectl get endpointslice -n wp -l kubernetes.io/service-name=wordpress-svc
-   ```
-   确认 HPA `TARGETS` 正常显示 CPU 百分比（而非 `<unknown>`）、PDB `ALLOWED DISRUPTIONS` 大于等于 1、`EndpointSlice` 列出全部 Ready 后端。
+
+    ```bash
+    kubectl get hpa,pdb -n wp
+    kubectl get endpointslice -n wp -l kubernetes.io/service-name=wordpress-svc
+    ```
+
+    确认 HPA `TARGETS` 正常显示 CPU 百分比（而非 `<unknown>`）、PDB `ALLOWED DISRUPTIONS` 大于等于 1、`EndpointSlice` 列出全部 Ready 后端。
 
 ### 18.3.2 生产上线前 Checklist
 
 “能跑起来”与“敢接真实生产流量”之间隔着一份严谨的上线检查单。每次发布新业务到生产前，逐项打勾确认：
 
 | 检查域 | 检查项 | 验证命令 / 标准 |
-|---|---|---|
+|:---|:---|:---|
 | **高可用与发布** | 固定镜像 Tag（禁用 `:latest`），多副本且配置 `topologySpreadConstraints` | `kubectl get deploy -o yaml` 无 `:latest` |
 | **高可用与发布** | 配置 `readinessProbe` + `livenessProbe` + `preStop` + `maxUnavailable: 0` | 滚动更新期间压测零 5xx 错误 |
 | **高可用与发布** | 配置 `PodDisruptionBudget`（`minAvailable: 1` 或 `maxUnavailable: 1`） | `kubectl get pdb` 验证允许中断数 |
@@ -9869,7 +9926,7 @@ spec:
 
 ## 18.4 规范清理顺序（先入口、再应用、后数据）
 
-清理整套应用时必须严格遵守**“先断流、再停伸缩、然后删应用、最后确认数据不需要了再删 PVC”**：
+清理整套应用时必须严格遵守“**先断流、再停伸缩、然后删应用、最后确认数据不需要了再删 PVC**”：
 
 ```bash
 # ① 入口与伸缩层：先切断外部流量与自动扩缩（防止删除期间产生噪音事件）
@@ -9974,7 +10031,7 @@ flowchart TB
 ### 18.5.3 Operator 成熟度模型（Level 1–5）与 Helm 的分工
 
 | 等级 | 名称 | 核心能力 | 典型示例 |
-|---|---|---|---|
+|:---:|:---|:---|:---|
 | **Level 1** | 基础安装（Basic Install） | 自动化部署应用资源 | Helm 也能轻松胜任 |
 | **Level 2** | 无缝升级（Seamless Upgrades） | 自动处理小版本与配置升级 | Helm + 简单 Hook |
 | **Level 3** | 全生命周期（Full Lifecycle） | **应用级备份、故障恢复与主从切换** | MySQL / PostgreSQL Operator |
@@ -10027,7 +10084,7 @@ kubectl logs -n envoy-gateway-system -l control-plane=envoy-gateway --tail=50
 1. 为什么 WordPress 前端可以多副本部署，而 MySQL 必须使用 StatefulSet 且教学环境保持单副本？
 
     > ✅ **查看参考答案**
-    > WordPress 前端逻辑无状态，可随时水平扩容、滚动更新和重建；而 MySQL 是有状态数据库，依赖**稳定网络标识（`mysql-0`）**与**独立绑定的持久化存储（`volumeClaimTemplates`）**，即使单副本也必须用 StatefulSet（而非随机名字的 Deployment）（§18.2.1）。教学环境使用 `local-path` 且无主从复制配置，多副本会导致写冲突与数据不一致，因此保持单副本；生产高可用应使用主从复制/MGR、托管数据库或数据库 Operator。
+    > WordPress 前端逻辑无状态，可随时水平扩容、滚动更新和重建；而 MySQL 是有状态数据库，依赖**稳定网络标识**（`mysql-0`）与**独立绑定的持久化存储（`volumeClaimTemplates`）**，即使单副本也必须用 StatefulSet（而非随机名字的 Deployment）（§18.2.1）。教学环境使用 `local-path` 且无主从复制配置，多副本会导致写冲突与数据不一致，因此保持单副本；生产高可用应使用主从复制/MGR、托管数据库或数据库 Operator。
 
 
 2. 在教学演练中扩容 WordPress 到多副本后，它们往往全部调度在同一台节点上——原因是什么？生产如何解决？
@@ -10061,6 +10118,7 @@ kubectl logs -n envoy-gateway-system -l control-plane=envoy-gateway --tail=50
 
 
 > 🎯 **CKA 考点标注（全书综合运用 · 覆盖域 1–5）**
+>
 > - **综合实操**：本章把 Secret 注入、PVC / StorageClass、StatefulSet / Deployment、探针与优雅终止、PDB、HPA、**Gateway API（`Gateway` / `HTTPRoute`）**、**NetworkPolicy** 全部串联一遍，是考前最佳“综合体检”
 > - **新增高频考点**：新版 CKA 已纳入 **CRD 与 Operator 排查**（`kubectl get crd`、`kubectl explain`、`kubectl api-resources`、定位 Operator 控制器 Pod 日志与 CR `status.conditions`）
 
@@ -10071,7 +10129,7 @@ kubectl logs -n envoy-gateway-system -l control-plane=envoy-gateway --tail=50
 
 > **版本基线**：Kubernetes v1.37→v1.38 · 新版 CKA ｜ **建议学时**：4 学时（技巧精讲 + 限时模拟） ｜ **前置章节**：第 16 章 · 第 17 章 · 第 18 章 ｜ **配套实验**：全书实验 01–14（重点 01/07/08/09/10/12/13） ｜ **CKA 考核域**：全部 5 域（及格线 66% · 120 分钟）
 
-> 本章是**考前冲刺作战手册**——全面对齐 **2026/2027 新版 CKA（Certified Kubernetes Administrator）考试大纲（Kubernetes v1.37→v1.38 过渡）**。相比旧版教程，新版考纲显著提升了 **Gateway API（3–5 题高频）**、**Helm 与 Kustomize 实操**、**CRD / Operator 排查** 与 **PSI 浏览器官方文档查阅策略** 的权重。**CKA 是 100% 实操考试——“会查、手快、切换对集群、验证结果”决定通过率。**
+> 本章是**考前冲刺作战手册**——全面对齐 **2026/2027 新版 CKA（Certified Kubernetes Administrator）考试大纲（Kubernetes v1.37→v1.38 过渡）**。相比旧版教程，新版考纲显著提升了 **Gateway API（3–5 题高频）**、**Helm 与 Kustomize 实操**、**CRD / Operator 排查**与 **PSI 浏览器官方文档查阅策略**的权重。**CKA 是 100% 实操考试——“会查、手快、切换对集群、验证结果”决定通过率。**
 
 ## 学习目标
 
@@ -10090,7 +10148,7 @@ kubectl logs -n envoy-gateway-system -l control-plane=envoy-gateway --tail=50
 ### 19.1.1 考试核心参数（2026/2027）
 
 | 项目 | 规则说明 |
-|---|---|
+|:---|:---|
 | **考试形式** | **100% 在线实操**（远程监考，在真实 Kubernetes 集群终端执行任务，无选择题） |
 | **时长与题量** | **2 小时（120 分钟）**，通常 **15–20 道题**（常见 16–17 题，每题标明权重百分比） |
 | **及格线与有效期** | **66%** 通过；证书有效期 **2 年**（报名费包含 1 次免费补考 + 2 次 Killer.sh 模拟） |
@@ -10198,7 +10256,7 @@ spec:
 **Ingress → Gateway API 考场快速对照表**：
 
 | 传统 Ingress 字段 | Gateway API 等价写法 | 考场易错点 |
-|---|---|---|
+|:---|:---|:---|
 | `spec.ingressClassName` | `Gateway.spec.gatewayClassName` | 先 `kubectl get gatewayclass` 抄准名字 |
 | `spec.tls[].hosts / secretName` | `Gateway.spec.listeners[].tls.certificateRefs` | 跨 ns 引用 TLS Secret 需配 `ReferenceGrant` |
 | `spec.rules[].host` | `HTTPRoute.spec.hostnames[]` | 若 `Gateway` 设了 `hostname`，二者必须匹配或为子域 |
@@ -10271,7 +10329,7 @@ kubectl logs -n <op-ns> <operator-pod> --tail=100  # 读 Reconcile 报错栈
 ## 19.3 五大域考前冲刺速查表（对齐全书 1–18 章 & 实验 01–14）
 
 | 考核域（官方权重） | 必背高频考点与核心命令 | 对应教材 / 实验 |
-|---|---|---|
+|:---|:---|:---|
 | **域 1：集群架构、安装与配置（25%）** | 控制面星型通信、核心端口（`6443`/`2379`/`10250`）；`kubeadm init/join` 与 `kubeadm token create --print-join-command`；**etcd 备份与恢复（必考）**；`kubeadm upgrade plan/apply`（v1.37→v1.38）；`kubeadm certs check-expiration/renew`；HA 控制面与外部/堆叠 etcd；**RBAC**（`create role/clusterrole/rolebinding` + `auth can-i`）；**Helm / Kustomize**；**CRD / Operator**；静态加密 `EncryptionConfiguration` | 第 2–3、11–14、17–18 章；实验 01、09、12、13 |
 | **域 2：工作负载与调度（15%）** | Deployment 滚动更新/回滚（`rollout status/undo`）；DaemonSet / StatefulSet / Job / CronJob；**原生 Sidecar（`initContainers[].restartPolicy: Always`）**；探针三件套 + `preStop`；资源 `requests`/`limits` 与 **原地垂直扩缩（v1.38 GA）**；`nodeSelector` / 亲和与反亲和 / 污点容忍；`ConfigMap`/`Secret` 挂载；**HPA**（`kubectl autoscale --cpu=60%`） | 第 4–8 章；实验 02–06 |
 | **域 3：服务与网络（20%）** | Service 四类型 + Headless + **`EndpointSlice`**；`kube-proxy`（`iptables`/`IPVS`/`nftables`）；**Gateway API（`GatewayClass`/`Gateway`/`HTTPRoute`/`ReferenceGrant` 3–5 题高频）**；存量 Ingress（`ingressClassName` + `tls`）与迁移；**NetworkPolicy**（严防 AND vs OR 短横线陷阱、Egress 放行 `53/UDP+TCP`）；CoreDNS 跨 ns 解析（`<svc>.<ns>.svc`） | 第 9 章；实验 07 |
@@ -10374,6 +10432,7 @@ flowchart LR
 ```
 
 > ⚠️ **考场三大保命纪律**
+>
 > 1. **先切 `context` 再敲命令**：每题第一行永远是 `kubectl config use-context <题目指定>` + `kubectl get nodes` 验证。
 > 2. **卡住 5 分钟立刻 Mark 跳过**：不要为一道 4% 的偏题烧掉 20 分钟，后面可能有两道 8% 的送分题。
 > 3. **留 15 分钟复查结果**：检查题面要求写入 `/root/*.txt` 或 `/opt/*.yaml` 的文件是否非空、拼写准确、无多余提示文字；做完 `apply` 必须 `kubectl get` 确认真正生效。
@@ -10386,7 +10445,7 @@ flowchart LR
 ### 19.5.1 命令行与版本语法差异（对照旧教程必改！）
 
 | 旧教程常见写法 | v1.37 / v1.38 正确做法 | 错误后果 / 说明 |
-|---|---|---|
+|:---|:---|:---|
 | `kubectl exec -it pod bash` | **`kubectl exec -it pod -- bash`** | 缺少 `--` 分隔符导致参数解析告警或报错 |
 | `kubectl autoscale deploy web --cpu-percent=60` | **`kubectl autoscale deploy web --cpu=60% --min=1 --max=5`** | `--cpu-percent` 已弃用，新版统一用 `--cpu=<百分比>` |
 | `kubectl run web --image=nginx --requests=cpu=100m` | 不支持，需用 `--dry-run=client -o yaml` 后在 YAML 中加 `resources` | 报 `unknown flag: --requests` |
@@ -10415,7 +10474,7 @@ flowchart LR
 ### 19.6.1 域 5（30%）高频故障“症状 → 第一条命令 → 根因”速查
 
 | 症状 / 报错 | 第一条定位命令 | 高频根因与修复要点 |
-|---|---|---|
+|:---|:---|:---|
 | **节点 `NotReady`** | `ssh <node>` 后 `systemctl status kubelet containerd` | `kubelet` 服务停止、证书过期、`containerd` `SystemdCgroup` 不匹配或 CNI Pod 挂掉（看 `journalctl -u kubelet -n 50`） |
 | **控制面失联（Connection refused `6443`）** | `crictl ps -a` / 查 `/etc/kubernetes/manifests/*.yaml` | 静态 Pod YAML 参数拼错（如 `--etcd-servers`、证书路径错）、`/var/log/pods/` 查报错日志后修正（kubelet 自动重建） |
 | **`CrashLoopBackOff`** | `kubectl logs <pod> --previous` | 启动命令错、配置/Secret 缺失、退出码 `137`（OOMKilled → 调大内存 `limits`）、`143`（SIGTERM） |
@@ -10587,6 +10646,7 @@ flowchart TB
 
     > ✅ **查看参考答案**
 
+
     ```bash
     kubectl create sa log-sa -n default
     kubectl create role pod-log-reader -n default \
@@ -10597,14 +10657,16 @@ flowchart TB
     kubectl auth can-i get pods/log --as=system:serviceaccount:default:log-sa -n default
     kubectl auth can-i delete pods --as=system:serviceaccount:default:log-sa -n default
     ```
+
     核心要点：`pods/log` 是子资源名，绑定 SA 时必须用 `--serviceaccount=<ns>:<sa>`（§19.3、§19.5.2）。
 
 
-4. 背写出 **etcd 备份与恢复** 的完整核心步骤与关键参数。
+4. 背写出 **etcd 备份与恢复**的完整核心步骤与关键参数。
 
     > ✅ **查看参考答案**
 
     **备份**：
+
     ```bash
     ETCDCTL_API=3 etcdctl \
       --endpoints=https://127.0.0.1:2379 \
@@ -10613,6 +10675,7 @@ flowchart TB
       --key=/etc/kubernetes/pki/etcd/server.key \
       snapshot save /backup/etcd-snapshot.db
     ```
+
     **恢复**：① 临时移走 `/etc/kubernetes/manifests/kube-apiserver.yaml`（及 `etcd.yaml`）停止静态 Pod；② 执行 `ETCDCTL_API=3 etcdctl snapshot restore /backup/etcd-snapshot.db --data-dir=/var/lib/etcd-restore`；③ 更新 `etcd.yaml` 的 `volumes.hostPath.path` 指向新目录（或备份旧 `/var/lib/etcd` 后替换）；④ 放回 manifest 等待 kubelet 重建；⑤ 用 `kubectl get nodes,pods -A` 验证恢复成功（配套 [实验 12](../manual/12-cluster-maintenance.md)）。
 
 
@@ -10622,7 +10685,7 @@ flowchart TB
     > **立即 Mark 标记并果断跳过**！平均每题预算仅约 7 分钟，为一道 4% 的题继续恋战会挤占后面高权重题（例如 8%–10% 的故障排查与 etcd 题）的时间，极易导致整体崩盘（§19.4.4）。正确做法是先保住已做的部分配置（Partial Credit），把所有高把握题稳稳拿完后，利用剩余时间再回来攻坚。
 
 
-6. 列出 6 个 **Kubernetes v1.37/v1.38（含 Helm v4）与旧版教程** 的关键语法/生态差异。
+6. 列出 6 个 **Kubernetes v1.37/v1.38（含 Helm v4）与旧版教程**的关键语法/生态差异。
 
     > ✅ **查看参考答案**
     > ① `kubectl exec -it pod -- bash` 必须使用 `--` 分隔命令；② `kubectl autoscale --cpu=60%` 替代已弃用的 `--cpu-percent`；③ `kubectl run` 不再支持 `--requests/--limits` 且只创建裸 Pod；④ `kubectl create token <sa>` 取代查询长期 SA Token Secret；⑤ `kubectl` 流式命令在 v1.38 默认且强制使用 **WebSockets**，`kuberc` 正式 GA；⑥ 社区 `ingress-nginx` 已于 2026-03 归档退役，转向 **Gateway API**；Helm v4 将 `--atomic`/`--force` 重命名为 `--rollback-on-failure`/`--force-replace`，且 `helm registry login` 仅接受纯域名（§19.5.1）。

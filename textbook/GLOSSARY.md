@@ -3,7 +3,7 @@
 > 本书核心名词**按惯例保留英文**（Pod/Node/Namespace 等不翻译）；以下为全书统一译法与对照，编写与修订时保持一致。条目按**英文术语字母序**排列，首次出现章节供检索。
 
 | 英文术语 | 中文对照 / 说明 | 首次出现 |
-|---|---|---|
+| :--- | :--- | :---: |
 | Audit Log | 审计日志（kube-apiserver 请求全记录，含四阶段） | 第 13 章 |
 | Bound ServiceAccount Token | 绑定式 ServiceAccount 令牌（v1.24+ 由 TokenRequest API 签发，带有效期与受众限制） | 第 11 章 |
 | CEL | 通用表达式语言（Common Expression Language，用于原生准入策略校验） | 第 12 章 |
@@ -64,7 +64,7 @@
 | Pod | 容器组（**保留英文**，不翻译） | 第 2 章 |
 | Post-mortem | 故障复盘（无指责事后回顾） | 第 16 章 |
 | PromQL | Prometheus 查询语言 | 第 15 章 |
-| PSA | Pod 安全准入（`Pod Security Admission`，含 privileged / baseline / restricted） | 第 12 章 |
+| PSA | Pod 安全准入（Pod Security Admission，含 `privileged` / `baseline` / `restricted`） | 第 12 章 |
 | PV / PVC | 持久卷 / 持久卷声明 | 第 10 章 |
 | RBAC | 基于角色的访问控制 | 第 11 章 |
 | ReferenceGrant | 跨命名空间引用授权资源（Gateway API 安全边界对象） | 第 9 章 |
@@ -72,7 +72,7 @@
 | ResourceQuota | 资源配额（命名空间总量约束） | 第 7 章 |
 | Seccomp / AppArmor | 系统调用过滤 / 强制访问控制 | 第 12 章 |
 | Secret | 密钥（**保留英文**；base64 是编码而非加密） | 第 8 章 |
-| SecurityContext | 安全上下文（Pod 级 / 容器级运行时安全配置） | 第 4/12 章 |
+| SecurityContext | 安全上下文（Pod 级 / 容器级运行时安全配置） | 第 4、12 章 |
 | Service | 集群内稳定访问入口（**保留英文**，不译作“服务”） | 第 2 章 |
 | ServiceAccount | 服务账号（**保留英文**） | 第 11 章 |
 | ServiceMonitor | Prometheus Operator 的指标抓取声明 | 第 15 章 |

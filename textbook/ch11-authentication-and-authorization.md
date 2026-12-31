@@ -29,6 +29,7 @@
 第 2 章 §2.4.1 讲过 `kube-apiserver` 是集群唯一的星型入口，所有 `kubectl` 命令、控制器调和与 Pod 内部调用都必须穿过它的安全关卡，展开后即为**三道门**：
 
 <!-- 原 ASCII 图已转为 Mermaid -->
+
 ```mermaid
 flowchart LR
     req[/"客户端请求\n(kubectl / Pod / 控制器)"/] --> auth["① 认证\nAuthentication\n你是谁？"]
@@ -52,7 +53,7 @@ flowchart LR
 > 读图要点：**三道门严格串行、各有独立拒绝出口**。请求只有连过三关才能落盘到 `etcd`。“能连上集群但报错不让操作”，就是第一道门（认证）通过了，但被第二道门（授权）或第三道门（准入）拦了下来。
 
 | 关卡 | 核心问题 | 失败状态码 | 代表机制 | 对应实验 |
-|---|---|---|---|---|
+|:---:|:---|:---:|:---|:---|
 | ① 认证 | 你是谁？ | `401 Unauthorized` | X.509 证书 / OIDC / SA Token | 实验 09 Lab 1–2 |
 | ② 授权 | 你能干什么？ | `403 Forbidden` | RBAC / Node / Webhook | 实验 09 Lab 3–6 |
 | ③ 准入 | 请求本身合法吗？ | `Forbidden` / 校验错误 | LimitRange / ResourceQuota / PSA / CEL 策略 | 实验 09 Lab 7–8（第 12 章） |
@@ -69,7 +70,7 @@ flowchart LR
 Kubernetes 将访问者清晰划分为两类主体：
 
 | 身份类型 | 面向对象 | 是否存在 K8s 资源对象 | 典型凭据 | 内部用户名格式 |
-|---|---|---|---|---|
+|:---|:---|:---:|:---|:---|
 | **`User`（普通用户）** | 人类（管理员、开发者） | **否**（无 `User` 对象，属外部概念） | X.509 客户端证书 / OIDC JWT | 证书 `CN` 或 Token `sub`（如 `train`、`alice`） |
 | **`ServiceAccount`（SA）** | 程序（Pod 内进程、CI/CD） | **是**（命名空间级对象） | 短期签发 Bearer JWT Token | `system:serviceaccount:<ns>:<sa名>` |
 
@@ -167,7 +168,7 @@ jwt:
 **ServiceAccount（SA）** 是运行在集群内的 Pod 与 CI/CD 流水线的专属身份。自 **Kubernetes v1.24 起**，SA Token 机制发生了里程碑式的安全升级（在 **v1.38** 中已是绝对默认）：
 
 | 对比维度 | 旧机制（v1.24 之前，已淘汰） | 新机制（TokenRequest API / Bound Token，v1.24+） |
-|---|---|---|
+|:---|:---|:---|
 | 是否自动建 Secret | 自动创建一个 `kubernetes.io/service-account-token` Secret | **不再自动创建长期静态 Secret** |
 | Token 有效期 | **永不过期**（泄露即永久沦陷） | **有时限**（`kubectl create token` 默认 **1 小时**；Pod 挂卷默认 1 小时并自动轮换） |
 | 绑定范围（Binding） | 仅绑定 SA，可被拿到任意环境重放 | **绑定目标 Pod 对象与 UID + 指定 `audience`**（Pod 一删，Token 立即失效！） |
@@ -260,7 +261,7 @@ flowchart LR
 ### 11.3.2 交叉组合生效范围矩阵（必背）
 
 | 角色类型 \ 绑定类型 | `RoleBinding`（命名空间级） | `ClusterRoleBinding`（集群级） |
-|---|---|---|
+|:---|:---|:---|
 | **`Role`**（命名空间级） | ✅ 仅在该 `RoleBinding` 所在命名空间生效 | ❌ **非法组合**（API Server 直接拒绝创建） |
 | **`ClusterRole`**（集群级） | ✅ **被收窄到该 `RoleBinding` 所在命名空间生效**（不含集群级资源） | ✅ **全集群生效**（全部命名空间 + `Node`/`PV`/`Namespace` 等） |
 
@@ -285,7 +286,7 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ```
 
-> **易错提示**：给 `ServiceAccount` 授权时，`subjects[].namespace` 指的是 **SA 所在的命名空间**（如 `ci`），而 `metadata.namespace` 指的是 **权限生效的目标命名空间**（如 `prod`）——实验 09 与真实 CI/CD 排障中最常搞混的就是这两个 `namespace`！
+> **易错提示**：给 `ServiceAccount` 授权时，`subjects[].namespace` 指的是 **SA 所在的命名空间**（如 `ci`），而 `metadata.namespace` 指的是**权限生效的目标命名空间**（如 `prod`）——实验 09 与真实 CI/CD 排障中最常搞混的就是这两个 `namespace`！
 
 ### 11.3.3 `Group` 用户组与内置特殊组
 
@@ -293,10 +294,10 @@ roleRef:
 
 - **来源**：X.509 证书中的 `O` 字段（如 `CN=train, O=devs`），或 OIDC JWT 中的 `groups` 声明。
 - **高频内置特殊组**：
-  - `system:masters`：无条件拥有 `cluster-admin` 超级权限的最高组（`kubeadm` 生成的 `admin.conf` 即属此组；**注意：该组直接绕过 RBAC 鉴权，绝不滥用！**）。
-  - `system:serviceaccounts:<ns>`：代表某个命名空间里的所有 `ServiceAccount`。
-  - `system:authenticated`：所有通过认证的合法用户。
-  - `system:unauthenticated`：未认证匿名用户。
+    - `system:masters`：无条件拥有 `cluster-admin` 超级权限的最高组（`kubeadm` 生成的 `admin.conf` 即属此组；**注意：该组直接绕过 RBAC 鉴权，绝不滥用！**）。
+    - `system:serviceaccounts:<ns>`：代表某个命名空间里的所有 `ServiceAccount`。
+    - `system:authenticated`：所有通过认证的合法用户。
+    - `system:unauthenticated`：未认证匿名用户。
 
 ### 11.3.4 `rules` 三要素写法与 `ClusterRole` 聚合
 
@@ -328,7 +329,7 @@ rules:
 ### 11.3.5 内置高频角色速查
 
 | 内置 ClusterRole | 典型能力 | 生产使用建议 |
-|---|---|---|
+|:---|:---|:---|
 | `cluster-admin` | 全集群无限制超级权限（含 RBAC 与 CRD） | **严格限制**：仅限集群平台管理员或应急运维 |
 | `admin` | 某命名空间内几乎全权（含创建 `Role`/`RoleBinding`） | 配合 `RoleBinding` 授予业务团队 Namespace 负责人 |
 | `edit` | 命名空间内读写业务资源（含 **Secrets**，但不可改 RBAC） | 配合 `RoleBinding` 授予受信任开发者（注意 Secret 读取风险） |
@@ -356,7 +357,7 @@ rules:
 RBAC 遵循**纯白名单、无显式 Deny（拒绝）规则**的哲学——你赋予的每一条 `rules` 都会做并集叠加，无法用“另一条规则收回”。生产推荐设计矩阵如下：
 
 | 角色 / 场景 | 绑定方式 | 推荐角色 / 核心权限 | 明确禁止的高危权限 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | 普通研发（日常排查） | `RoleBinding`（业务 ns） | 内置 `view` + 必要时追加 `pods/log` | 禁读 `secrets`、禁 `pods/exec`、禁改生产配置 |
 | 值班 SRE（应急排障） | `RoleBinding`（按需） | `edit`（剔除或审计 `secrets`）+ `pods/exec` | 避免长期常驻 `cluster-admin` |
 | 业务团队 Namespace 管理员 | `RoleBinding`（团队 ns） | 内置 `admin` | 无权修改 `ClusterRole`、`Node`、`PV`、`Namespace` |
@@ -392,6 +393,7 @@ kubectl auth can-i --list -n dev --as=train
     `Error from server (Forbidden): error when retrieving current configuration: deployments.apps "order-api" is forbidden: User "system:serviceaccount:ci:deployer" cannot get resource "deployments" in API group "apps" in the namespace "prod"`
 
     **逐层排查流程**（耗时 2 分钟）：
+
     1. **确认在哪道门**：报错含 `Forbidden` 且精准打印了用户名 `system:serviceaccount:ci:deployer` → 认证已通过，问题锁定在 **RBAC 授权**。
     2. **精准复现验证**：
        `kubectl auth can-i get deployments.apps -n prod --as=system:serviceaccount:ci:deployer` → 输出 `no`。
@@ -401,7 +403,7 @@ kubectl auth can-i --list -n dev --as=train
 #### 常见权限故障速查表
 
 | 报错现象 / 提示 | 所属关卡 | 高概率根因 | 修复方向 |
-|---|---|---|---|
+|:---|:---:|:---|:---|
 | `error: You must be logged in to the server (Unauthorized)` | ① 认证（`401`） | 证书/Token 过期、CA 不匹配、kubeconfig 指错用户 | 检查 `kubeadm certs check-expiration`、重新签发或更新 OIDC Token |
 | `pods is forbidden: User "system:anonymous" cannot ...` | ① 认证未通过 | 请求未携带任何有效凭据，落入匿名身份 | 检查 kubeconfig `current-context` 或 `kubectl` 是否指定了错误配置文件 |
 | `deployments.apps is forbidden: User "..." cannot get ...` | ② 授权（`403`） | 未绑定角色、绑定建错命名空间或 `apiGroups` 漏写 `"apps"` | 跑 `kubectl auth can-i --list --as=...` 核对绑定位置与 `rules` |
@@ -459,7 +461,7 @@ kubectl auth can-i --list -n dev --as=train
 4. 自定义 `Role` 里 `apiGroups: [""]` 是什么意思？如果误写成 `apiGroups: ["core"]` 或 `apiGroups: ["v1"]` 会怎样？
 
     ??? success "查看参考答案"
-        `apiGroups: [""]` 表示 **核心 API 组（Core Group）**，涵盖 `pods`、`services`、`configmaps`、`secrets`、`persistentvolumeclaims` 等最基础的资源（§11.3.4）。如果误写成 `"core"` 或 `"v1"`，RBAC 引擎匹配不到任何实际 API 组，规则形同虚设，请求依然返回 `403 Forbidden`。编写前养成好习惯：先运行 `kubectl api-resources` 核对 `APIGROUP` 列。
+        `apiGroups: [""]` 表示**核心 API 组**（Core Group），涵盖 `pods`、`services`、`configmaps`、`secrets`、`persistentvolumeclaims` 等最基础的资源（§11.3.4）。如果误写成 `"core"` 或 `"v1"`，RBAC 引擎匹配不到任何实际 API 组，规则形同虚设，请求依然返回 `403 Forbidden`。编写前养成好习惯：先运行 `kubectl api-resources` 核对 `APIGROUP` 列。
 
 5. 用户 `train` 证书有效但执行 `kubectl get pods` 报 `Forbidden`——问题出在哪道门？怎么修复？
 
@@ -470,11 +472,13 @@ kubectl auth can-i --list -n dev --as=train
 
     ??? success "查看参考答案"
         使用命名空间级的 `Role` + `RoleBinding` 即可实现最小权限：
+
         1. 创建角色：`kubectl create role pod-reader -n default --verb=get,list,watch --resource=pods,pods/log`（`pods/log` 是查看日志必需的子资源）；
         2. 创建绑定：`kubectl create rolebinding pod-reader-binding -n default --role=pod-reader --user=train`（若对象是 SA，则换为 `--serviceaccount=default:my-sa`）；
         3. 三向验证：`kubectl auth can-i get pods -n default --as=train`（应返回 `yes`）、`kubectl auth can-i get pods/log -n default --as=train`（`yes`）、`kubectl auth can-i get pods -n kube-system --as=train`（应返回 `no`，确认跨命名空间已隔离）。
 
 !!! tip "CKA 考点标注（域 1/2/3 · 授权与 RBAC 高频必考）"
+
     - **必考操作**：`kubectl create role / clusterrole / rolebinding / clusterrolebinding`、`kubectl create token <sa>`、`kubectl auth can-i`（含 `--as` 与 `--as-group`）、`kubectl config use-context`
     - **必考机制**：三道门（`401` vs `403` vs 准入）、RBAC 四对象交叉生效规则、`rules` 三要素（核心组 `""`、子资源如 `pods/log`）、v1.24+ Bound SA Token 机制与 `automountServiceAccountToken: false`
     - **高频场景题**：按最小权限要求为 `ServiceAccount` 或 `User` 配置跨命名空间授权、排查 CI/CD 或 Pod 访问 API Server 报 `Forbidden`

@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 使用 Deployment 维护服务数量 | 副本/自愈/扩缩容 | 必做 |
 | Lab 2 使用 Deployment 实现滚动更新 | 滚动更新与回滚 | 必做 |
 | Lab 3 StatefulSet | 稳定有序标识与 Headless DNS | 必做 |
@@ -100,6 +100,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `spec.replicas`：期望副本数（本实验为 `1`）
     - `spec.selector.matchLabels`：Deployment 用它**选中自己要管理的 Pod**——`app: webserver`
     - `spec.template`：Pod 模板（定义“Pod 长什么样”），**template 里的 `labels` 必须与 `selector` 匹配**，否则 Deployment 管不到它
@@ -149,6 +150,7 @@ Events:
 ```
 
 !!! info "观察点"
+
     - `Replicas` 行：`1 desired | 1 updated | 1 total | 1 available`——期望/已更新/总数/可用副本数，**四值相等表示健康**
     - `StrategyType: RollingUpdate` + `RollingUpdateStrategy`：更新策略与节奏（25% max unavailable / 25% max surge）
     - `Conditions`：`Available=True`（可用）、`Progressing=True`（进行中）
@@ -345,6 +347,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `replicas: 6`：扩大副本数，让滚动更新过程更明显
     - `rollingUpdate.maxUnavailable: 2`：更新时最多允许 2 个副本同时不可用
     - `rollingUpdate.maxSurge: 0`：不额外新建（先删旧的再建新的，省资源）
@@ -555,6 +558,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `serviceName: webserver`：**必填**——StatefulSet 依赖一个 Headless Service 提供稳定网络标识（[实验 07](07-network-and-service.md) Lab 4 讲 Headless Service）
     - `replicas: 3` + `selector` + `template`：与 Deployment 相同的三件套
     - StatefulSet 默认按序创建（`0 → 1 → 2`）、**逆序逐个更新**（`2 → 1 → 0`）
@@ -647,7 +651,7 @@ kubectl delete -f webserver.yaml
 ## Lab 4 StatefulSet 独立 PVC（volumeClaimTemplates）（推荐）
 
 > **目标**：给 StatefulSet 配置 `volumeClaimTemplates`，验证“每个副本独立 PVC、删 Pod 数据保留”——StatefulSet 的核心价值（教材第 5 章 §5.3.3、第 18 章 MySQL 用 STS 的原因）。
-> **验证概念**：**`volumeClaimTemplates`（卷声明模板）**让 StatefulSet 为每个副本**自动创建独立 PVC**（`sts-data-0` → PVC `data-sts-data-0`）——数据与 Pod 绑定；删 Pod 重建后仍绑同一个 PVC（**数据不丢**）。
+> **验证概念**：**`volumeClaimTemplates`**（卷声明模板）让 StatefulSet 为每个副本**自动创建独立 PVC**（`sts-data-0` → PVC `data-sts-data-0`）——数据与 Pod 绑定；删 Pod 重建后仍绑同一个 PVC（**数据不丢**）。
 
 !!! warning "前置依赖提醒"
     本 Lab 使用 `storageClassName: local-path`，请确认已按 [实验 08](08-storage.md) Lab 4 安装 `local-path-provisioner` StorageClass；若尚未安装，可先跳过本 Lab，完成实验 08 Lab 4 后再回来演练。
@@ -692,6 +696,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `volumeClaimTemplates` 是 **StatefulSet 专属字段**（Deployment 没有）
     - `storageClassName: local-path`——[实验 08](08-storage.md) Lab 4 安装的动态供应
     - PVC 命名规则：**`<模板名>-<sts名>-<序号>`**（例如 `data-sts-data-0`、`data-sts-data-1`）
@@ -788,6 +793,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `template.spec.containers[].command`：计算圆周率 1000 位
     - `template.spec.restartPolicy: Never`：**Job 必须设为 `Never` 或 `OnFailure`**（不允许 `Always`）
     - `backoffLimit: 4`：任务失败时最多重试 4 次
@@ -891,6 +897,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `schedule: "*/1 * * * *"`：cron 表达式（分 时 日 月 周），这里表示**每分钟**执行一次
     - `jobTemplate`：嵌套两层 template（CronJob → Job → Pod）
     - `restartPolicy: OnFailure`：失败时在 Pod 内重启重试
@@ -991,6 +998,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - 结构看似与 Deployment 相同，但**没有 `replicas`**——因为 DaemonSet 是**每个符合条件的节点跑一个**
     - 新增节点自动部署、删除节点自动清理
     - 典型用途：日志采集（filebeat）、监控代理（`node-exporter`）、网络插件（`calico-node`）
@@ -1071,7 +1079,7 @@ kubectl delete deployment pause-demo
 本章通过 8 个实验，掌握了 Kubernetes 的工作负载类型（探针/钩子/资源限制见 [实验 02](02-pod.md) Lab 8–10）：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 使用 Deployment 维护服务数量 | Deployment 通过 label selector 管理 Pod 副本；自愈与扩缩容 | `kubectl scale`、`replicas`；`READY`/`UP-TO-DATE`/`AVAILABLE` | 必做 |
 | Lab 2 使用 Deployment 实现滚动更新 | `RollingUpdate` 策略（`maxUnavailable`/`maxSurge`）；升级与回滚 | `kubectl set image`、`rollout history`/`undo` | 必做 |
 | Lab 3 StatefulSet | 有状态应用：稳定有序的 Pod 标识（`webserver-0/1/2`） | `kind: StatefulSet`、`kubectl get sts` | 必做 |

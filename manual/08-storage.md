@@ -24,7 +24,7 @@ root@node1:~/k8slab/storage# pwd
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 卷基础（hostPath/emptyDir） | 挂载方式与持久性差异 | 必做 |
 | Lab 2 hostpath 实现方式 | 应用级持久化 | 必做 |
 | Lab 3 使用 PVC 和 PV | 静态绑定 | 必做 |
@@ -32,6 +32,7 @@ root@node1:~/k8slab/storage# pwd
 | Lab 5 PVC 在线扩容（推荐） | 在线扩大不重建 | 推荐 |
 | Lab 6 PV 回收策略对比（推荐） | Retain vs Delete | 推荐 |
 | Lab 7 NFS 共享存储（RWX）（推荐） | 多副本共享存储 | 推荐 |
+
 ## Lab 1 卷基础：Pod 级 volume（hostPath 与 emptyDir）
 
 > **目标**：用单 Pod 演示 hostPath 和 emptyDir 两种卷，观察数据持久化与生命周期。
@@ -69,7 +70,7 @@ spec:
 !!! note "配置要点（卷的两种声明）"
     - `spec.volumes`：**定义卷**（spec 级）——`hostPath` 类型，把宿主机 `/data` 目录映射为卷
     - `spec.containers[].volumeMounts`：**挂接卷**——把上面定义的卷挂到容器内 `/data`（容器内路径）
-    - 关键：**容器内 `/data` 实际就是宿主机 node 的 `/data`**（hostPath 是"直通宿主机目录"）
+    - 关键：**容器内 `/data` 实际就是宿主机 node 的 `/data`**（hostPath 是“直通宿主机目录”）
     - `command/args`：`sleep 3600` 让容器保持存活，方便进去验证
 
 创建pod
@@ -200,7 +201,7 @@ node3   Ready                      <none>                 242d   v1.36.2
 ```
 
 !!! info "观察点"
-    drain 后 node2 的 STATUS 变为 `Ready,SchedulingDisabled`（排空）——节点不再接收新 Pod，原有的 Pod 被逐出。这是测试"hostPath 数据是否跟着 Pod 走"的手段。
+    drain 后 node2 的 STATUS 变为 `Ready,SchedulingDisabled`（排空）——节点不再接收新 Pod，原有的 Pod 被逐出。这是测试“hostPath 数据是否跟着 Pod 走”的手段。
 
 重新创建 pod
 
@@ -337,6 +338,7 @@ spec:
 
 !!! note "配置要点"
     与 hostPath 的差异——
+
     - `emptyDir:`（**不指定路径**）：临时目录，随 Pod 生命周期创建/销毁（Pod 删除即清空）
     - 对比 hostPath 的 `path: /data`（指定宿主机路径，数据持久）
     - 用途：容器间共享临时数据（如缓存、sidecar 交换文件）
@@ -439,7 +441,7 @@ nginx-volume-emptydir   1/1     Running   0          22s    10.244.104.11   node
 ```
 
 !!! info "观察点"
-    删除并重建后，emptyDir Pod 仍调度到 node2（调度结果相同）。**关键是下面验证数据**：emptyDir 是临时目录，Pod 重建后数据应已清空（与 hostPath 的"数据在宿主机"不同）。
+    删除并重建后，emptyDir Pod 仍调度到 node2（调度结果相同）。**关键是下面验证数据**：emptyDir 是临时目录，Pod 重建后数据应已清空（与 hostPath 的“数据在宿主机”不同）。
 
 确认pod所在的节点没有变化
 
@@ -692,7 +694,7 @@ spec:
 ```
 
 !!! note "配置要点"
-    与 Lab 2 的 hostPath 版本相比，卷改为 **PVC**——`volumes[].persistentVolumeClaim.claimName: mysqldata` 声明"我要使用名为 mysqldata 的 PVC"。这是**解耦**的方式：应用只声明"需要存储"，不关心底层实现（hostPath/NFS/云盘）。**PVC 必须存在才能调度**（下节演示 PVC 缺失导致 Pending）。
+    与 Lab 2 的 hostPath 版本相比，卷改为 **PVC**——`volumes[].persistentVolumeClaim.claimName: mysqldata` 声明“我要使用名为 mysqldata 的 PVC”。这是**解耦**的方式：应用只声明“需要存储”，不关心底层实现（hostPath/NFS/云盘）。**PVC 必须存在才能调度**（下节演示 PVC 缺失导致 Pending）。
 
 更新 deployment
 
@@ -714,7 +716,7 @@ mysql-deploy-796f885bb8-t6kr8   0/1     Pending   0          6s    <none>       
 ```
 
 !!! info "观察点"
-    新 deployment 的 Pod 状态 **`Pending`**（IP 为空、无节点）——因为它声明了 PVC（mysqldata），但**该 PVC 还不存在**，调度器无法确定存储，Pod 无法调度。这就是"PVC 必须先存在"的体现（下节创建 PVC 解决）。
+    新 deployment 的 Pod 状态 **`Pending`**（IP 为空、无节点）——因为它声明了 PVC（mysqldata），但**该 PVC 还不存在**，调度器无法确定存储，Pod 无法调度。这就是“PVC 必须先存在”的体现（下节创建 PVC 解决）。
 
 可以观察到 pod 处于 pending 状态
 
@@ -758,7 +760,7 @@ spec:
     - `metadata.name/namespace`：PVC 名称（mysqldata）与命名空间（blog）——**PVC 是命名空间级资源**
     - `spec.accessModes: ReadWriteOnce`：访问模式（RWO=单节点读写）
     - `spec.resources.requests.storage: 5Gi`：申请的容量
-    - **`storageClassName: ""`（实测必加）**：**若环境存在默认 StorageClass**（比如本 Lab 4 装了 local-path 后，或不带 SC 重新跑本实验），PVC 不指定 storageClassName 会**自动绑定默认 SC 走"动态供应"**（STATUS 变 Pending 等 WaitForFirstConsumer），**不会去匹配手动创建的 PV**——本 Lab 要演示的是手动 PV 的**静态绑定**，所以用空字符串显式禁用动态供应（**任何环境都稳妥**：无论有无默认 SC，都会强制手动匹配 PV）
+    - **`storageClassName: ""`（实测必加）**：**若环境存在默认 StorageClass**（比如本 Lab 4 装了 local-path 后，或不带 SC 重新跑本实验），PVC 不指定 storageClassName 会**自动绑定默认 SC 走“动态供应”**（STATUS 变 Pending 等 WaitForFirstConsumer），**不会去匹配手动创建的 PV**——本 Lab 要演示的是手动 PV 的**静态绑定**，所以用空字符串显式禁用动态供应（**任何环境都稳妥**：无论有无默认 SC，都会强制手动匹配 PV）
 
 创建pvc
 
@@ -1001,7 +1003,7 @@ kubectl delete -f mysql.pv.yaml
 ## Lab 4 使用存储类动态交付 PV
 
 > **目标**：**安装 local-path StorageClass**（本手册刻意留到讲概念时才装），然后用它**自动创建 PV**——创建 PVC 即可使用，无需手动建 PV。
-> **验证概念**：StorageClass 提供"动态交付"——声明 PVC 时指定 `storageClassName`，**provisioner 自动创建并绑定 PV**（对比 Lab 3 手动建 PV 的"静态绑定"）。本 Lab 从零安装 local-path（实验 01 安装阶段特意没装，就是为了在这里先讲概念再动手）。
+> **验证概念**：StorageClass 提供“动态交付”——声明 PVC 时指定 `storageClassName`，**provisioner 自动创建并绑定 PV**（对比 Lab 3 手动建 PV 的“静态绑定”）。本 Lab 从零安装 local-path（实验 01 安装阶段特意没装，就是为了在这里先讲概念再动手）。
 
 **① 安装 local-path StorageClass**（仅 master 执行一次）：
 
@@ -1011,7 +1013,7 @@ kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storagecl
 ```
 
 !!! note "配置要点（两条命令）"
-    - 第一条：部署 **local-path-provisioner**（provisioner 组件 + StorageClass 对象 + RBAC），它是"谁负责自动创建 PV"的幕后角色
+    - 第一条：部署 **local-path-provisioner**（provisioner 组件 + StorageClass 对象 + RBAC），它是“谁负责自动创建 PV”的幕后角色
     - 第二条：把 `local-path` 标记为 **默认 StorageClass**（annotation `is-default-class: true`）——之后 PVC 不指定 storageClassName 时默认用它
     - 数据落点：local-path 在节点本地目录 `/opt/local-path-provisioner` 为 PVC 建目录（不是网络存储，是本地方案）
 
@@ -1030,7 +1032,7 @@ local-path   rancher.io/local-path   Delete          WaitForFirstConsumer false 
 ```
 
 !!! info "观察点"
-    `local-path` 是默认 StorageClass（`(default)` 标记）。**`PROVISIONER: rancher.io/local-path`** 就是"谁负责自动创建 PV"——下面创建 PVC 时它会自动工作。
+    `local-path` 是默认 StorageClass（`(default)` 标记）。**`PROVISIONER: rancher.io/local-path`** 就是“谁负责自动创建 PV”——下面创建 PVC 时它会自动工作。
 
     说明：若 `kubectl get sc` 显示 `local-path` 已存在且为 default（例如环境之前手动装过），可跳过安装步骤直接开始 ③。
 
@@ -1076,7 +1078,7 @@ pvc002   Bound    pvc-bb58a14d-d76b-4b99-b6fa-043336aaf6ff   10Gi       RWX     
 ```
 
 !!! info "观察点"
-    PVC **立即 Bound**——local-path 自动创建了 PV（VOLUME 列是自动生成的 PV 名）。对比 Lab 3 手动建 PV 后才能 Bound，这就是"动态交付"。
+    PVC **立即 Bound**——local-path 自动创建了 PV（VOLUME 列是自动生成的 PV 名）。对比 Lab 3 手动建 PV 后才能 Bound，这就是“动态交付”。
 
 可以看到自动创建的 pv
 
@@ -1339,7 +1341,7 @@ expand-pvc   Bound    pvc-xxx  2Gi        RWO            local-path     1m
 ```
 
 !!! info "观察点（在线扩容，教材 §10.4.5）"
-    patch 后 PVC 事件出现 **`ExternalExpanding: waiting for an external controller`**——扩容请求已被 kube-controller-manager 接受，但 **local-path 的 hostPath 实现不会真正完成扩容**（数据就在节点根分区上，没有独立块设备可扩，`CAPACITY` 保持 1Gi）。**真实在线扩容依赖 CSI 驱动的 `ExpandVolume` 实现**——云环境用云盘 StorageClass（allowVolumeExpansion: true + 驱动支持）即可在线扩：不重建 Pod、不停应用；只能扩大不能缩小。本 Lab 演示的是"扩容机制与请求链路"（补上 local-path 的局限认知）。
+    patch 后 PVC 事件出现 **`ExternalExpanding: waiting for an external controller`**——扩容请求已被 kube-controller-manager 接受，但 **local-path 的 hostPath 实现不会真正完成扩容**（数据就在节点根分区上，没有独立块设备可扩，`CAPACITY` 保持 1Gi）。**真实在线扩容依赖 CSI 驱动的 `ExpandVolume` 实现**——云环境用云盘 StorageClass（allowVolumeExpansion: true + 驱动支持）即可在线扩：不重建 Pod、不停应用；只能扩大不能缩小。本 Lab 演示的是“扩容机制与请求链路”（补上 local-path 的局限认知）。
 
 **清理**
 
@@ -1393,7 +1395,7 @@ pv-retain   1Gi        RWO            Retain           Released    default/pvc-r
 ```
 
 !!! info "观察点（Retain 语义，教材 §10.3.2）"
-    PVC 删除后 PV 变 **Released**（不是 Available）——**数据还在**（/tmp/pv-retain 目录未删），但 PV 不能直接复用（需管理员清理后手动恢复 Available）。这是"数据安全优先"的回收策略。
+    PVC 删除后 PV 变 **Released**（不是 Available）——**数据还在**（/tmp/pv-retain 目录未删），但 PV 不能直接复用（需管理员清理后手动恢复 Available）。这是“数据安全优先”的回收策略。
 
 Delete 策略对比（local-path 动态供应）
 
@@ -1420,7 +1422,7 @@ ls /opt/local-path-provisioner/ | grep delete-pvc   # 本地目录也删了
 ```
 
 !!! info "观察点（Delete 语义）"
-    PVC 删除 → **PV 与本地数据目录一并删除**（local-path 的 reclaimPolicy: Delete）——"PVC 删除 = 数据删除"的实证（教材 §10.4.4）。**对比：Retain 保数据、Delete 清数据**——生产按数据重要性选择。
+    PVC 删除 → **PV 与本地数据目录一并删除**（local-path 的 reclaimPolicy: Delete）——“PVC 删除 = 数据删除”的实证（教材 §10.4.4）。**对比：Retain 保数据、Delete 清数据**——生产按数据重要性选择。
 
 **清理**
 
@@ -1459,9 +1461,11 @@ Export list for localhost:
     `/etc/exports` 声明导出的目录与允许的网段；`exportfs -ra` 重载生效。
 
     ⚠️ **客户端依赖（实测必装）**：node2/node3 必须装 nfs-common，否则 Pod 挂载报 `MountVolume.SetUp failed: exit status 32`（没有 mount.nfs 工具）。**在 node2/node3 各执行一次**：
+
     ```bash
     apt-get install -y nfs-common
     ```
+
     装完可用 `which mount.nfs` 验证（有输出即 OK）。注意云主机安全组需放行 2049 端口的内网互访。
 
 创建 NFS PV（RWX）与 PVC
@@ -1548,7 +1552,7 @@ nfs-shared
 ```
 
 !!! info "观察点（共享存储的实战意义）"
-    **2 个副本跨节点（node2/node3）挂同一个 PVC**——NFS 让"多副本共享数据"成为可能（对比实验 11 中 local-path 多副本只能堆同一节点的限制）；**一个副本写入，另一个副本能读到**（共享同一份数据）——这就是教材 §10.5.2 说的"水平扩展的前提是存储可共享"。
+    **2 个副本跨节点（node2/node3）挂同一个 PVC**——NFS 让“多副本共享数据”成为可能（对比实验 11 中 local-path 多副本只能堆同一节点的限制）；**一个副本写入，另一个副本能读到**（共享同一份数据）——这就是教材 §10.5.2 说的“水平扩展的前提是存储可共享”。
 
 **清理**
 
@@ -1558,6 +1562,7 @@ kubectl delete pvc nfs-pvc
 kubectl delete pv nfs-pv
 rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 ```
+
 ---
 
 ## 本章小结
@@ -1565,7 +1570,7 @@ rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 本章通过 7 个实验，掌握了 Kubernetes 存储的完整体系（从 Pod 级卷到集群级抽象，再到共享存储）：
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 卷基础（hostPath/emptyDir） | 卷的挂载方式；hostPath 持久化但不跨节点；emptyDir 临时性 | `volumes` + `volumeMounts`、hostPath/emptyDir | 必做 |
 | Lab 2 hostpath 实现方式 | 应用级持久化（mysql 数据写到宿主机） | Deployment 挂 hostPath、数据目录挂载 | 必做 |
 | Lab 3 使用 PVC 和 PV | PV/PVC 静态绑定：手动建 PV，PVC 匹配后 Bound | PV（集群级）、PVC（命名空间级）、accessModes/capacity 匹配 | 必做 |
@@ -1575,12 +1580,14 @@ rm -rf /srv/nfs-share && sed -i '/nfs-share/d' /etc/exports && exportfs -ra
 | Lab 7 NFS 共享存储（RWX） | 多副本跨节点共享同一 PVC；一份数据多副本读写 | NFS PV、ReadWriteMany、exports | 推荐 |
 
 **核心认知**：
-1. **卷的演进逻辑**：`hostPath/emptyDir（Pod 直接挂）→ PV/PVC（解耦）→ StorageClass（自动化）`——从"手动指定路径"到"声明存储请求"到"自动分配"（本手册刻意在 Lab 4 才装 StorageClass，就是为了按这个逻辑一步步展开）
+
+1. **卷的演进逻辑**：`hostPath/emptyDir（Pod 直接挂）→ PV/PVC（解耦）→ StorageClass（自动化）`——从“手动指定路径”到“声明存储请求”到“自动分配”（本手册刻意在 Lab 4 才装 StorageClass，就是为了按这个逻辑一步步展开）
 2. **hostPath 是教学/单机方案**：数据绑定在具体节点，Pod 漂移即丢失（Lab 1 验证过）；生产用云盘/NFS 等共享存储
-3. **PV/PVC 的解耦价值**：应用只声明"需要存储"（PVC），不关心底层（PV）怎么实现——便于迁移和统一管理
+3. **PV/PVC 的解耦价值**：应用只声明“需要存储”（PVC），不关心底层（PV）怎么实现——便于迁移和统一管理
 4. **StorageClass 是生产默认**：PVC 指定 `storageClassName` 后，provisioner 自动创建 PV（local-path 只是本地方案之一，云环境用云盘 provisioner）
 
 **与后续章节的衔接**：
+
 - PVC/PV 解耦思想 → [实验 06 ConfigMap/Secret](06-configmap-and-secret.md)（配置的解耦）
 - 存储类选择 → 实际生产部署的关键决策
 - mysql 应用贯穿 → [实验 06](06-configmap-and-secret.md) 继续用 mysql 演示配置注入

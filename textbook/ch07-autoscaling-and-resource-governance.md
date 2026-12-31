@@ -57,7 +57,7 @@ flowchart LR
 ### 7.1.3 实时指标 vs 历史指标
 
 | 对比项 | `metrics-server`（`metrics.k8s.io`） | Prometheus + Adapter（完整可观测栈） |
-|---|---|---|
+| :--- | :--- | :--- |
 | 数据保留 | 仅保留最新瞬时窗口（**不存历史**） | 长期时序存储（天/月/年） |
 | 指标维度 | 仅 CPU 与内存 | QPS、P99 延迟、队列深度、业务指标 |
 | 主要用途 | `kubectl top`、基础 HPA / VPA | 告警、仪表盘、自定义指标 HPA（§7.2.2） |
@@ -105,7 +105,7 @@ flowchart LR
 ### 7.2.2 指标类型（`autoscaling/v2`）
 
 | 指标来源（`type`） | 说明 | 计算方式（`target.type`） | 典型示例 |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | `Resource` | Pod 容器 CPU / 内存 | `Utilization`（占 `requests` 百分比）或 `AverageValue` | 平均 CPU 利用率 60%（最常用） |
 | `ContainerResource` | 指定单一容器（排除 Sidecar 干扰） | `Utilization` / `AverageValue` | 只看 `app` 主容器 CPU |
 | `Pods` | 每个 Pod 暴露的自定义指标 | `AverageValue` | 每 Pod 每秒处理请求数 `packets-per-second: 1k` |
@@ -117,7 +117,7 @@ flowchart LR
 
 ### 7.2.3 伸缩节奏与完整 `autoscaling/v2` 配置
 
-真实流量充满尖峰和回落。HPA 通过 **`behavior` 稳定窗口与速率限制** 实现“**扩容快准狠，缩容稳慎慢**”：
+真实流量充满尖峰和回落。HPA 通过 **`behavior` 稳定窗口与速率限制**实现“**扩容快准狠，缩容稳慎慢**”：
 
 ```yaml
 apiVersion: autoscaling/v2
@@ -181,6 +181,7 @@ VPA 是独立部署的官方生态控制器（最新 VPA 1.8.0 兼容 K8s v1.36�
 3. **Admission Controller（准入控制器）**：作为 Mutating Webhook，在新 Pod 创建时自动写入推荐的 `requests`/`limits`。
 
 **五种更新模式（`updatePolicy.updateMode`）**：
+
 - `Off`（推荐初期基线）：**只出建议不改 Pod**，方便平台团队评估压测水位。
 - `Initial`：仅在 Pod 创建时注入推荐值，运行期不干预。
 - `Recreate`（旧称 `Auto`）：通过驱逐旧 Pod 触发重建以应用新规格。
@@ -195,6 +196,7 @@ VPA 是独立部署的官方生态控制器（最新 VPA 1.8.0 兼容 K8s v1.36�
 传统上修改运行中 Pod 的 CPU/内存必须重建 Pod，导致长连接断开、JVM 缓存预热丢失、有状态数据库主从切换。**In-Place Pod Vertical Scaling（v1.27 Alpha → v1.35 GA）** 彻底终结了这一痛点：支持**不重启 Pod、不改变 Pod IP、不触发驱逐**，直接在线更新容器的 `requests` 与 `limits`！
 
 **前置条件**：
+
 - 节点操作系统启用 **cgroup v2**（v1.37+ 默认收紧 cgroup v1 弃用策略）。
 - 容器运行时支持原地更新 cgroup 配额（`containerd` 与 `CRI-O` 均已完整支持）。
 
@@ -283,6 +285,7 @@ spec:
 ```
 
 **底层机制与 v1.38 升级避坑**：
+
 - 调度器与 QoS 等级直接依据 Pod 级 `spec.resources` 计算，`kubelet` 将总上限设置在该 Pod 共享的 cgroup 节点上。
 - 未声明自身 `limits` 的容器直接继承并共享 Pod 级预算（注意：若该容器把 `resizePolicy` 设为了 `RestartContainer`，修改 Pod 级上限也会触发它重启）；此外运行中 Pod 已设置的 Pod 级资源字段不可直接删除置空。
 - **v1.38 准入校验收紧**：① **Init 容器的 `limits` 高于 Pod 级 `limits` 时会被准入拒绝**（存量 Pod 不受影响，下次滚动更新或驱逐重建才会暴露！）；② `LimitRange` 现在会校验 Pod 级 `hugepages` 上下限；③ `ResourceQuota` 修复了部分 Pod 级字段缺失时跳过容器级检查的漏洞；④ 同样，**v1.38 已清理旧版 `InPlacePodVerticalScaling` 与 `PodLevelResources` 锁定门控**，升级前务必从 `kubelet` 配置中删掉废弃参数。
@@ -299,13 +302,13 @@ spec:
 CPU/内存并非总是流量的最佳代理指标（例如异步消费 Kafka/RabbitMQ 的 Worker，队列积压十万条时 CPU 可能仍不高）。**KEDA（Kubernetes Event-driven Autoscaling）** 弥补了原生 HPA 的两大空白：
 
 - 内置 70+ **Scaler**（Kafka、RabbitMQ、Redis、Prometheus、HTTP 等），直接对接外部事件源并向 HPA 暴露自定义指标。
-- 原生支持 **缩容到 0（Scale-to-Zero）**——无消息时彻底释放资源（原生 HPA 最小只能缩到 1），有事件到达瞬间从 0 拉起。
+- 原生支持**缩容到 0（Scale-to-Zero）**——无消息时彻底释放资源（原生 HPA 最小只能缩到 1），有事件到达瞬间从 0 拉起。
 - 工作模型：创建 `ScaledObject`（针对 Deployment/StatefulSet）或 `ScaledJob`（针对批处理），KEDA 自动维护底层的 HPA 对象。
 
 ### 7.3.6 五大弹性工具选型对比矩阵
 
 | 工具 | 扩缩维度 | 触发指标 | 生效速度与影响 | 缩容至 0 | 典型适用场景 |
-|---|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :---: | :--- |
 | **HPA v2** | 水平（副本数） | CPU/内存、自定义/外部指标 | 秒级–分钟级，无损 | 否（最低 1） | 无状态 Web/API 微服务（**默认首选**） |
 | **VPA（含 In-Place）** | 垂直（`requests`/`limits`） | 历史资源水位与 OOM 事件 | 秒级（原地 GA）或重建 | 否 | 有状态服务、难以水平拆分单体、规格基线校准 |
 | **KEDA** | 水平（事件驱动） | 队列积压、外部数据库/HTTP 事件 | 秒级–分钟级 | **是** | 异步消息消费者、定时批处理、Serverless 化任务 |
@@ -431,11 +434,12 @@ flowchart TB
 ```
 
 **命名空间规划与超卖比基线**：
+
 - **规划模型**：小团队按环境（`dev` / `staging` / `prod`）；中型组织按“团队 × 环境”（`order-dev` / `payment-prod`）；大型组织按业务域隔离。
 - **超卖策略（`limits` 总和 / `requests` 总和）**：
-  - **测试/开发环境**：超卖比 **200%–300%**（低 `requests` 高 `limits`，允许闲时争抢降本）。
-  - **通用生产环境**：超卖比 **120%–150%**（`requests` 贴近 P95 实际消耗，保留突发余量）。
-  - **核心数据库/网关**：超卖比 **100%**（`Guaranteed` QoS，`requests = limits`，零资源争抢风险）。
+    - **测试/开发环境**：超卖比 **200%–300%**（低 `requests` 高 `limits`，允许闲时争抢降本）。
+    - **通用生产环境**：超卖比 **120%–150%**（`requests` 贴近 P95 实际消耗，保留突发余量）。
+    - **核心数据库/网关**：超卖比 **100%**（`Guaranteed` QoS，`requests = limits`，零资源争抢风险）。
 - **容量告警红线**：持续监控 `节点实际利用率 / requests 总和`，当整体水位长期超过 **80%–85%** 时主动扩容节点池。
 
 ---
@@ -450,7 +454,7 @@ flowchart TB
 !!! failure "真实生产排障微案例 2：发版滚动更新中途卡死，报 `exceeded quota`"
     **现象**：`prod` 命名空间平时运行 10 个订单 Pod，配额 `requests.cpu` 恰好设成 `10`，每个 Pod `request=1`。发版更新时旧副本未停、新副本创建失败，ReplicaSet 一直报 `Error creating: pods ... is forbidden: exceeded quota: prod-quota`。
     **根因**：Deployment 默认滚动策略 `maxSurge: 25%` 要求先拉起最多 3 个新 Pod 再停旧 Pod，临时峰值需求飙升至 `13` 核，突破了 `hard: 10` 的配额天花板。
-    **修复**：规划 `ResourceQuota` 时必须为滚动更新（`maxSurge`）与节点故障漂移预留 **至少 20%–30% 的余量**，或临时将策略调整为 `maxUnavailable: 1, maxSurge: 0`（会略微降低更新期间容量，须谨慎）。
+    **修复**：规划 `ResourceQuota` 时必须为滚动更新（`maxSurge`）与节点故障漂移预留**至少 20%–30% 的余量**，或临时将策略调整为 `maxUnavailable: 1, maxSurge: 0`（会略微降低更新期间容量，须谨慎）。
 
 !!! failure "真实生产排障微案例 3：升级 Kubernetes v1.38 后替换 Pod 被准入拒绝"
     **现象**：集群从 v1.37 升级至 v1.38 当天一切正常，但一周后某次发版滚动更新时，使用 Pod-level `spec.resources` 的服务突然报准入拒绝错误，旧 Pod 仍正常运行但新 Pod 无法创建。
@@ -525,6 +529,7 @@ flowchart TB
         应选 **KEDA**。因为消息积压量属于外部事件指标，原生 HPA 不直接连接 Kafka 且最小副本数只能为 1；VPA 调整的是单副本规格而非副本数。KEDA 内置 70+ Scaler 直接拉取队列深度并驱动底层 HPA 实现弹性扩缩，且原生支持 **Scale-to-Zero（缩容到 0）**（§7.3.5、§7.3.6）。
 
 !!! tip "CKA 考点标注（域 2：工作负载与调度 · 域 5：排障）"
+
     - **必考操作**：`kubectl autoscale deployment xxx --cpu=50% --min=2 --max=10`（v1.34+ 新语法，旧 `--cpu-percent` 已弃用）、`kubectl top node/pod`、`kubectl describe hpa/resourcequota/limitrange`
     - **必考机制**：HPA 比例公式与稳定窗口、`LimitRange`（`default`/`defaultRequest`/`min`/`max`/`Forbidden`）、`ResourceQuota`（`hard`/`used`/`exceeded quota`）、In-Place 原地扩缩基本概念
     - **高频场景题**：给定资源配额/默认限制/弹性伸缩需求 → 编写 `LimitRange`、`ResourceQuota`、`HPA v2` 清单

@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 极简创建 Pod | 两个必填属性；Pod 独立 IP | 必做 |
 | Lab 2 创建多容器 Pod | 多容器共享 Pod IP/生命周期 | 必做 |
 | Lab 3 使用 Init 容器完成初始化 | init 顺序执行、等依赖 | 必做 |
@@ -178,6 +178,7 @@ Events:
 
 !!! info "观察点"
     `describe` 是排查 Pod 问题的核心命令（输出已省略 Annotations/Volumes/Tolerations 等次要字段）。重点看：
+
     - `Node`：Pod 实际运行在哪个节点
     - `IP`：Pod 的集群内 IP
     - `Containers → State/Ready`：容器是否 `Running`、`Ready`
@@ -316,6 +317,7 @@ Events:
 
 !!! info "观察点"
     与 Lab 1 的单容器 `describe` 对比，多容器 Pod 的关键差异（输出已省略 Container ID/Mounts 等次要字段）：
+
     - `Containers` 下列出 **3 个容器**（`nginx`/`redis`/`memcached`），每个都有独立的 `Image`/`State`/`Ready`
     - 3 个容器共用一个 `IP: 10.244.104.3`（Pod 级 IP，容器共享）
     - `Events` 里每个容器都有 `Started` 记录（3 条），可看到容器依次被创建
@@ -389,7 +391,7 @@ kubectl delete -f many-pods.yaml
 ## Lab 3 使用 Init 容器完成初始化
 
 > **目标**：用 `initContainers` 在主容器启动前执行初始化任务（写配置、等依赖），观察“先 init 后主容器”的执行顺序。
-> **验证概念**：**Init 容器是“一次性准备容器”**——按声明顺序**逐个执行**，每个必须**成功退出（exit 0）**后下一个才启动，**全部完成**后主容器才启动；任何一个 init 失败，整个 Pod 会反复重启 init 直到成功（主容器永远不启动）。典型场景：等数据库就绪、预写配置文件、下载初始化数据（CKA 高频考点）。
+> **验证概念**：**Init 容器是“一次性准备容器”**——按声明顺序**逐个执行**，每个必须**成功退出**（exit 0）后下一个才启动，**全部完成**后主容器才启动；任何一个 init 失败，整个 Pod 会反复重启 init 直到成功（主容器永远不启动）。典型场景：等数据库就绪、预写配置文件、下载初始化数据（CKA 高频考点）。
 
 使用示例文件创建 YAML 文件：
 
@@ -425,6 +427,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `spec.initContainers` 与 `spec.containers` **平级**——结构完全一样（`image`/`command`/`volumeMounts`），只是“先执行、执行完就退出”
     - **顺序执行**：`init-write` 先跑（写完退出），`init-wait` 再跑（`sleep 3` 后退出），最后才轮到 `main`
     - **共享卷传数据**：init 容器把结果写进 `emptyDir` 共享卷（`/work`），主容器在 `/usr/share/nginx/html` 读取——这是 init 容器最常见的用法（“初始化数据”交给主应用）
@@ -445,6 +448,7 @@ init-pod    0/1     Init:0/2   0          4s
 ```
 
 !!! info "观察点"
+
     - 刚创建时 `Init:0/2`——**0/2 个 init 容器完成**（2 个 init 正在排队执行）
     - 几秒后变成 `Init:1/2`（`init-write` 完成）→ `Init:2/2`（`init-wait` 完成）→ `Running`（主容器启动）
     - `READY 0/1` 直到主容器就绪——**Pod 的 Ready 只算主容器**，init 阶段永远 `0/1`
@@ -495,6 +499,7 @@ Containers:
 ```
 
 !!! info "观察点"
+
     - 两个 init 容器状态都是 **`Terminated / Completed / Exit Code: 0`**——执行完毕且成功退出（init 容器不常驻，跑完就结束）
     - 主容器 `main` 状态 `Running`——**init 全部成功后它才启动**
     - 如果某个 init 容器 `Exit Code: 非 0` 或 `Error`——Pod 会停在 Init 阶段反复重启它，主容器永远不启动（排查时看这段）
@@ -801,6 +806,7 @@ spec:
 
 !!! note "配置要点"
     `metadata.labels` 和 `metadata.annotations` 都是键值对，但用途不同：
+
     - **labels（标签）**：可被选择器（`kubectl get pod -l app=...`）选中，是资源关联/管理的手段（后续 Deployment/Service 都靠它）
     - **annotations（注解）**：不可被选择，只做说明性元数据（记录版本、负责人、监控开关等）
     - `command`/`args`：让容器跑 `sleep 3600` 保持存活（Lab 6 讲过 `command` 覆盖）
@@ -845,6 +851,7 @@ Conditions:
 
 !!! info "观察点"
     `Labels: app=nginx-annotation` 和 `Annotations: app: nginx-annotation` 看起来一样，但用途不同：
+
     - **labels** 可被选择器选中：`kubectl get pod -l app=nginx-annotation` 能筛出它（后续章节 Deployment 用 label 管理 Pod 副本）
     - **annotations** 不可被选择，仅作说明（如记录版本、负责人、监控开关）
     - 命令式也能加标签：`kubectl label pod nginx-annotation team=dev`（[实验 01](01-cluster-installation.md) 公共基础 §4 讲过）。
@@ -865,7 +872,7 @@ kubectl delete -f nginx-annotation.yaml
 **三种探针**：
 
 | 探针 | 作用 | 失败后果 |
-|---|---|---|
+|:---|:---|:---|
 | `startupProbe` | 容器启动是否成功（适合慢启动应用） | 容器重启 |
 | `livenessProbe` | 容器是否存活 | 容器重启 |
 | `readinessProbe` | 容器是否就绪可接收流量 | 从 Service 摘除，不重启 |
@@ -911,6 +918,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `initialDelaySeconds`：容器启动后等多久才开始探测（给应用初始化时间）
     - `periodSeconds`：每隔多久探测一次
     - `timeoutSeconds`：单次探测超时时间
@@ -968,6 +976,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `postStart.exec.command`——**容器启动后**执行的命令（与容器进程并行，不是阻塞等待）
     - `preStop.exec.command`——**容器终止前**执行的命令，K8s 会**等它执行完**才发 `SIGTERM`；`sleep 5` 模拟“给应用 5 秒处理存量请求/反注册”
     - `terminationGracePeriodSeconds: 30`——总宽限期：`preStop` + `SIGTERM` 处理都算在内，**超时强制 `SIGKILL`**
@@ -1005,6 +1014,7 @@ real    0m5.5s
 ```
 
 !!! info "观察点"
+
     - `kubectl delete pod` 后**没有立刻消失**，`real 0m5.5s`——命令等待了约 5 秒
     - 这 5 秒就是 **`preStop` 钩子的执行时间**（`sleep 5`）——K8s 先执行 `preStop`、再发 `SIGTERM`、宽限期内不强行杀
     - 结合 [实验 04](04-resource-scheduling.md) `drain`：节点排空时同样走这个优雅终止流程，业务才能无感迁移
@@ -1079,6 +1089,7 @@ kubectl apply -f nginx-res.yaml
 ```
 
 !!! note "配置要点"
+
     - `spec.containers[].resources.requests`——请求 100 毫核 CPU + 32Mi 内存
     - `spec.containers[].resources.limits`——上限 200 毫核 CPU + 64Mi 内存
     - 生产惯例：`requests < limits`（给突发流量留空间）
@@ -1158,6 +1169,7 @@ test
 ```
 
 !!! note "配置要点"
+
     - 两个容器共享 Pod 级 `emptyDir` 卷（`logs`）——主容器写、sidecar 读
     - **sidecar 把文件日志“转发”到自己的 `stdout`**——这样 `kubectl logs` 就能看主容器的日志（统一日志出口）
     - 传统 `containers[]` 写法没有启停先后保障（主容器退出时 sidecar 仍可能阻塞 Job 结束）；Kubernetes **原生 Sidecar** 写法见 Lab 13。
@@ -1222,6 +1234,7 @@ qos-e: BestEffort
 ```
 
 !!! note "配置要点"
+
     - **`Guaranteed`**：所有容器均设置了 `requests` 和 `limits`，且 `requests == limits`
     - **`Burstable`**：至少一个容器设置了 `requests`/`limits`，但不满足 `Guaranteed` 条件
     - **`BestEffort`**：完全不写 `resources`
@@ -1283,6 +1296,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `initContainers[].restartPolicy: Always` 是开启原生 Sidecar 的**唯一开关**（与普通 Init 容器的区别：普通 Init 不写 `restartPolicy`，必须退出 0 才启动下一个容器）。
     - **启动顺序**：`log-collector` 启动并通过 `startupProbe` 后，`batch-worker` 才会启动。
     - **退出顺序（Job 痛点根治）**：`batch-worker` 运行 5 秒正常退出后，kubelet 会自动终止 `log-collector`，整个 Job 状态顺利变为 `Complete`——不再像传统多容器 Job 那样永久卡在 `Running`。
@@ -1315,6 +1329,7 @@ native-sidecar-demo   Complete   1/1           42s        43s
 ```
 
 !!! info "观察点（v1.38.0 实测验证）"
+
     1. Pod 处于 `Running` 期间 `READY` 为 `2/2`（原生 Sidecar 计入 Ready 容器数，区别于普通 Init 容器）。
     2. `log-collector` 的日志完整采集到 `[sidecar] started` 及主容器写入的 `[worker] job start` / `[worker] job done`。
     3. 主容器退出后，`kubectl get job native-sidecar-demo` 的 `STATUS` 变为 `Complete`、`COMPLETIONS` 为 `1/1`（证明原生 Sidecar 被 kubelet 自动优雅终止，不阻塞 Job 结束）。
@@ -1335,7 +1350,7 @@ kubectl delete -f native-sidecar-job.yaml
 本章通过 13 个实验，掌握了 Pod 的核心概念与操作：
 
 | 实验 | 验证的知识点 | 关键命令/概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 极简创建 Pod | Pod 两个必填属性（`name`/`image`）；Pod 有独立 IP（`10.244.x.x`） | `kubectl run` / `kubectl apply`；`get -o wide`；`describe` | 必做 |
 | Lab 2 创建多容器 Pod | 一个 Pod 可运行多个容器，共享同一 Pod IP 与生命周期 | `containers` 列表；`kubectl exec -c <容器>` | 必做 |
 | Lab 3 使用 Init 容器完成初始化 | init 容器按顺序执行、成功退出后主容器才启动；共享卷传数据 | `initContainers`、`Init:0/2`、`Exit Code: 0`、`emptyDir` | 必做 |

@@ -194,7 +194,7 @@ spec:
 内置的 `RollingUpdate` 足以覆盖大多数常规迭代，但在面对**大版本重构、核心支付链路或高风险变更**时，需要更精细的流量切分策略。随着社区 `ingress-nginx` 已于 **2026 年 3 月正式归档退役（EOL）**，现代 Kubernetes 统一借助 **Gateway API（`HTTPRoute`，第 9 章详解）** 实现零注解原生灰度与秒级切流：
 
 | 发布策略 | 核心机制 | 回滚速度 | 资源成本 | 现代 K8s 标准实现 |
-|---|---|---|---|---|
+| :--- | :--- | :---: | :---: | :--- |
 | **滚动更新** | 分批新旧交替（§5.2.2） | 中（需反向滚动） | 低（仅多 `+maxSurge`） | Deployment 原生 `RollingUpdate` |
 | **蓝绿部署（Blue/Green）** | 同时部署两套完整环境，瞬间全量切流 | **极快（毫秒级改指向）** | 高（`2×` 集群资源） | 两个 Deployment + 切换 Service `selector` 或 `HTTPRoute` 后端 |
 | **金丝雀发布（Canary）** | 仅切 5%–10% 真实流量验证，稳妥后逐步放量至 100% | **极快（权重调回 0）** | 中（主版本 + 少量灰度副本） | 两个 Deployment + **Gateway API `HTTPRoute` 原生 `weight` 权重**（或 Argo Rollouts） |
@@ -303,8 +303,8 @@ flowchart TB
 ### 5.3.3 有序策略、`Parallel` 并发与 `partition` 灰度更新
 
 - **`podManagementPolicy`**：
-  - **`OrderedReady`（默认）**：部署严格 `0 → 1 → 2`（前一个 `Ready` 才建下一个）；缩容与更新严格逆序 `2 → 1 → 0`。
-  - **`Parallel`**：当有状态集群内部无主从启动依赖（如对等分布的缓存/计算分片）时，改为 `Parallel` 可并行创建与扩缩全部副本，大幅缩短大集群启停耗时。
+    - **`OrderedReady`（默认）**：部署严格 `0 → 1 → 2`（前一个 `Ready` 才建下一个）；缩容与更新严格逆序 `2 → 1 → 0`。
+    - **`Parallel`**：当有状态集群内部无主从启动依赖（如对等分布的缓存/计算分片）时，改为 `Parallel` 可并行创建与扩缩全部副本，大幅缩短大集群启停耗时。
 - **分段灰度更新（`updateStrategy.rollingUpdate.partition`）**：例如 5 副本（`web-0`～`web-4`）设置 **`partition: 3`** 后，只有**序号 ≥ 3** 的 Pod（`web-3`、`web-4`）会被升级到新版本，其余 `0–2` 保持旧版本观察验证；确认无误后将 `partition` 改为 `0` 完成全量升级！
 - **PVC 保留防误删保护**：默认情况下，缩容或删除 StatefulSet **不会自动删除对应的 PVC**（防止一次误操作毁掉全部数据库数据）。如需自动回收，可按需配置 `persistentVolumeClaimRetentionPolicy`（K8s v1.32 GA，支持 `whenDeleted` / `whenScaled` 设为 `Delete` 或 `Retain`）。
 
@@ -359,7 +359,7 @@ spec:
 ### 5.3.4 StatefulSet vs Deployment 选型对照
 
 | 对比维度 | Deployment | StatefulSet |
-|---|---|---|
+| :--- | :--- | :--- |
 | Pod 命名规则 | 随机哈希后缀（`web-7d4a2e-x1`） | **稳定递增序号（`web-0`、`web-1`、`web-2`）** |
 | 网络域名标识 | 共享 Service 虚拟 IP | **Headless Service + 每副本固定 DNS FQDN** |
 | 存储挂载关系 | 多副本共享同一 PVC 或临时卷 | **`volumeClaimTemplates` 为每副本分配专属 PVC** |
@@ -377,7 +377,7 @@ spec:
 
 ### 5.4.1 工作机制与适用场景
 
-**DaemonSet** 不声明 `replicas`，而是严格遵循**“符合条件的每个节点恰好跑 1 个副本”**：
+**DaemonSet** 不声明 `replicas`，而是严格遵循“**符合条件的每个节点恰好跑 1 个副本**”：
 
 - 新 Worker 节点 `join` 入群 → 自动调度并补齐 1 个守护 Pod。
 - 节点被移除 → 对应守护 Pod 自动清理。
@@ -386,7 +386,7 @@ spec:
 ### 5.4.2 与 Deployment 的本质区别及控制面污点
 
 | 维度 | Deployment | DaemonSet |
-|---|---|---|
+| :--- | :--- | :--- |
 | 分布基准 | 按固定 `replicas` 数量由调度器均衡放置 | **按节点拓扑，每符合条件节点恰好 1 个** |
 | 扩容新节点行为 | 现有 Pod 不一定迁往新节点 | **立即自动在新节点拉起副本** |
 | `replicas` 字段 | 必填/默认 1 | **无此字段**（等于匹配节点数） |
@@ -402,7 +402,7 @@ spec:
 Job 的语义与 Deployment 截然相反——容器**跑完并正常退出（`exit 0`）** 才算成功，标记 **`Completed`**：
 
 | 关键字段 | 作用与默认值 | 工程提示 |
-|---|---|---|
+| :--- | :--- | :--- |
 | `completions` | 需要累计成功完成的 Pod 数量（默认 `1`） | 批处理分片任务可设为总分片数 |
 | `parallelism` | 允许同时并发运行的 Pod 上限（默认 `1`） | 例如 `completions: 10, parallelism: 3` 控制并发度 |
 | `completionMode` | `NonIndexed`（默认）或 **`Indexed`** | `Indexed` 模式自动给每个 Pod 注入 `JOB_COMPLETION_INDEX` 序号，适合分布式分片计算 |
@@ -419,9 +419,9 @@ CronJob 按标准 5 段 Cron 表达式（`分 时 日 月 周`）定时派发 Jo
 **生产必配的四个控制字段**：
 
 1. **`concurrencyPolicy`（并发策略）**：当上一轮任务超时还没跑完、下一轮触发时间又到了时怎么办？
-   - **`Allow`（默认）**：允许多个 Job 并发重叠运行。
-   - **`Forbid`**：**生产推荐**（如备份/结账）——上一轮没结束就跳过本轮，避免并发写库打崩业务。
-   - **`Replace`**：强行取消上一轮未完任务，替换为新一轮。
+    - **`Allow`（默认）**：允许多个 Job 并发重叠运行。
+    - **`Forbid`**：**生产推荐**（如备份/结账）——上一轮没结束就跳过本轮，避免并发写库打崩业务。
+    - **`Replace`**：强行取消上一轮未完任务，替换为新一轮。
 2. **`successfulJobsHistoryLimit`（默认 `3`） / `failedJobsHistoryLimit`（默认 `1`）**：限制保留的历史 Job 记录数——**防止一年 365 个残留 Job 与 Pod 把 `etcd` 撑爆！**
 3. **`timeZone`（K8s v1.27+ GA）**：显式指定业务时区（如 `"Asia/Shanghai"`），不再盲目依赖宿主机默认 UTC 时区导致“凌晨 2 点备份跑成了上午 10 点”。
 4. **`startingDeadlineSeconds`**：如果错过触发窗口超过指定秒数（如控制面短暂故障），是否放弃补跑，防止恢复瞬间并发补发海量历史任务。
@@ -459,7 +459,7 @@ spec:
 
 ## 5.6 综合走查：典型系统如何组合五大控制器
 
-以一个真实生产级 **电商 / 博客平台与运维底座** 为例，逐一映射选型决策：
+以一个真实生产级**电商 / 博客平台与运维底座**为例，逐一映射选型决策：
 
 - **Web 前端 & 核心订单 API** → **Deployment**（无状态、多副本、`maxUnavailable: 0` 滚动更新，高风险变更接入 Gateway API 金丝雀分流）。
 - **MySQL 主从数据库 & Redis 集群** → **StatefulSet**（稳定标识 `mysql-0/1`、Headless DNS、每副本专属 PVC、严格有序启停）。
@@ -528,6 +528,7 @@ spec:
         ① 每节点采集指标 → **DaemonSet**（按节点分布，新节点自动补齐，如 `node-exporter`）；② 每天凌晨定时归档 → **CronJob**（周期一次性任务，`schedule: "0 2 * * *"`）；③ 主从 PostgreSQL → **StatefulSet**（稳定身份 + Headless DNS + 专属 PVC + 有序启停）（§5.1.3、§5.6）。
 
 !!! tip "CKA 考点标注（域 2：工作负载与调度 · 权重 15%）"
+
     - **必考操作**：`kubectl scale`、`kubectl set image`、`kubectl rollout status / history / undo / pause / resume`、`kubectl create job` / `cronjob`
     - **必考机制**：Deployment 三层结构与 `maxUnavailable`/`maxSurge`、`revisionHistoryLimit`、StatefulSet 稳定标识 + Headless DNS + `volumeClaimTemplates` + `partition` 更新、Job `Completed`/`backoffLimit`/`ttlSecondsAfterFinished`、CronJob `concurrencyPolicy`/`timeZone`
     - **高频选型与衔接**：五大控制器选型决策树、**Gateway API `HTTPRoute` 金丝雀权重切流**（替代退役 `ingress-nginx`）

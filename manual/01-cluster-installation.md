@@ -19,7 +19,7 @@
 ## 实验环境与时间预估
 
 | 项 | 要求 |
-|---|---|
+|:---|:---|
 | 节点数量 | 3 台（`node1` = master，`node2` / `node3` = worker） |
 | 节点 IP 约定 | 本手册后续章节统一按 **`node1=192.168.0.11`、`node2=192.168.0.12`、`node3=192.168.0.13`** 编写（实际部署请替换为你自己的 IP，输出示例基于此约定） |
 | 操作系统 | Ubuntu 24.04 LTS（实测 24.04.5 LTS；其他主流发行版部分命令略有差异） |
@@ -29,6 +29,7 @@
 | 预计时长 | **90–120 分钟**（含前置检查与最终验证；网络状况差时会更久） |
 
 !!! warning "版本演进与集群环境提示"
+
     - 如果只有一台机器，可先按文末“附录 E：单节点快速安装”体验，但**后续章节（实验 02–14）默认是 3 节点环境**（调度、跨节点网络、NFS 存储等），强烈建议按正文完成 3 节点部署。
     - 本章标准上游安装链路（**Kubernetes v1.38.0 + containerd 2.4.3 + Calico v3.32.4**）已于 **2026-12 在 GCP 3 节点集群实测通过**；文末附录 C / F 同时保留 **2026-08 在国内云（v1.36.3 / Calico v3.29.1）环境下的完整实测记录**作为历史对照，国内各云厂 v1.38 镜像加速站适配标注为 `⏳ 国内镜像加速待阿里云/华为云实测`。
 
@@ -110,7 +111,7 @@ curl -s -o /dev/null -w "aliyun-google_containers => %{http_code}\n" --max-time 
 **根据输出确定三个关键选择**（后面步骤会用到，建议记在纸上/文件里）：
 
 | 选择 | 判定 | 后续使用位置 |
-|---|---|---|
+|:---|:---|:---|
 | 主加速站 `ACCEL_HOST` | ②中返回 200 且速度快的（如 `docker.1panel.live`） | 步骤 3 配置 `hosts.toml` |
 | 备用加速站（1–2 个） | ②中其他可连接的（如 `docker.m.daocloud.io`） | 步骤 8 Calico 预拉失败时换源 |
 | 镜像仓库 `IMAGE_REPO` | ③中 `registry.k8s.io` 返回 200 → 用官方源；不通 → `registry.aliyuncs.com/google_containers` | 步骤 5 `kubeadm init` |
@@ -179,6 +180,7 @@ systemctl enable containerd
 ```
 
 !!! warning "生产避坑（cgroup driver 强校验）"
+
     - Ubuntu 24.04 默认使用 **cgroup v2**，`kubeadm` 与 `kubelet` 在 Kubernetes v1.38 中默认期望 `systemd` cgroup 驱动。如果忘记把 `SystemdCgroup = false` 改为 `SystemdCgroup = true`，轻则 `kubeadm init` 预检告警，重则控制面静态 Pod 反复重启、节点长期 `NotReady`。
     - `containerd config default` 提示文件不存在 → 先确认 containerd 已安装（`containerd --version`，课程基线为 **2.2.x**）；restart 后状态异常 → `systemctl status containerd` 查看报错。
 
@@ -220,6 +222,7 @@ crictl pull docker.io/library/nginx:alpine
 应在 10 秒内完成（而非超时）。
 
 !!! warning "生产避坑（hosts.toml 引号与开关）"
+
     - `crictl pull` 超时 → 先确认 `use_local_image_pull` 已是 `true`（`grep use_local_image_pull /etc/containerd/config.toml`），再确认 `hosts.toml` 里的加速站地址正确；还不行就换前置检查第 3 步选出的另一个加速站试试。原理见附录 B。
     - `hosts.toml` 是 **TOML 格式，双引号不能丢**——`server = "https://docker.io"` 和 `[host."https://加速站"]` 的引号必须保留，否则 containerd 解析失败、静默回退直连 `docker.io`（表现为“配置了加速但拉取还是超时”）。写完用 `cat /etc/containerd/certs.d/docker.io/hosts.toml` 核对引号是否完整。
     - `crictl` 需要单独安装（`kubeadm` 不带）；如果当前机器还没装 `crictl`（或 GitHub 下载慢），可跳过本条验证，**改用集群装好后步骤 10 的 `kubectl run test --image=busybox` 来验证 `docker.io` 加速是否生效**（kubelet 走同样的 CRI 拉取路径）。
@@ -251,6 +254,7 @@ kubeadm version && kubectl version --client
 ```
 
 !!! warning "失败排查（v1.38.0 实测确认）"
+
     - 2026-12 实测输出：`kubeadm version -o short` 为 `v1.38.0`，`kubectl version --client` 为 `Client Version: v1.38.0` / `Kustomize Version: v5.8.3`。
     - `Release.key` 下载失败 → `pkgs.k8s.io` 不通，按上面说明换阿里云源；`apt-get update` 报 GPG 错误 → 确认 keyring 路径与 `signed-by` 一致。**三台节点务必装同一个小版本**（若不一致，worker 节点手动指定与 master 相同的版本号）。
 
@@ -292,6 +296,7 @@ kubeadm init \
 ```
 
 !!! warning "生产避坑与 init 失败排查"
+
     - **不要用 `192.168.0.0/16` 作为 `--pod-network-cidr`**，会跟节点自身网段冲突（很多云主机内网就是 `192.168.x.x/24`）！
     - `init` 卡在 `error execution phase wait-control-plane` 且 `journalctl -u kubelet` 报 **`failed to get sandbox image "registry.k8s.io/pause:xxx"`** → 就是 pause 沙箱镜像没注入成功，回到上面 ② 重新注入（确认 `ctr -n k8s.io images list -q | grep pause` 有 `registry.k8s.io/pause:<版本>`），然后 `systemctl restart kubelet`；**不要急着 reset 重来**。
     - `init` 卡在 `wait-control-plane` 且日志报 `PullImage` 超时（非 pause）→ 控制面镜像拉取失败，换 `IMAGE_REPO` 重试（先 `kubeadm reset -f` 清理）。
@@ -343,6 +348,7 @@ kubeadm join 192.168.0.11:6443 --token abcdef.0123456789abcdef \
 ```
 
 !!! info "观察点与排障提示"
+
     - 显式加上 `--cri-socket=unix:///var/run/containerd/containerd.sock` 可避免多运行时环境下探测出错，与正文 `kubeadm init` 保持一致。
     - 看到 `This node has joined the cluster` 即加入成功。若 `join` 后节点长期 `NotReady`，先 `kubectl describe node <节点名>` 看 `Conditions`：CNI 尚未安装（下一步装 Calico）属于正常等待；若报 sandbox 镜像拉取失败则检查 pause 注入。
     - 若 `join` 报 `token has expired`，回 master 重新执行 `kubeadm token create --print-join-command`；报 `[ERROR CRI]: container runtime is not running`，执行 `systemctl status containerd` 排查。
@@ -391,12 +397,15 @@ kubectl apply -f /tmp/calico.yaml
 ```
 
 !!! warning "失败排查（Calico v3.32.4 实测验证 + 云主机 VXLAN 避坑）"
+
     - `apply` 后 Calico Pod 一直 `ImagePullBackOff` → 确认 3 台节点已存在 `quay.io/calico/{cni,node,kube-controllers}:v3.32.4`（国内环境可用 `quay.m.daocloud.io` 预拉并 `ctr tag`）。
     - **云主机（GCP / 部分公有云 VPC）跨节点 Pod 不通避坑**：Calico 默认开启 `IPIP`（IP 协议号 4），而 GCP 默认 VPC 等云网络会丢弃 IPIP 报文，导致跨节点 Pod 访问超时（表现为 `metrics-server` 报 `FailedDiscoveryCheck` 或跨节点 `curl` 卡死）。此时将 Calico 切换为 **VXLAN（UDP 4789）** 即可秒通：
-      ```bash
-      kubectl patch ippool default-ipv4-ippool --type=merge -p '{"spec":{"ipipMode":"Never","vxlanMode":"Always"}}'
-      kubectl -n kube-system set env daemonset/calico-node CALICO_IPV4POOL_IPIP=Never CALICO_IPV4POOL_VXLAN=Always
-      ```
+
+        ```bash
+        kubectl patch ippool default-ipv4-ippool --type=merge -p '{"spec":{"ipipMode":"Never","vxlanMode":"Always"}}'
+        kubectl -n kube-system set env daemonset/calico-node CALICO_IPV4POOL_IPIP=Never CALICO_IPV4POOL_VXLAN=Always
+        ```
+
     - 等待 1–3 分钟，**此时所有节点应变为 `Ready`**：
 
 ```bash
@@ -449,7 +458,7 @@ kubectl delete pod test        # 验证完清理掉测试 Pod
 ### 常见故障排查清单
 
 | 现象 | 根因 | 解决 |
-|---|---|---|
+|:---|:---|:---|
 | `kubeadm init` 卡在 `error execution phase wait-control-plane`，kubelet 日志报 `failed to get sandbox image "registry.k8s.io/pause:xxx"` | **pause 沙箱镜像拉不到**（kubelet 默认从 `registry.k8s.io` 拉，国内不可达；`--image-repository` 不覆盖 kubelet 的沙箱镜像） | 按步骤 5 的 ② 注入 pause 镜像（`ctr` 拉国内源 + tag 成 `registry.k8s.io/pause:<版本>`，**常见版本都 tag**），`systemctl restart kubelet`，不要急着 reset |
 | `kubeadm init` 卡在 `error execution phase wait-control-plane`（非 pause 报错） | 控制面组件镜像拉取超时 | 检查 `journalctl -u kubelet` 里的 `PullImage` 报错，换 `IMAGE_REPO` 后 `kubeadm reset -f` 重来 |
 | **`init` 失败后 `kubectl` 报 `Forbidden`（User "kubernetes-admin" cannot list ...）** | v1.36+ 起 kubeadm 用 `kubeadm:cluster-admins` 组（走 RBAC binding），init 中断时 binding 未创建 | 用 `export KUBECONFIG=/etc/kubernetes/super-admin.conf` 救急（`system:masters` 超级组），补建 `kubectl create clusterrolebinding kubeadm:cluster-admins --group=kubeadm:cluster-admins --clusterrole=cluster-admin` |
@@ -466,7 +475,7 @@ kubectl delete pod test        # 验证完清理掉测试 Pod
 以下这条不是 K8s 特有问题，是 Linux 环境的通用坑，一并收录方便查阅：
 
 | 现象 | 根因 | 解决 |
-|---|---|---|
+|:---|:---|:---|
 | `kubectl` 在原生 shell 里提示 `command not found` 但文件存在 | 极可能是 `~/.bashrc` 里 `PATH` 被意外覆盖（没有正确拼接 `$PATH`） | 检查 `.bashrc`/`.profile` 找出错误的 `export PATH=...` 赋值行并修复 |
 
 ---
@@ -541,7 +550,7 @@ time crictl --runtime-endpoint unix:///var/run/containerd/containerd.sock pull <
 测试对象：官方镜像（`nginx`、`postgres`，即 `library/xxx`）+ 个人命名空间镜像（`chengzh/backend`、`chengzh/frontend`、`katacoda/docker-http-server`，即 `user/repo` 格式）
 
 | 加速站 | 连通性 | 官方镜像 | 个人命名空间镜像 | 结论 |
-|---|---|---|---|---|
+|:---|:---:|:---:|:---:|:---|
 | **`docker.1panel.live`** | 通 | ✅ 1.5s | ✅ 4.1s | **全部可用，速度快，推荐** |
 | **`proxy.vvvv.ee`** | 通 | ✅ 2.1s | ✅ 2.3s | **全部可用，速度快，推荐** |
 | **`docker.jiaxin.site`** | 通 | ✅ 2.8s | ✅ 2.1s | **全部可用，速度快，推荐** |
@@ -585,7 +594,7 @@ time crictl --runtime-endpoint unix:///var/run/containerd/containerd.sock pull <
 下表同时列出 **当前课程 v3.0 实测基线（2026-12 GCP 3 节点实测）** 与 **2026-08 国内 3 节点历史实测组合（v1.36.3）**：
 
 | 组件 | 课程实测基线（v3.0 · 2026-12 实测） | 2026-08 国内历史实测（归档参考） | 备注 |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | 操作系统 | **Ubuntu 24.04.5 LTS** | Ubuntu 24.04.4 LTS | 2 核 8GB 起步（建议 4 核 8GB，HPA 实验余量更足） |
 | Kubernetes（`kubelet`/`kubeadm`/`kubectl`） | **v1.38.0**（已实测 `v1.37.4 → v1.38.0` 升级） | v1.36.3 | 按步骤 4 安装；三台节点版本保持一致（`coredns:v1.15.0`、`etcd:3.7.3-0`、`pause:3.10.2`） |
 | containerd | **2.4.3**（强校验 `SystemdCgroup = true`） | 2.2.1 | Docker 官方 apt 源安装 |
@@ -677,6 +686,7 @@ echo "join 命令在 master 上执行: kubeadm token create --print-join-command
 ```
 
 !!! warning "脚本使用注意"
+
     - 跟正文一样，**先做前置检查再跑这个脚本**：如果这台新节点的 `pkgs.k8s.io` 不通，脚本里的下载会失败，需按正文步骤 4 换成阿里云的 kubernetes apt 镜像源。
     - 脚本已加 `gpg --batch`（无 TTY 环境必需）；若 `apt-get update` 报 GPG 错误或 `Release.key` 下载损坏（`gpg: no valid OpenPGP data`），删掉 `/etc/apt/keyrings/kubernetes-apt-keyring.gpg` 后重跑本段即可。
 
@@ -724,7 +734,7 @@ kubectl <操作动词> <资源类型> [资源名] [flags]
 **常用操作动词**（作用于任意资源）：
 
 | 动词 | 作用 | 示例 |
-|---|---|---|
+|:---|:---|:---|
 | `get` | 查看资源列表 | `kubectl get pods` |
 | `describe` | 查看资源详细信息 | `kubectl describe pod nginx` |
 | `create` | 创建资源（命令式） | `kubectl create ns lab` |
@@ -738,7 +748,7 @@ kubectl <操作动词> <资源类型> [资源名] [flags]
 **常用输出参数**：
 
 | 参数 | 作用 |
-|---|---|
+|:---|:---|
 | `-o wide` | 显示更多列（IP、节点等） |
 | `-o yaml` | 输出资源定义（YAML 格式） |
 | `-o json` | 输出资源定义（JSON 格式） |
@@ -896,7 +906,7 @@ kubectl delete ns lab
 完成本章后，逐项核对（全部 ✅ 才算达标）：
 
 | # | 检查项 | 验证命令 | 达标标准 |
-|---|---|---|---|
+|:---:|:---|:---|:---|
 | 1 | 节点就绪 | `kubectl get nodes` | 3 个节点（`node1`/`node2`/`node3`）全部 `Ready` |
 | 2 | 系统组件正常 | `kubectl get pods -A` | `kube-system` 等系统 Pod 全部 `Running`（或 `Completed`） |
 | 3 | CNI 网络可用 | `kubectl get pods -n kube-system \| grep calico` | `calico` 相关 Pod `Running`，无 `CrashLoopBackOff` |
@@ -911,10 +921,10 @@ kubectl delete ns lab
 
 - **核心链路**：系统准备（关 swap、加载模块、sysctl）→ containerd 2.2（`SystemdCgroup = true` + 镜像加速）→ 安装 `kubelet`/`kubeadm`/`kubectl` → `kubeadm init`（提前注入 `pause` 镜像）→ worker `join` → 部署 Calico v3.32.4。
 - **与后续实验的衔接**：
-  - [实验 02 Pod](02-pod.md)：在刚建好的 3 节点集群上深入 Pod 生命周期、探针与原生 Sidecar
-  - [实验 07 网络、Gateway API 与服务隔离](07-network-and-service.md)：按需部署 Envoy Gateway v1.10（替代已退役的 `ingress-nginx`）
-  - [实验 08 存储](08-storage.md)：在 Lab 4 补齐默认 StorageClass（`local-path-provisioner`）
-  - [实验 12 集群维护与运维](12-cluster-maintenance.md)：基于 `kubeadm` 演练升级（v1.37 → v1.38）与 etcd 备份恢复
+    - [实验 02 Pod](02-pod.md)：在刚建好的 3 节点集群上深入 Pod 生命周期、探针与原生 Sidecar
+    - [实验 07 网络、Gateway API 与服务隔离](07-network-and-service.md)：按需部署 Envoy Gateway v1.10（替代已退役的 `ingress-nginx`）
+    - [实验 08 存储](08-storage.md)：在 Lab 4 补齐默认 StorageClass（`local-path-provisioner`）
+    - [实验 12 集群维护与运维](12-cluster-maintenance.md)：基于 `kubeadm` 演练升级（v1.37 → v1.38）与 etcd 备份恢复
 
 ---
 
@@ -926,7 +936,7 @@ kubectl delete ns lab
 ### F.1 环境与最终版本
 
 | 项 | 值 |
-|---|---|
+|:---|:---|
 | 云厂商/规格 | 国内云 3 台，4 核 / 7.4GB / 40GB，同内网（`192.168.0.x/24`） |
 | 操作系统 | Ubuntu 24.04.4 LTS（内核 `6.8.0-106`） |
 | 历史实测版本 | `kubelet`/`kubeadm`/`kubectl` **v1.36.3**、containerd **2.2.1**、Calico v3.29.1、`metrics-server` v0.9.0（`local-path` 按教学顺序在 [实验 08](08-storage.md) Lab 4 安装） |
@@ -936,7 +946,7 @@ kubectl delete ns lab
 ### F.2 实测时间线与踩坑记录
 
 | # | 步骤 | 现象 | 根因 | 修复（已固化进正文） |
-|---|---|---|---|---|
+|:---:|:---|:---|:---|:---|
 | 1 | 前置检查 | `docker.io` 直连超时；`registry.k8s.io` 可达（307）；`pkgs.k8s.io` 可达（302）；`dl.k8s.io` 返回 `v1.36.3` | 国内网络对海外源连通性参差 | 前置检查第 3 步：加速站预测试 + 版本探测，输出主站/备站/镜像仓库三选 |
 | 2 | 步骤 5 init | **`init` 卡 `wait-control-plane`**，`journalctl -u kubelet` 报 `failed to get sandbox image "registry.k8s.io/pause:3.10.1"` | kubelet 创建 Pod 沙箱默认从 `registry.k8s.io` 拉 pause；`--image-repository` 只作用于控制面组件、**不覆盖** kubelet 的沙箱镜像；且 kubeadm 预热的 pause 是 3.10.2 而 kubelet 内置默认要 **3.10.1** | 步骤 5 ②：`ctr` 拉国内 pause + **把常见版本（3.10/3.10.1/3.10.2）全部 tag** 成 `registry.k8s.io/pause:*`，重启 kubelet 即可，**不要急着 reset** |
 | 3 | init 失败后 | `kubectl get nodes` 报 **`Forbidden`（User "kubernetes-admin" cannot list ...）** | v1.36 起 kubeadm 把 admin 组从 `system:masters` 改为 `kubeadm:cluster-admins`（走 RBAC binding）；init 中断时该 binding 未创建 | 用 `export KUBECONFIG=/etc/kubernetes/super-admin.conf`（`system:masters` 超级组）救急 + 补建 `kubeadm:cluster-admins` binding |
@@ -950,7 +960,7 @@ kubectl delete ns lab
 ### F.3 冒烟测试结果（实验 02–14 核心链路历史记录）
 
 | 验证项 | 命令 | 结果 |
-|---|---|---|
+|:---|:---|:---|
 | Deployment 扩缩容 | `kubectl create deployment nginx --replicas=3` + `scale 5` | ✅ 3→5 副本 |
 | Service 访问 | `kubectl expose deployment nginx --port=80` + 集群内 `curl` ClusterIP | ✅ 返回 nginx 页面 |
 | PVC 动态卷 | PVC(1Gi) → `local-path` 自动 PV → Pod 写文件 | ✅ Bound + 数据写入 |

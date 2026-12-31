@@ -19,7 +19,7 @@
 **实验分级**：
 
 | Lab | 主题 | 级别 |
-|---|---|---|
+|:---|:---|:---:|
 | Lab 1 基于文件的 ConfigMap 的创建和使用 | 文件创建与卷挂载 | 必做 |
 | Lab 2 键值对 ConfigMap 的创建和使用 | 字面量创建与文件消费 | 必做 |
 | Lab 3 使用 env 映射 ConfigMap | `configMapKeyRef` 环境变量注入 | 必做 |
@@ -176,6 +176,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `volumes[].configMap.name: mysql-cnf` 指定数据来源 ConfigMap
     - `volumeMounts.mountPath: /etc/mysql/mysql.conf.d`：ConfigMap 中每个键以文件形式出现在该目录下
     - `MYSQL_ROOT_PASSWORD` 暂用明文，Lab 4 会改由 Secret 注入
@@ -353,6 +354,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `env[].name` 可自定义环境变量名（不必与 ConfigMap 键名相同）
     - `valueFrom.configMapKeyRef` 按 `name` + `key` 精确引用单个键
 
@@ -847,6 +849,7 @@ spec:
 ```
 
 !!! note "配置要点"
+
     - `env[].valueFrom.fieldRef`：单字段 → 环境变量（适合 Pod 名/节点名/命名空间）
     - `volumes[].downwardAPI`：集合字段 → 文件（如 `labels`/`annotations`；[实验 05](05-performance-and-monitoring.md) Lab 2 的 `podinfo` 正是用了这种写法）
 
@@ -884,7 +887,7 @@ kubectl delete -f downward-demo.yaml
 本章通过 9 个实验，掌握了 Kubernetes 配置管理的核心对象：ConfigMap、Secret 与 Downward API。
 
 | 实验 | 验证的知识点 | 关键概念 | 级别 |
-|---|---|---|:---:|
+|:---|:---|:---|:---:|
 | Lab 1 基于文件的 ConfigMap 的创建和使用 | `--from-file` 从文件创建；卷挂载进 MySQL | 配置外部化、卷挂载、键名=文件名 | 必做 |
 | Lab 2 键值对 ConfigMap 的创建和使用 | `--from-literal` 创建；挂载成文件 | 卷方式消费、文件即配置 | 必做 |
 | Lab 3 使用 env 映射 ConfigMap | `configMapKeyRef` 把键值注入环境变量 | `env` 注入、单键引用 | 必做 |

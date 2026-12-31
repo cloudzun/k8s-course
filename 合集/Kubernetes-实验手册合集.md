@@ -5177,7 +5177,7 @@ kubectl delete -f canary-demo.yaml
 
 # 实验 06 集群资源调度
 
-> **对应教材**：第 6 章 调度器与高级调度策略 ｜ **版本基线**：Kubernetes v1.38 · policy/v1 PDB ｜ **实验规模**：9 个 Lab（7 必做 / 2 推荐 / 0 可选） ｜ **考核域覆盖**：CKA 域 2 工作负载与调度（15%）
+> **对应教材**：第 6 章 调度器与高级调度策略 ｜ **版本基线**：Kubernetes v1.38 · policy/v1 PDB ｜ **认证标签**：Core · CKA ｜ **实验规模**：9 个 Lab（7 必做 / 2 推荐 / 0 可选） ｜ **考核域覆盖**：CKA 域 2 工作负载与调度（15%）
 
 ## 实验准备
 
@@ -8007,7 +8007,7 @@ kubectl delete -f downward-demo.yaml
 
 # 实验 09 集群内部网络、Service 与 CoreDNS
 
-> **对应教材**：第 9 章 集群内部网络、Service 与 CoreDNS ｜ **版本基线**：Kubernetes v1.38 · Calico v3.32.4 ｜ **实验规模**：4 个 Lab（4 必做 / 0 推荐 / 0 可选） ｜ **考核域覆盖**：CKA 域 3（20%）· CKAD 域 5（20%）
+> **对应教材**：第 9 章 集群内部网络、Service 与 CoreDNS ｜ **版本基线**：Kubernetes v1.38 · Calico v3.32.4 ｜ **认证标签**：Core · CKA · CKAD ｜ **实验规模**：4 个 Lab（4 必做 / 0 推荐 / 0 可选） ｜ **考核域覆盖**：CKA 域 3（20%）· CKAD 域 5（20%）
 
 ## 实验准备
 
@@ -8318,7 +8318,7 @@ kubectl delete -f katacoda.yaml
 
 # 实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离
 
-> **对应教材**：第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy ｜ **版本基线**：Kubernetes v1.38 · Envoy Gateway v1.10 · Traefik v3.8 ｜ **实验规模**：5 个 Lab（2 必做 / 3 推荐 / 0 可选） ｜ **考核域覆盖**：CKA 域 3（20%）· CKAD 域 5（20%）· CKS 域 1 / Ingress+TLS（15%）
+> **对应教材**：第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy ｜ **版本基线**：Kubernetes v1.38 · Envoy Gateway v1.10 · Traefik v3.8 ｜ **认证标签**：Core · CKA · CKAD · CKS ｜ **实验规模**：5 个 Lab（2 必做 / 3 推荐 / 0 可选） ｜ **考核域覆盖**：CKA 域 3（20%）· CKAD 域 5（20%）· CKS 域 1 / Ingress+TLS（15%）
 
 ## 实验准备
 
@@ -15848,7 +15848,7 @@ kubectl get pod -n kube-system | grep apiserver
 
 # 实验 18 集群维护、升级与 API 迁移
 
-> **对应教材**：第 18 章 集群运维、升级、API 弃用迁移与灾备 ｜ **版本基线**：Kubernetes v1.38（升级路径 v1.37 → v1.38） ｜ **实验规模**：5 个 Lab（3 必做 / 1 推荐 / 1 可选） ｜ **考核域覆盖**：CKA 域 1（25%）· CKAD 域 3（15%）· CKS 域 6
+> **对应教材**：第 18 章 集群运维、升级、API 弃用迁移与灾备 ｜ **版本基线**：Kubernetes v1.38（升级路径 v1.37 → v1.38） ｜ **认证标签**：CKA · CKAD · CKS ｜ **实验规模**：5 个 Lab（3 必做 / 1 推荐 / 1 可选） ｜ **考核域覆盖**：CKA 域 1（25%）· CKAD 域 3（15%）· CKS 域 6
 
 ## 实验准备
 
@@ -16522,7 +16522,7 @@ rm -rf ~/k8slab/api-deprecation /tmp/pluto.tar.gz /tmp/pluto
 
 # 实验 19 生产可观测性（可选·进阶）
 
-> **对应教材**：第 19 章 可观测性：监控、日志、追踪与事件 ｜ **版本基线**：Kubernetes v1.38 · Helm v4.3.x ｜ **实验规模**：3 个 Lab（3 可选·进阶） ｜ **CKA 考核域**：域 5 故障排查（30%）
+> **对应教材**：第 19 章 可观测性：监控、日志、追踪与事件 ｜ **版本基线**：Kubernetes v1.38 · Helm v4.3.x ｜ **认证标签**：Core · CKA · CKAD ｜ **实验规模**：3 个 Lab（3 可选·进阶） ｜ **CKA 考核域**：域 5 故障排查（30%）
 
 ## 实验准备
 
@@ -16813,7 +16813,7 @@ kubectl delete -f filebeat-ds.yaml
 
 # 实验 20 故障排查与可靠性演练
 
-> **对应教材**：第 20 章 故障排查与可靠性工程 ｜ **版本基线**：Kubernetes v1.38 ｜ **实验规模**：8 个 Lab（5 必做 / 3 推荐） ｜ **CKA 考核域**：域 5 故障排查（30%）
+> **对应教材**：第 20 章 故障排查与可靠性工程 ｜ **版本基线**：Kubernetes v1.38 ｜ **认证标签**：Core · CKA · CKAD ｜ **实验规模**：8 个 Lab（5 必做 / 3 推荐） ｜ **CKA 考核域**：域 5 故障排查（30%）
 
 ## 实验准备
 
@@ -19373,7 +19373,7 @@ rm -f mysql-netpol.yaml
 
 # 实验 24 云原生 AI 算力与异构调度（可选·进阶）
 
-> **对应教材**：第 24 章 【选修】云原生 AI 算力与异构调度 ｜ **版本基线**：Kubernetes v1.38 · resource.k8s.io/v1 · KEDA ｜ **实验规模**：2 个 Lab（0 必做 / 0 推荐 / 2 可选·进阶） ｜ **考核域覆盖**：非考证必考（企业 AI 基础设施选修）
+> **对应教材**：第 24 章 【选修】云原生 AI 算力与异构调度 ｜ **版本基线**：Kubernetes v1.38 · resource.k8s.io/v1 · KEDA ｜ **认证标签**：选修·AI（企业进阶） ｜ **实验规模**：2 个 Lab（0 必做 / 0 推荐 / 2 可选·进阶） ｜ **考核域覆盖**：非考证必考（企业 AI 基础设施选修）
 
 > ℹ️ **整章级别说明：可选·进阶**
 > 本手册整章定位为 **可选·进阶**（不占用 CKA / CKAD / CKS 考证主线学时）。即使你的实验集群**没有物理 GPU 显卡**，也可以通过 Lab 1 完整验证 DRA 控制面对象模型与调度契约，通过 Lab 2 完整演练面向 AI 推理队列的 KEDA 事件驱动扩缩（Scale-to-Zero）。

@@ -3,6 +3,7 @@
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch19-observability-monitoring-logging-events/">第 19 章 可观测性：监控、日志、追踪与事件</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Helm v4.3.x</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">Core · CKA · CKAD</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">3 个 Lab（3 可选·进阶）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">CKA 考核域</span><span class="k8s-meta-value">域 5 故障排查（30%）</span></div>
 </div>

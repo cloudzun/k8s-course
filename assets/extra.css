@@ -655,6 +655,84 @@ html .md-typeset__table table,
 .k8s-meta-value a:hover {
   text-decoration: underline;
 }
+.k8s-meta-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+}
+.k8s-cert-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.k8s-cert-badge--core {
+  background-color: #e8f0fe;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+.k8s-cert-badge--cka {
+  background-color: #e6f7ef;
+  color: #146c43;
+  border-color: #a7e3c5;
+}
+.k8s-cert-badge--ckad {
+  background-color: #fef3c7;
+  color: #9a5b00;
+  border-color: #fcd34d;
+}
+.k8s-cert-badge--cks {
+  background-color: #fde8e8;
+  color: #b02a37;
+  border-color: #f8b4b4;
+}
+.k8s-cert-badge--ai {
+  background-color: #f3e8ff;
+  color: #6d28d9;
+  border-color: #d8b4fe;
+}
+.k8s-cert-badge--default {
+  background-color: var(--k8s-code-inline-bg);
+  color: var(--k8s-text-secondary);
+  border-color: var(--k8s-border);
+}
+.k8s-cert-note {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--k8s-text-muted);
+}
+[data-md-color-scheme="slate"] .k8s-cert-badge--core {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #79b8ff;
+  border-color: rgba(96, 165, 250, 0.36);
+}
+[data-md-color-scheme="slate"] .k8s-cert-badge--cka {
+  background-color: rgba(25, 135, 84, 0.18);
+  color: #56d364;
+  border-color: rgba(63, 185, 80, 0.36);
+}
+[data-md-color-scheme="slate"] .k8s-cert-badge--ckad {
+  background-color: rgba(224, 142, 11, 0.18);
+  color: #f0b429;
+  border-color: rgba(227, 160, 8, 0.38);
+}
+[data-md-color-scheme="slate"] .k8s-cert-badge--cks {
+  background-color: rgba(220, 53, 69, 0.18);
+  color: #ff7b72;
+  border-color: rgba(248, 81, 73, 0.38);
+}
+[data-md-color-scheme="slate"] .k8s-cert-badge--ai {
+  background-color: rgba(139, 92, 246, 0.18);
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.38);
+}
 @media (max-width: 760px) {
   .k8s-chapter-meta {
     grid-template-columns: 1fr;

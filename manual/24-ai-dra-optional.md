@@ -3,6 +3,7 @@
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch24-ai-workloads-dra-and-scheduling/">第 24 章 【选修】云原生 AI 算力与异构调度</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · resource.k8s.io/v1 · KEDA</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">选修·AI（企业进阶）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">2 个 Lab（0 必做 / 0 推荐 / 2 可选·进阶）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">非考证必考（企业 AI 基础设施选修）</span></div>
 </div>

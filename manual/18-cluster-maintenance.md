@@ -3,6 +3,7 @@
 <div class="k8s-chapter-meta">
   <div class="k8s-meta-item"><span class="k8s-meta-label">对应教材</span><span class="k8s-meta-value"><a href="../../textbook/ch18-cluster-maintenance-and-api-migration/">第 18 章 集群运维、升级、API 弃用迁移与灾备</a></span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（升级路径 v1.37 → v1.38）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value">CKA · CKAD · CKS</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">实验规模</span><span class="k8s-meta-value">5 个 Lab（3 必做 / 1 推荐 / 1 可选）</span></div>
   <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 1（25%）· CKAD 域 3（15%）· CKS 域 6</span></div>
 </div>

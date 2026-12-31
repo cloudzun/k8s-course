@@ -60,7 +60,8 @@
   - 行内代码 `border-radius: 0.3rem`、`word-break: normal; overflow-wrap: break-word;`，避免短中文路径（如 `` `合集/` ``）被拦腰劈断；
   - 代码块 `pre > code` 保留 `padding-right: 2.6rem`，防止移动端单行长命令被右上角复制图标遮挡。
 - **章节元信息表（`.k8s-chapter-meta`）**：
-  - 使用对齐两列键值规格表（`display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;` + 内部 `4.5rem` 固定标签列 + `#326ce5` 左强调条），配合 `:last-child:nth-child(odd) { grid-column: 1 / -1; }` 自动通栏收尾，兼顾 4 / 5 / 6 项零空槽、齐整列线与更紧凑的纵深，窄屏自动折叠为单列键值表。
+  - 使用对齐两列键值规格表（`display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;` + 内部 `4.5rem` 固定标签列 + `#326ce5` 左强调条），配合 `:last-child:nth-child(odd) { grid-column: 1 / -1; }` 自动通栏收尾，兼顾 4 / 5 / 6 项零空槽、齐整列线与更紧凑的纵深，窄屏自动折叠为单列键值表；
+  - `认证标签` 在 `scripts/build_docs.py` 构建同步时自动渲染为彩色药丸徽章（`Core` 蓝 / `CKA` 绿 / `CKAD` 琥珀 / `CKS` 红 / `选修·AI` 紫，深浅双模适配），源 Markdown 保持纯文本兼容飞书导出。
 - **首页（`index.md`）与单页布局**：
   - 首页由 `scripts/build_docs.py` 生成，采用深炭蓝工程 Hero + `#326ce5` 主按钮 + 扁平 Docsy 卡片网格（`.k8s-card-foot a` 加 `white-space: nowrap` 防止单字折行）；
   - `课程大纲.md` 独占顶层导航 tab，由 `scripts/build_docs.py` 同步到 `docs/课程大纲.md` 时自动注入 `hide: [navigation]` frontmatter 隐藏空白左侧栏，**仓库根目录源文档保持无 YAML 头**。

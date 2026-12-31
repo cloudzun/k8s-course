@@ -22,9 +22,65 @@ os.makedirs(os.path.join(DOCS, "manual"))
 os.makedirs(os.path.join(DOCS, "assets"))
 
 
+CERT_META_RE = re.compile(
+    r'(<span\s+class="k8s-meta-label">认证标签</span>)'
+    r'<span\s+class="k8s-meta-value">(.*?)</span>',
+    re.DOTALL,
+)
+
+
+def render_cert_badges(match):
+    label_html = match.group(1)
+    raw = match.group(2).strip()
+    note = ""
+    m_note = re.match(r"^(.*?)[（(]([^）)]+)[）)]$", raw)
+    if m_note:
+        raw = m_note.group(1).strip()
+        note = m_note.group(2).strip()
+
+    tokens = [t.strip() for t in re.split(r"\s*[·•|/]\s*", raw) if t.strip()]
+    # 合并被拆开的 "选修" + "AI"
+    merged = []
+    i = 0
+    while i < len(tokens):
+        if tokens[i] == "选修" and i + 1 < len(tokens) and tokens[i + 1].upper().startswith("AI"):
+            merged.append(f"选修·{tokens[i + 1]}")
+            i += 2
+        else:
+            merged.append(tokens[i])
+            i += 1
+
+    pills = []
+    for tok in merged:
+        low = tok.lower()
+        if low == "core":
+            cls = "k8s-cert-badge--core"
+        elif low == "cka":
+            cls = "k8s-cert-badge--cka"
+        elif low == "ckad":
+            cls = "k8s-cert-badge--ckad"
+        elif low == "cks":
+            cls = "k8s-cert-badge--cks"
+        elif "ai" in low or "选修" in tok:
+            cls = "k8s-cert-badge--ai"
+        else:
+            cls = "k8s-cert-badge--default"
+        pills.append(f'<span class="k8s-cert-badge {cls}">{tok}</span>')
+
+    if note:
+        pills.append(f'<span class="k8s-cert-note">（{note}）</span>')
+
+    return f'{label_html}<span class="k8s-meta-value k8s-meta-badges">{"".join(pills)}</span>'
+
+
 def copy_md(src, dst_dir):
     os.makedirs(dst_dir, exist_ok=True)
-    shutil.copy2(src, os.path.join(dst_dir, os.path.basename(src)))
+    dst = os.path.join(dst_dir, os.path.basename(src))
+    with open(src, "r", encoding="utf-8") as fh:
+        content = fh.read()
+    updated = CERT_META_RE.sub(render_cert_badges, content)
+    with open(dst, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(updated)
 
 
 # 1. 教材全部章节（按章节号排序）

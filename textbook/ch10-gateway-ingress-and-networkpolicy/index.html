@@ -1,0 +1,4851 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="v4.0 · 26 章教材 + 23 组实验 + 一源双出课件 · CKA + CKAD + CKS 三证合一 · 适配 Kubernetes v1.38 / Gateway API / Traefik / Helm v4">
+      
+      
+      
+        <link rel="canonical" href="https://k8s.huaqloud.com/textbook/ch10-gateway-ingress-and-networkpolicy/">
+      
+      
+        <link rel="prev" href="../ch09-internal-networking-service-dns/">
+      
+      
+        <link rel="next" href="../ch11-storage/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy - Kubernetes 容器云原生实战课程</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#10-gateway-api-ingress-tls-networkpolicy" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-header__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kubernetes 容器云原生实战课程
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo"  aria-label="切换深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="light-blue"  aria-label="切换浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  课程大纲
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../ch01-containers-and-cloud-native/" class="md-tabs__link">
+          
+  
+  
+  教材
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-tabs__link">
+          
+  
+  
+  实验手册
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../slides/ch01/" class="md-tabs__link">
+          
+  
+  
+  网页课件
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../COURSE-OUTLINE/" class="md-tabs__link">
+          
+  
+  
+  速查与备考
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-nav__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    Kubernetes 容器云原生实战课程
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    课程大纲
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    教材
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一、基础与容器构建
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    一、基础与容器构建
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch01-containers-and-cloud-native/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch02-kubernetes-overview-and-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch03-cluster-installation-and-configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    二、工作负载与配置
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    二、工作负载与配置
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch04-pod-and-containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch06-scheduling-and-pod-placement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch07-autoscaling-and-resource-governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch08-configuration-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    三、网络与存储
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    三、网络与存储
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch09-internal-networking-service-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#101-gateway-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Gateway API：现代七层流量管理标准 ⭐
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.1 Gateway API：现代七层流量管理标准 ⭐">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1011-ingress-gateway-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.1 历史转折：为什么从 Ingress 全面迈向 Gateway API？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1012" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.2 核心模型：三层角色分离架构
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1013-gateway-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.3 实战配置：Gateway + TLS + 金丝雀权重分流
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1014-gateway-api-ingress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.4 Gateway API 与 Ingress 控制器选型指南
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#102-ingress-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 标准 Ingress 核心机制、TLS 终止与平滑迁移
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.2 标准 Ingress 核心机制、TLS 终止与平滑迁移">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1021-ingressclassname-ingressclass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.1 ingressClassName 与 IngressClass 绑定机制
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1022-pathtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.2 pathType 三种路径匹配语义
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1023-tls-kubernetesiotls-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.3 TLS 终止与 kubernetes.io/tls Secret
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1024-https-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.4 HTTPS 路由与 TLS 终止工作流
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1025-tls-ingress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.5 多路径 + TLS 的标准 Ingress 示例
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1026-ingress-nginx-gateway-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.6 从已退役 ingress-nginx 迁移至 Gateway API 的四步法
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#103-networkpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 NetworkPolicy：集群内微隔离
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.3 NetworkPolicy：集群内微隔离">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1031" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.1 默认全通与白名单语义
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1032-and-or" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.2 核心语法与 AND / OR 高频易错点
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1033" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.3 设计指南：生产三层微隔离基线
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1034-imds-ssrf-egress-cks-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.4 保护节点元数据与敏感端点：IMDS SSRF 与 Egress 精准阻断（CKS 域 1）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.3.4 保护节点元数据与敏感端点：IMDS SSRF 与 Egress 精准阻断（CKS 域 1）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-pod-ssrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 为什么业务 Pod 能通过 SSRF 窃取整台节点的云权限？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 主流云厂商元数据接口风险与加固对比
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-imds-networkpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 命名空间级精准阻断 IMDS 的 NetworkPolicy 模板
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#104" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.4 综合走查：外部用户访问应用的完整链路
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#105" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.5 实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    四、安全基础
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    四、安全基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    五、CKS 安全专家进阶
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    五、CKS 安全专家进阶
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch14-cluster-security-hardening-and-cis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch15-os-kernel-sandbox-and-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch17-runtime-security-and-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    六、集群运维与排障
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    六、集群运维与排障
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch18-cluster-maintenance-and-api-migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch19-observability-monitoring-logging-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch20-troubleshooting-and-reliability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    七、交付与平台扩展
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    七、交付与平台扩展
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch22-crd-operator-and-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    八、综合、AI 与三证冲刺
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    八、综合、AI 与三证冲刺
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch23-comprehensive-practical-wordpress/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch24-ai-workloads-dra-and-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch25-cka-ckad-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch26-cks-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验手册
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    实验手册
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验镜像清单
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/01-container-image-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 01 容器镜像构建与 OCI 归档
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/03-cluster-installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 03 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/04-pod/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 04 Pod 与多容器协作
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 05 工作负载控制器与原生发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/06-resource-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 06 集群资源调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/07-autoscaling-and-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 07 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/08-configmap-and-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 08 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/09-service-and-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 09 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/10-gateway-ingress-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 11 持久化存储
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 12 认证、授权与 Headlamp 可视化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 13 准入控制（PSA / CEL）与容器安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/14-cluster-security-hardening/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 14 集群安全加固、静态加密与审计日志
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/15-os-kernel-sandbox-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 15 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 16 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/17-runtime-security-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 17 运行时威胁检测与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/18-cluster-maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 18 集群维护、升级与 API 迁移
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/19-observability-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 19 生产可观测性（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/20-troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 20 故障排查与可靠性演练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 21 Helm v4 与 Kustomize 交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/22-crd-operator-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 22 平台扩展（CRD / Operator）与 GitOps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/23-wordpress-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 23 综合演练：WordPress 应用发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/24-ai-dra-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 24 AI 算力与异构调度（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    网页课件
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    网页课件
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch09/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch15/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch16/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch17/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch18/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch19/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch21/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    速查与备考
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    速查与备考
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COURSE-OUTLINE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材↔实验映射
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GLOSSARY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    全书术语表
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../%E6%80%9D%E8%80%83%E9%A2%98%E5%8F%82%E8%80%83%E7%AD%94%E6%A1%88/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    思考题参考答案
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#101-gateway-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Gateway API：现代七层流量管理标准 ⭐
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.1 Gateway API：现代七层流量管理标准 ⭐">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1011-ingress-gateway-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.1 历史转折：为什么从 Ingress 全面迈向 Gateway API？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1012" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.2 核心模型：三层角色分离架构
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1013-gateway-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.3 实战配置：Gateway + TLS + 金丝雀权重分流
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1014-gateway-api-ingress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1.4 Gateway API 与 Ingress 控制器选型指南
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#102-ingress-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 标准 Ingress 核心机制、TLS 终止与平滑迁移
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.2 标准 Ingress 核心机制、TLS 终止与平滑迁移">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1021-ingressclassname-ingressclass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.1 ingressClassName 与 IngressClass 绑定机制
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1022-pathtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.2 pathType 三种路径匹配语义
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1023-tls-kubernetesiotls-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.3 TLS 终止与 kubernetes.io/tls Secret
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1024-https-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.4 HTTPS 路由与 TLS 终止工作流
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1025-tls-ingress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.5 多路径 + TLS 的标准 Ingress 示例
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1026-ingress-nginx-gateway-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2.6 从已退役 ingress-nginx 迁移至 Gateway API 的四步法
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#103-networkpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 NetworkPolicy：集群内微隔离
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.3 NetworkPolicy：集群内微隔离">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1031" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.1 默认全通与白名单语义
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1032-and-or" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.2 核心语法与 AND / OR 高频易错点
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1033" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.3 设计指南：生产三层微隔离基线
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1034-imds-ssrf-egress-cks-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3.4 保护节点元数据与敏感端点：IMDS SSRF 与 Egress 精准阻断（CKS 域 1）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.3.4 保护节点元数据与敏感端点：IMDS SSRF 与 Egress 精准阻断（CKS 域 1）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-pod-ssrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 为什么业务 Pod 能通过 SSRF 窃取整台节点的云权限？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 主流云厂商元数据接口风险与加固对比
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-imds-networkpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 命名空间级精准阻断 IMDS 的 NetworkPolicy 模板
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#104" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.4 综合走查：外部用户访问应用的完整链路
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#105" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.5 实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="导航栏" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    首页
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../ch01-containers-and-cloud-native/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    教材
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../ch09-internal-networking-service-dns/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    三、网络与存储
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="10-gateway-api-ingress-tls-networkpolicy">第 10 章 南北向流量（Gateway API &amp; Ingress TLS）与 NetworkPolicy<a class="headerlink" href="#10-gateway-api-ingress-tls-networkpolicy" title="Permanent link">&para;</a></h1>
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38 · Gateway API v1 · Envoy Gateway v1.10 · Traefik v3.8</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value k8s-meta-badges"><span class="k8s-cert-badge k8s-cert-badge--core">Core</span><span class="k8s-cert-badge k8s-cert-badge--cka">CKA</span><span class="k8s-cert-badge k8s-cert-badge--ckad">CKAD</span><span class="k8s-cert-badge k8s-cert-badge--cks">CKS</span></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.2h + 实验 2.8h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch09-internal-networking-service-dns/">第 9 章 集群内部网络、Service 与 CoreDNS</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/10-gateway-ingress-networkpolicy/">实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 3（20%）· CKAD 域 5（20%）· CKS 域 1 / Ingress+TLS（15%）</span></div>
+</div>
+
+<blockquote>
+<p>本章承接第 9 章的集群内部网络与四层 Service，打通 <strong>“外部流量如何安全进入集群（南北向）+ Pod 之间如何精细隔离（微隔离）+ 如何阻断节点元数据窃取”</strong> 的完整防线，直接覆盖 <strong>CKA（20%）、CKAD（20%）与 CKS（15%，Ingress + TLS、网络策略与保护元数据端点）</strong> 三证核心考点。随着社区 <code>ingress-nginx</code> 于 <strong>2026 年 3 月正式归档退役（EOL）</strong>，本章生产与 CKA 主线全面升级为 <strong>Gateway API（Envoy Gateway v1.10）</strong>；同时针对 CKAD 与 CKS 仍实考 <code>networking.k8s.io/v1</code> <code>Ingress</code> 资源的现实，课程实验选用仍在积极维护的轻量 <strong>Traefik（v3.8）</strong> 承载真机 TLS 终止与多路径路由实操，兼顾安全基线与三证考纲覆盖。</p>
+</blockquote>
+<h2 id="_1">学习目标<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>学完本章，你应该能够：</p>
+<ol>
+<li>掌握 <strong>Gateway API</strong> 三层角色分离模型（<code>GatewayClass</code> / <code>Gateway</code> / <code>HTTPRoute</code>），完成域名/路径路由、TLS 终止与原生金丝雀权重分流</li>
+<li>掌握标准 <strong><code>networking.k8s.io/v1</code> Ingress</strong> 的 <code>ingressClassName</code>、<code>pathType</code>（<code>Exact</code> / <code>Prefix</code> / <code>ImplementationSpecific</code>）与 TLS 终止机制，以及从已退役 <code>ingress-nginx</code> 平滑迁移的路径</li>
+<li>设计基于 <strong><code>NetworkPolicy</code></strong> 的生产白名单隔离策略，准确区分 <code>podSelector</code> / <code>namespaceSelector</code> 的 AND 与 OR 组合语义，避开 Egress DNS 放行陷阱</li>
+<li>理解公有云 <strong>IMDS（<code>169.254.169.254/32</code>）SSRF 凭据窃取原理</strong>，能结合 IMDSv2 与 <code>Egress</code> <code>NetworkPolicy</code> 精准阻断业务 Pod 访问节点元数据与敏感端点</li>
+<li>端到端走查“外部用户 → Gateway / Ingress → Service → Pod → 数据库”全链路，并能逐层二分定位网络故障</li>
+</ol>
+<hr />
+<h2 id="101-gateway-api">10.1 Gateway API：现代七层流量管理标准 ⭐<a class="headerlink" href="#101-gateway-api" title="Permanent link">&para;</a></h2>
+<h3 id="1011-ingress-gateway-api">10.1.1 历史转折：为什么从 Ingress 全面迈向 Gateway API？<a class="headerlink" href="#1011-ingress-gateway-api" title="Permanent link">&para;</a></h3>
+<p>四层 <code>NodePort</code> / <code>LoadBalancer</code> 只能按“IP + 端口”暴露服务，无法让多个业务共享 80/443 端口并按域名/路径路由。过去多年，Kubernetes 社区广泛使用 <strong>Ingress + <code>ingress-nginx</code></strong> 解决七层入口问题，但生产实践暴露出三大硬伤：</p>
+<ol>
+<li><strong>注解地狱（Annotation Hell）</strong>：Ingress 标准字段极其简陋，超时、重写、限流、金丝雀权重全靠各厂商私自定义海量 Annotation，跨控制器零可移植性。</li>
+<li><strong>职责耦合与越权风险</strong>：基础设施的 TLS 证书/监听端口与业务团队的路由规则全混在同一份 <code>Ingress</code> YAML 里，运维与开发互相覆盖配置。</li>
+<li><strong>社区 <code>ingress-nginx</code> 正式退役（EOL）</strong>：Kubernetes SIG Network 与安全响应委员会已于 <strong>2026 年 3 月 24 日正式归档退役 <code>kubernetes/ingress-nginx</code></strong>，此后<strong>不再提供任何新版本与安全补丁</strong>（此前 CVE-2025-1974 IngressNightmare 等高危漏洞已充分暴露其架构维护瓶颈）。</li>
+</ol>
+<p>因此，<strong>Kubernetes 官方与新版 CKA 考纲（明确纳入 3–5 道实操题）全面转向新一代标准——Gateway API（<code>gateway.networking.k8s.io/v1</code>）</strong>。</p>
+<h3 id="1012">10.1.2 核心模型：三层角色分离架构<a class="headerlink" href="#1012" title="Permanent link">&para;</a></h3>
+<p>Gateway API 最大的设计突破是<strong>面向角色（Role-oriented）</strong>将流量管理拆分为三个独立资源，每个角色各管各的权限边界：</p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph INFRA["基础设施团队（集群级）"]
+        GC["GatewayClass\n声明底层网关实现\n如 envoy-gateway"]
+    end
+
+    subgraph OPS["集群运维 / 平台团队（入口治理）"]
+        GW["Gateway\n监听端口 80/443、TLS 证书\n允许哪些 Namespace 挂载路由"]
+    end
+
+    subgraph DEV["应用开发团队（业务路由）"]
+        R1["HTTPRoute（shop）\nshop.example.com / → shop-svc"]
+        R2["HTTPRoute（canary）\napi.example.com /v2\n权重 90% v1 / 10% v2"]
+    end
+
+    SVC1["Service: shop-svc"]
+    SVC2["Service: api-v1 / api-v2"]
+
+    GC -- "实例化" --&gt; GW
+    R1 -- "parentRefs 绑定" --&gt; GW
+    R2 -- "parentRefs 绑定" --&gt; GW
+    R1 --&gt; SVC1
+    R2 --&gt; SVC2
+
+    style INFRA fill:#F5F5F5,stroke:#666666
+    style OPS fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style DEV fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style SVC1 fill:#FFF3E0,stroke:#E08A3C
+    style SVC2 fill:#FFF3E0,stroke:#E08A3C</code></pre>
+<blockquote>
+<p>读图要点：<strong><code>GatewayClass</code> 类比 <code>StorageClass</code></strong>（声明用谁实现）；<strong><code>Gateway</code> 类比入口大门</strong>（运维管端口和 HTTPS 证书）；<strong><code>HTTPRoute</code> 是独立路由规则</strong>（开发通过 <code>parentRefs</code> 挂载到网关，可精细控制路径、Header、权重与跨命名空间授权 <code>ReferenceGrant</code>）。</p>
+</blockquote>
+<h3 id="1013-gateway-tls">10.1.3 实战配置：Gateway + TLS + 金丝雀权重分流<a class="headerlink" href="#1013-gateway-tls" title="Permanent link">&para;</a></h3>
+<p>以下是一套符合 <code>gateway.networking.k8s.io/v1</code> 标准的完整配置（可直接用于 CKA 备考模板与实验 10 Lab 1）：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. GatewayClass（由 Envoy Gateway 自动或管理员声明）</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gateway.networking.k8s.io/v1</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">GatewayClass</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eg</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">controllerName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gateway.envoyproxy.io/gatewayclass-controller</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nn">---</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1"># 2. Gateway（平台运维定义监听端口与 TLS 终止）</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gateway.networking.k8s.io/v1</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Gateway</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod-gateway</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">default</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="nt">gatewayClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eg</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">  </span><span class="nt">listeners</span><span class="p">:</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HTTP</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="nt">allowedRoutes</span><span class="p">:</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">      </span><span class="nt">namespaces</span><span class="p">:</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">        </span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Same</span><span class="w">             </span><span class="c1"># 仅允许同命名空间路由挂载（也可选 All / Selector）</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HTTPS</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">443</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="s">"shop.example.com"</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">    </span><span class="nt">tls</span><span class="p">:</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Terminate</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">      </span><span class="nt">certificateRefs</span><span class="p">:</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop-tls</span><span class="w">         </span><span class="c1"># 引用第 8 章创建的 kubernetes.io/tls Secret</span>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="nn">---</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="c1"># 3. HTTPRoute（业务开发定义路由 + 原生 90%/10% 金丝雀分流，无需任何厂商注解！）</span>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gateway.networking.k8s.io/v1</span>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HTTPRoute</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop-route</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">default</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">  </span><span class="nt">parentRefs</span><span class="p">:</span>
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod-gateway</span>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">  </span><span class="nt">hostnames</span><span class="p">:</span>
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"shop.example.com"</span>
+</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
+</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">matches</span><span class="p">:</span>
+</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span>
+</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="w">        </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PathPrefix</span>
+</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/api</span>
+</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="w">      </span><span class="nt">headers</span><span class="p">:</span>
+</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">X-Env</span>
+</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a><span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">canary</span><span class="w">          </span><span class="c1"># 命中特定 Header 直接走新版本</span>
+</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a><span class="w">    </span><span class="nt">backendRefs</span><span class="p">:</span>
+</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop-v2-svc</span>
+</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">matches</span><span class="p">:</span>
+</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span>
+</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a><span class="w">        </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PathPrefix</span>
+</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a><span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a><span class="w">    </span><span class="nt">backendRefs</span><span class="p">:</span>
+</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop-v1-svc</span>
+</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a><span class="w">      </span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90</span><span class="w">               </span><span class="c1"># 原生权重流量切分（90% 老版本 / 10% 金丝雀）</span>
+</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop-v2-svc</span>
+</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a><span class="w">      </span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+</span></code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">CKA 考点：Gateway API 排障看什么？</p>
+<p>创建完 <code>Gateway</code> 与 <code>HTTPRoute</code> 后，务必执行 <code>kubectl describe gateway &lt;名&gt;</code> 和 <code>kubectl describe httproute &lt;名&gt;</code> 检查 <code>Status.Conditions</code>：<strong><code>Accepted: True</code></strong>（语法与策略通过）与 <strong><code>Programmed: True</code> / <code>ResolvedRefs: True</code></strong>（数据面已下发、后端 Service 引用有效）。若 <code>ResolvedRefs</code> 为 <code>False</code>，常见原因是后端 Service 名字拼错或跨命名空间缺少 <code>ReferenceGrant</code>。</p>
+</div>
+<h3 id="1014-gateway-api-ingress">10.1.4 Gateway API 与 Ingress 控制器选型指南<a class="headerlink" href="#1014-gateway-api-ingress" title="Permanent link">&para;</a></h3>
+<p>Gateway API 与传统 <code>Ingress</code> 本身都只是标准的 Kubernetes API 规范，必须配合具体控制器实现才能真正转发七层流量：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">控制器实现</th>
+<th style="text-align: left;">数据面引擎</th>
+<th style="text-align: left;">特点与优势</th>
+<th style="text-align: left;">适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Envoy Gateway（本课程 v1.10）</strong></td>
+<td style="text-align: left;">Envoy Proxy</td>
+<td style="text-align: left;">CNCF 官方子项目，Gateway API 原生一等公民，配置简洁、金丝雀/限流/OIDC 丰富</td>
+<td style="text-align: left;"><strong>新建集群与替换 <code>ingress-nginx</code> 的 Gateway API 通用首选</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>NGINX Gateway Fabric</strong></td>
+<td style="text-align: left;">NGINX（F5 维护）</td>
+<td style="text-align: left;">沿用 NGINX 运维心智，轻量高效（注意：与已退役社区 <code>ingress-nginx</code> 是不同项目）</td>
+<td style="text-align: left;">强依赖 NGINX 生态的团队平滑迁移</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Cilium Gateway API</strong></td>
+<td style="text-align: left;">eBPF + 内置 Envoy</td>
+<td style="text-align: left;">若已使用 Cilium CNI，无需额外装独立控制器即可一体化启用</td>
+<td style="text-align: left;">已采用 Cilium 的云原生平台</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Traefik（本课程 Ingress 实验 v3.8）</strong></td>
+<td style="text-align: left;">Traefik Proxy</td>
+<td style="text-align: left;">积极维护、部署轻量、原生支持 <code>networking.k8s.io/v1</code> <code>Ingress</code>（<code>ingressClassName: traefik</code>）与 Gateway API</td>
+<td style="text-align: left;"><strong>替代已退役 <code>ingress-nginx</code> 承载 Ingress + TLS 实操与轻量集群入口</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>本课程采用“双轨分工、各司其职”的选型理由</strong>：</p>
+<ol>
+<li><strong>生产与 CKA 主线选用 Envoy Gateway v1.10</strong>：① 依托 CNCF Envoy 社区，完全中立、无商业绑定；② 完整实现 Gateway API v1 一致性测试；③ 在自建裸机 3 节点集群下部署轻量，支持 NodePort 直接暴露验证。</li>
+<li><strong>CKAD / CKS Ingress 实验选用 Traefik（v3.8）</strong>：社区 <code>kubernetes/ingress-nginx</code> 已于 <strong>2026 年 3 月 24 日归档退役（EOL）</strong>，不再发布安全补丁，生产与教学均不应继续新装；但现行 <strong>CKAD（域 5，20%）与 CKS（15%，Ingress + TLS 加固）考纲仍直接实考标准 <code>networking.k8s.io/v1</code> <code>Ingress</code> 资源</strong>。选用仍在积极维护、单二进制轻量的 Traefik 作为 Ingress Controller 载体，既严守安全基线，又保证学员能在真实集群上完整演练 <code>ingressClassName</code>、<code>pathType</code> 与 TLS 终止。</li>
+</ol>
+<blockquote>
+<p><strong>决策逻辑</strong>：<strong>新建生产集群与 CKA 主线统一直接采用 Gateway API（首选 Envoy Gateway；已用 Cilium 可直接复用其内置实现）；存量维护与 CKAD/CKS 的 <code>Ingress</code> + TLS 实操选用 Traefik 等积极维护的控制器；严禁在生产环境新装已退役的社区 <code>ingress-nginx</code></strong>。</p>
+</blockquote>
+<hr />
+<h2 id="102-ingress-tls">10.2 标准 Ingress 核心机制、TLS 终止与平滑迁移<a class="headerlink" href="#102-ingress-tls" title="Permanent link">&para;</a></h2>
+<p>虽然新项目首选 Gateway API，但大量企业存量集群以及现行 <strong>CKAD（20%）与 CKS（15%，Ingress + TLS）</strong> 考纲仍直接使用标准 <strong><code>networking.k8s.io/v1</code> Ingress</strong> 资源。下面从核心机制、TLS 终止与迁移路径三层彻底拆解。</p>
+<h3 id="1021-ingressclassname-ingressclass">10.2.1 <code>ingressClassName</code> 与 <code>IngressClass</code> 绑定机制<a class="headerlink" href="#1021-ingressclassname-ingressclass" title="Permanent link">&para;</a></h3>
+<p>集群内可能同时运行多个入口控制器（例如实验 10 同时演示 Envoy Gateway 与按需启停的 Traefik）。<code>Ingress</code> 通过 <strong><code>spec.ingressClassName</code></strong> 显式声明“由哪个控制器接管我”：</p>
+<ul>
+<li><strong><code>IngressClass</code>（集群级资源）</strong>：通过 <code>spec.controller</code> 绑定到具体控制器实现（如 <code>traefik.io/ingress-controller</code>）。</li>
+<li><strong>淘汰旧注解</strong>：早期 v1beta1 时代使用的 <code>metadata.annotations["kubernetes.io/ingress.class"]</code> 已弃用；现代清单统一使用 <strong><code>spec.ingressClassName</code></strong>。</li>
+<li><strong>默认类语义</strong>：若管理员为某个 <code>IngressClass</code> 添加注解 <code>ingressclass.kubernetes.io/is-default-class: "true"</code>，则未填写 <code>ingressClassName</code> 的 <code>Ingress</code> 会被该默认控制器接管；生产多控制器并存环境建议始终显式指定 <code>ingressClassName</code>，避免路由误接管。</li>
+</ul>
+<h3 id="1022-pathtype">10.2.2 <code>pathType</code> 三种路径匹配语义<a class="headerlink" href="#1022-pathtype" title="Permanent link">&para;</a></h3>
+<p><code>networking.k8s.io/v1</code> 要求每条 HTTP 路径规则<strong>必填 <code>pathType</code></strong>，三种枚举语义如下：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><code>pathType</code></th>
+<th style="text-align: left;">匹配规则</th>
+<th style="text-align: left;">典型边界示例（规则 <code>path: /v1</code>）</th>
+<th style="text-align: left;">适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>Exact</code></strong></td>
+<td style="text-align: left;">大小写敏感、<strong>逐字符完全相等</strong></td>
+<td style="text-align: left;">仅匹配 <code>/v1</code>；不匹配 <code>/v1/</code>、<code>/v1/orders</code>、<code>/v10</code></td>
+<td style="text-align: left;">健康检查端点（<code>/healthz</code>）、精确回调接口</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>Prefix</code></strong></td>
+<td style="text-align: left;">基于路径分段 <code>/</code> 的<strong>前缀匹配</strong></td>
+<td style="text-align: left;">匹配 <code>/v1</code>、<code>/v1/</code>、<code>/v1/orders</code>；<strong>不匹配 <code>/v10</code></strong></td>
+<td style="text-align: left;">API 版本分组、微服务子路径（最常用）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>ImplementationSpecific</code></strong></td>
+<td style="text-align: left;">由具体 Ingress Controller 自行定义解释规则</td>
+<td style="text-align: left;">行为随控制器而异，跨控制器不可移植</td>
+<td style="text-align: left;">仅在依赖特定控制器正则/专有语法时使用</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>关键细节</strong>：<code>Prefix</code> 不是简单的字符串前缀！规则 <code>/v1</code> 命中 <code>/v1/orders</code>（以 <code>/</code> 分段），但不会误命中 <code>/v10</code>；当同一个 <code>host</code> 下多条路径同时命中时，控制器按<strong>最长路径匹配优先</strong>，若长度相同则 <code>Exact</code> 优先于 <code>Prefix</code>。</p>
+</blockquote>
+<h3 id="1023-tls-kubernetesiotls-secret">10.2.3 TLS 终止与 <code>kubernetes.io/tls</code> Secret<a class="headerlink" href="#1023-tls-kubernetesiotls-secret" title="Permanent link">&para;</a></h3>
+<p>Ingress 通过引用类型为 <strong><code>kubernetes.io/tls</code></strong> 的 Secret 完成 HTTPS 接入与 <strong>TLS 终止（TLS Termination）</strong>：</p>
+<ol>
+<li><strong>Secret 数据结构固定</strong>：必须包含 <code>tls.crt</code>（PEM 公钥证书，可含中间证书链）与 <code>tls.key</code>（对应私钥），通常由 <code>kubectl create secret tls &lt;名&gt; --cert=... --key=...</code> 创建，或生产环境由 <code>cert-manager</code> 自动签发续期。</li>
+<li><strong><code>spec.tls</code> 与 SNI 匹配</strong>：<code>spec.tls[].hosts</code> 列出要启用 HTTPS 的域名，并与 <code>rules[].host</code> 一一对应。TLS 握手阶段，控制器读取客户端 <strong>SNI（Server Name Indication）</strong> 域名选择对应的 Secret 证书返回给客户端；若客户端域名未在 <code>spec.tls[].hosts</code> 命中，控制器会退回默认自签证书，触发浏览器或 <code>curl</code> 校验失败。</li>
+<li><strong>证书 SAN 扩展要求</strong>：现代 TLS 客户端（如 Ubuntu 24.04 的 OpenSSL 3 / <code>curl</code> 8.x 及 Go 运行时）要求证书包含 <strong><code>subjectAltName</code>（SAN）</strong> 扩展（如 <code>DNS:ingress.example.com</code>），仅填写旧式 <code>CN</code> 会被拒绝校验证书。</li>
+<li><strong>三种 TLS 模式区分</strong>：标准 <code>Ingress</code> 原生面向 <strong>TLS 终止</strong>（外部到控制器为 HTTPS，控制器解密后以 HTTP 转发给后端 Service，降低后端 Pod 证书管理开销）；若需端到端加密（TLS Re-encryption）或 L4 透传（TLS Passthrough），往往需要厂商专有注解，或直接升级到原生支持 <code>tls.mode</code> 的 <strong>Gateway API</strong>（§10.1.3）。</li>
+</ol>
+<h3 id="1024-https-tls">10.2.4 HTTPS 路由与 TLS 终止工作流<a class="headerlink" href="#1024-https-tls" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart LR
+    client["外部客户端\nHTTPS 请求 + SNI 域名"] --&gt;|"① TLS 握手\n校验 SAN 与 CA 信任链"| ic["Ingress Controller\n（Traefik · 443）"]
+    secret["Secret\n（kubernetes.io/tls）\ntls.crt / tls.key"] -. "挂载/热加载证书" .-&gt; ic
+    ic --&gt;|"② TLS 终止（解密 HTTP）\n按 Host + pathType 匹配"| match["路由决策\n/v1 Prefix → api-v1\n/healthz Exact → api-v1\n/ Prefix → web-default"]
+    match --&gt;|"③ 转发内部 HTTP"| svc["Service（ClusterIP）\n四层稳定入口"]
+    svc --&gt; pod["业务 Pod 容器\nHTTP :80"]
+
+    style client fill:#FFF3E0,stroke:#E08A3C
+    style ic fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style secret fill:#FDECEA,stroke:#D94F4F
+    style match fill:#F5F5F5,stroke:#666666
+    style svc fill:#E8F4FD,stroke:#4A90D9
+    style pod fill:#E8F8E8,stroke:#5BA85B</code></pre>
+<blockquote>
+<p>读图要点：<strong>TLS 终止发生在七层 Ingress Controller 边界</strong>——控制器从同命名空间的 <code>kubernetes.io/tls</code> Secret 加载 <code>tls.crt</code> 与 <code>tls.key</code> 完成 HTTPS 解密，再按 <code>rules[].host</code> 与 <code>pathType</code> 将明文 HTTP 请求转发给对应四层 <code>Service</code>（而非直接连 Pod IP）。</p>
+</blockquote>
+<h3 id="1025-tls-ingress">10.2.5 多路径 + TLS 的标准 <code>Ingress</code> 示例<a class="headerlink" href="#1025-tls-ingress" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ingress</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">demo-ingress</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="nt">ingressClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik</span><span class="w">      </span><span class="c1"># 必填：指定由 Traefik 控制器接管（非已退役 nginx）</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="nt">tls</span><span class="p">:</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">hosts</span><span class="p">:</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ingress.example.com</span><span class="w">        </span><span class="c1"># 须与 rules[].host 及证书 SAN 一致</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ingress-tls</span><span class="w">      </span><span class="c1"># 同命名空间 kubernetes.io/tls Secret（tls.crt + tls.key）</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ingress.example.com</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span><span class="nt">http</span><span class="p">:</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">      </span><span class="nt">paths</span><span class="p">:</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/healthz</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">        </span><span class="nt">pathType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Exact</span><span class="w">          </span><span class="c1"># 精确匹配：仅命中 /healthz，不命中 /healthz/extra</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">        </span><span class="nt">backend</span><span class="p">:</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">          </span><span class="nt">service</span><span class="p">:</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">            </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">api-v1</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">            </span><span class="nt">port</span><span class="p">:</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">              </span><span class="nt">number</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/v1</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">        </span><span class="nt">pathType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Prefix</span><span class="w">         </span><span class="c1"># 分段前缀匹配：命中 /v1 与 /v1/orders，不命中 /v10</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">        </span><span class="nt">backend</span><span class="p">:</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">          </span><span class="nt">service</span><span class="p">:</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">            </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">api-v1</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">            </span><span class="nt">port</span><span class="p">:</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="w">              </span><span class="nt">number</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="w">        </span><span class="nt">pathType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Prefix</span><span class="w">         </span><span class="c1"># 兜底前缀匹配</span>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="w">        </span><span class="nt">backend</span><span class="p">:</span>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">          </span><span class="nt">service</span><span class="p">:</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="w">            </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web-default</span>
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="w">            </span><span class="nt">port</span><span class="p">:</span>
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="w">              </span><span class="nt">number</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+</span></code></pre></div>
+<p><strong>Ingress 与 Service 的分工</strong>：<strong>七层入口（Gateway API / Ingress）负责域名路径路由与 TLS 终止；四层 Service 负责稳定虚拟 IP 与后端 Pod 负载均衡</strong>。</p>
+<div class="admonition tip">
+<p class="admonition-title">CKAD / CKS 考点：Ingress 命令式速写与 TLS 校验</p>
+<ul>
+<li><strong>考场速写</strong>：用 <code>kubectl create ingress demo --class=traefik --rule="ingress.example.com/v1=api-v1:80,tls=ingress-tls" --dry-run=client -o yaml &gt; ing.yaml</code> 快速生成骨架，再按题目补充 <code>pathType: Exact</code> 或多路径，可大幅节省手写缩进时间。</li>
+<li><strong>TLS 校验三板斧</strong>：<code>kubectl create secret tls</code> 建证 → <code>curl -k</code> 快速通断验证 → <code>curl --cacert &lt;cert&gt; --resolve "&lt;host&gt;:443:&lt;ip&gt;"</code>（无 <code>-k</code>）验证严格信任链与 SAN 匹配，辅以 <code>openssl s_client</code> 核对证书 <code>Subject</code>/<code>Issuer</code>。</li>
+<li><strong>CKS 安全视角</strong>：确保私钥 <code>tls.key</code> 仅存在于 Secret 且通过 RBAC 限制读取范围（第 12 章），并避免在集群内继续部署已停止安全修复的社区 <code>ingress-nginx</code>。</li>
+</ul>
+</div>
+<h3 id="1026-ingress-nginx-gateway-api">10.2.6 从已退役 <code>ingress-nginx</code> 迁移至 Gateway API 的四步法<a class="headerlink" href="#1026-ingress-nginx-gateway-api" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>清点存量规则与注解</strong>：盘点集群中所有 <code>Ingress</code> 对象及依赖的 <code>nginx.ingress.kubernetes.io/*</code> 注解（重定向、重写、超时、CORS）。</li>
+<li><strong>并行部署新网关</strong>：在集群中安装 Envoy Gateway 并创建 <code>Gateway</code> 实例，与旧 <code>ingress-nginx</code> 并行运行（零停机前提）。</li>
+<li><strong>翻译与灰度验证</strong>：借助官方开源工具 <strong><code>ingress2gateway</code></strong> 自动生成 <code>HTTPRoute</code> 草案，人工核对过滤规则后用 <code>curl -H "Host: ..."</code> 验证新网关行为一致。</li>
+<li><strong>切流与下线</strong>：通过 DNS 权重或外部 LB 将流量逐步切至新 <code>Gateway</code>，观察 24–72 小时无报错后下线旧 <code>ingress-nginx</code>。</li>
+</ol>
+<hr />
+<h2 id="103-networkpolicy">10.3 NetworkPolicy：集群内微隔离<a class="headerlink" href="#103-networkpolicy" title="Permanent link">&para;</a></h2>
+<h3 id="1031">10.3.1 默认全通与白名单语义<a class="headerlink" href="#1031" title="Permanent link">&para;</a></h3>
+<p>Kubernetes 默认网络是完全扁平的——<strong>任何命名空间的任何 Pod 都可以随意访问集群内其他 Pod</strong>。一旦前端 Web 容器存在漏洞被入侵，攻击者即可直接横向扫描并连接生产数据库。</p>
+<p><strong>NetworkPolicy</strong> 为 Pod 提供 L3/L4 层<strong>白名单防火墙</strong>，必须牢记三条铁律：</p>
+<ol>
+<li><strong>无策略 = 全通</strong>：只要 Pod 没有被任何 NetworkPolicy 的 <code>podSelector</code> 选中，其入站与出站全部放行。</li>
+<li><strong>一旦选中 = 默认拒绝（白名单制）</strong>：只要某个 NetworkPolicy 选中了目标 Pod 并声明了 <code>policyTypes: [Ingress]</code>，则<strong>仅放行 <code>ingress</code> 列表里显式允许的来源，其余入站流量全部静默丢弃（超时）</strong>；未声明的方向不受影响。</li>
+<li><strong>多策略叠加取并集</strong>：多个 NetworkPolicy 同时作用于同一 Pod 时，允许规则按“逻辑或（OR）”叠加，不存在“显式拒绝（Deny）”规则。</li>
+</ol>
+<h3 id="1032-and-or">10.3.2 核心语法与 AND / OR 高频易错点<a class="headerlink" href="#1032-and-or" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NetworkPolicy</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">db-allow-app</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">podSelector</span><span class="p">:</span><span class="w">                    </span><span class="c1"># 策略作用对象：prod 命名空间下 app=mysql 的 Pod</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mysql</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">policyTypes</span><span class="p">:</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ingress</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Egress</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">  </span><span class="nt">ingress</span><span class="p">:</span><span class="w">                        </span><span class="c1"># 入站白名单</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">from</span><span class="p">:</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">namespaceSelector</span><span class="p">:</span><span class="w">          </span><span class="c1"># 注意：同一列表项下同时写 ns + pod 是【AND 关系】！</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">        </span><span class="nt">matchLabels</span><span class="p">:</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">          </span><span class="nt">kubernetes.io/metadata.name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">      </span><span class="nt">podSelector</span><span class="p">:</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">        </span><span class="nt">matchLabels</span><span class="p">:</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">          </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order-api</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">ipBlock</span><span class="p">:</span><span class="w">                    </span><span class="c1"># 独立列表项（带短横线 -）之间是【OR 关系】！</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">        </span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.20.0.0/16</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="w">        </span><span class="nt">except</span><span class="p">:</span>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.20.99.0/24</span>
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
+</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TCP</span>
+</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3306</span>
+</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="w">  </span><span class="nt">egress</span><span class="p">:</span><span class="w">                         </span><span class="c1"># 出站白名单：务必显式放行 DNS（53/UDP + TCP）</span>
+</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">to</span><span class="p">:</span>
+</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">namespaceSelector</span><span class="p">:</span>
+</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="w">        </span><span class="nt">matchLabels</span><span class="p">:</span>
+</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="w">          </span><span class="nt">kubernetes.io/metadata.name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kube-system</span>
+</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="w">      </span><span class="nt">podSelector</span><span class="p">:</span>
+</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="w">        </span><span class="nt">matchLabels</span><span class="p">:</span>
+</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="w">          </span><span class="nt">k8s-app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kube-dns</span>
+</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
+</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UDP</span>
+</span><span id="__span-2-38"><a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">53</span>
+</span><span id="__span-2-39"><a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TCP</span>
+</span><span id="__span-2-40"><a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">53</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">CKA 与生产头号陷阱：短横线 <code>-</code> 决定 AND 还是 OR！</p>
+<p>在 <code>ingress.from</code> 中，<strong>一个 <code>-</code> 下面同时写 <code>namespaceSelector</code> 和 <code>podSelector</code> 表示“且（AND）”</strong>（只允许 <code>prod</code> 命名空间里带 <code>app=order-api</code> 的 Pod）；如果多加了一个 <code>-</code> 拆成两项，就变成了“<strong>或（OR）</strong>”（放行 <code>prod</code> 整个命名空间<strong>或者</strong>本命名空间带 <code>app=order-api</code> 的 Pod），会导致严重越权！写完务必用 <code>kubectl describe networkpolicy</code> 核对规则逻辑。</p>
+</div>
+<h3 id="1033">10.3.3 设计指南：生产三层微隔离基线<a class="headerlink" href="#1033" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>命名空间级默认拒绝兜底</strong>：为生产敏感命名空间（如 <code>prod</code>）部署一条 <code>podSelector: {}</code> 且 <code>ingress: []</code> 的默认拒绝入站策略，迫使每项服务显式声明访问依赖。</li>
+<li><strong>数据层严格白名单</strong>：数据库（MySQL / Redis）仅放行业务后端 Pod 标签的 3306/6379 端口与监控采集器网段。</li>
+<li><strong>出站（Egress）必留 DNS 出口并警惕云元数据接口（CKS 考点）</strong>：凡声明 <code>policyTypes: [Egress]</code>，必须同步放行 <code>kube-system</code> 中 <code>k8s-app: kube-dns</code> 的 <code>53/UDP</code> 与 <code>53/TCP</code>；在公有云环境（AWS/GCP/Azure）中，可通过 <code>ipBlock</code>（<code>cidr: 0.0.0.0/0</code>、<code>except: [169.254.169.254/32]</code>）显式阻断业务 Pod 访问节点元数据服务（IMDS），防止 SSRF 漏洞窃取宿主机云凭据。</li>
+</ol>
+<div class="admonition failure">
+<p class="admonition-title">真实生产排障微案例：上线 Egress 策略后微服务全线报 UnknownHost</p>
+<p><strong>现象</strong>：某支付团队给 <code>payment</code> 命名空间配置了严格的 Egress NetworkPolicy，只放行目标支付网关 IP 段与内部 DB Pod IP；策略 <code>kubectl apply</code> 10 秒后，业务日志瞬间刷屏 <code>java.net.UnknownHostException: order-svc</code>，连白名单内的服务都调不通！
+<strong>根因</strong>：策略声明了 <code>policyTypes: [Egress]</code>，白名单里放行了业务目标却<strong>漏了 CoreDNS（53/UDP）</strong>，导致 Pod 发往 <code>10.96.0.10:53</code> 的 DNS 查询包被 Calico 静默丢弃，所有基于 Service 名和外部域名的访问全部失效。
+<strong>修复</strong>：补齐放行 <code>kube-system</code> 的 <code>kube-dns</code> 53/UDP &amp; 53/TCP 规则，并用 <code>kubectl get networkpolicy</code> 与 <code>nslookup</code> 即刻验证恢复。</p>
+</div>
+<h3 id="1034-imds-ssrf-egress-cks-1">10.3.4 保护节点元数据与敏感端点：IMDS SSRF 与 Egress 精准阻断（CKS 域 1）<a class="headerlink" href="#1034-imds-ssrf-egress-cks-1" title="Permanent link">&para;</a></h3>
+<p>在 AWS、GCP、Azure 等公有云环境中，每台工作节点（Cloud VM）都能通过固定的<strong>链路本地地址 <code>169.254.169.254/32</code></strong>（HTTP 明文，GCP 同时提供内网域名 <code>metadata.google.internal</code>）访问 <strong>实例元数据服务（IMDS，Instance Metadata Service）</strong>，以获取节点身份、网络配置、启动脚本（<code>user-data</code>）以及<strong>临时云凭据（IAM Role / Service Account Token）</strong>。</p>
+<h4 id="1-pod-ssrf">1. 为什么业务 Pod 能通过 SSRF 窃取整台节点的云权限？<a class="headerlink" href="#1-pod-ssrf" title="Permanent link">&para;</a></h4>
+<p>默认情况下，Pod 可以通过节点网络转发直连 <code>169.254.169.254</code>。一旦业务 Web 应用存在 <strong>SSRF（服务端请求伪造）</strong>漏洞（例如“图片 URL 抓取”“Webhook 回调测试”接口未校验目标地址），攻击者即可诱使容器向元数据接口发起请求：</p>
+<pre class="mermaid"><code>flowchart LR
+    atk[/"外部攻击者\n构造恶意 URL 参数"/] --&gt;|"① 利用 SSRF 漏洞\n请求 169.254.169.254"| pod["业务 Pod 容器\n（默认无 Egress 限制）"]
+    pod -. "② 被 NetworkPolicy\n精准丢弃（阻断！）" .-&gt; np["Egress NetworkPolicy\ncidr: 0.0.0.0/0\nexcept: 169.254.169.254/32"]
+    np -. "若无防护将直连" .-&gt; imds["云节点元数据服务\n169.254.169.254/32\n（IAM 凭据 / 启动脚本）"]
+    imds -. "③ 泄露节点云凭据" .-&gt; cloud["公有云 API 接管\n（对象存储 / 数据库 / 集群）"]
+
+    style atk fill:#FDECEA,stroke:#D94F4F
+    style pod fill:#FFF3E0,stroke:#E08A3C
+    style np fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style imds fill:#FDECEA,stroke:#D94F4F
+    style cloud fill:#F5F5F5,stroke:#666666</code></pre>
+<blockquote>
+<p>读图要点：<strong><code>169.254.169.254/32</code> 是云上 Pod 横向提权到云平台控制面的“高速通道”</strong>。即使业务 Pod 本身没有任何 K8s RBAC 权限，只要窃取到宿主机 VM 的云临时凭据，攻击者依然可能读写云端对象存储、秘钥库甚至控制整套集群。</p>
+</blockquote>
+<h4 id="2">2. 主流云厂商元数据接口风险与加固对比<a class="headerlink" href="#2" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">防护层</th>
+<th style="text-align: left;">代表机制</th>
+<th style="text-align: left;">核心原理与拦截效果</th>
+<th style="text-align: left;">局限与注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>云侧协议加固（IMDSv2 / Header）</strong></td>
+<td style="text-align: left;"><strong>AWS IMDSv2</strong>（会话令牌）、<strong>GCP 元数据 v1</strong></td>
+<td style="text-align: left;">AWS IMDSv2 强制先发 <strong><code>PUT /latest/api/token</code></strong> 获取短期会话令牌并在后续 GET 携带 <strong><code>X-aws-ec2-metadata-token</code></strong>，同时设 <strong><code>http-put-response-hop-limit=1</code></strong>（限制 IP TTL 为 1，防止从宿主机转发给容器网桥）；GCP 强制要求 <strong><code>Metadata-Flavor: Google</code></strong> 请求头并禁用旧版 v0.1</td>
+<td style="text-align: left;">若业务仍走允许自定义 Header 的 SSRF 或宿主机共享网络（<code>hostNetwork: true</code>），单靠协议头仍不够</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Kubernetes 网络层（Egress 阻断）</strong></td>
+<td style="text-align: left;"><strong><code>NetworkPolicy</code> <code>ipBlock.except</code></strong></td>
+<td style="text-align: left;">在业务命名空间部署 <code>policyTypes: [Egress]</code>，允许其他地址但通过 <strong><code>except: [169.254.169.254/32]</code></strong> 在 CNI 层静默丢弃所有去往元数据的流量（<strong>域名 <code>metadata.google.internal</code> 解析后同样命中该 IP，一并拦截</strong>）</td>
+<td style="text-align: left;"><strong>无法拦截 <code>hostNetwork: true</code> 的 Pod</strong>；依赖支持 <code>NetworkPolicy</code> 的 CNI（如 Calico / Cilium）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>工作负载身份与托管隔离</strong></td>
+<td style="text-align: left;"><strong>Workload Identity / IRSA / GKE Metadata Server</strong></td>
+<td style="text-align: left;">为每个 Pod 签发独立的最小权限云身份，由节点级安全代理拦截并替代直接访问宿主机 VM 元数据</td>
+<td style="text-align: left;">需云平台支持与前期改造，但属于最彻底的生产终局方案</td>
+</tr>
+</tbody>
+</table>
+<h4 id="3-imds-networkpolicy">3. 命名空间级精准阻断 IMDS 的 <code>NetworkPolicy</code> 模板<a class="headerlink" href="#3-imds-networkpolicy" title="Permanent link">&para;</a></h4>
+<p>以下策略作用于指定业务命名空间下的<strong>全部 Pod</strong>（<code>podSelector: {}</code>），在保留常规业务与 DNS 通信的同时精准阻断 <code>169.254.169.254/32</code>：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NetworkPolicy</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">deny-cloud-metadata</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod</span><span class="w">                 </span><span class="c1"># 仅套用在业务命名空间；切勿盲目套用在 kube-system！</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="nt">podSelector</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span><span class="w">                 </span><span class="c1"># 选中本命名空间所有 Pod</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">policyTypes</span><span class="p">:</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Egress</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="nt">egress</span><span class="p">:</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">to</span><span class="p">:</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">ipBlock</span><span class="p">:</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">        </span><span class="nt">cidr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0/0</span><span class="w">           </span><span class="c1"># 放行其他常规 IPv4 出站流量（业务零中断起步策略）</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">        </span><span class="nt">except</span><span class="p">:</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">169.254.169.254/32</span><span class="w">      </span><span class="c1"># 精准剔除节点元数据服务 IPv4 地址</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">to</span><span class="p">:</span><span class="w">                           </span><span class="c1"># 若后续收紧为白名单（删去上方 0.0.0.0/0），仍须保留 DNS 出口</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">namespaceSelector</span><span class="p">:</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">        </span><span class="nt">matchLabels</span><span class="p">:</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">          </span><span class="nt">kubernetes.io/metadata.name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kube-system</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">      </span><span class="nt">podSelector</span><span class="p">:</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">        </span><span class="nt">matchLabels</span><span class="p">:</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">          </span><span class="nt">k8s-app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kube-dns</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UDP</span>
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">53</span>
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TCP</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">53</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">生产避坑：哪些 Pod 不能套用 IMDS 阻断？</p>
+<ol>
+<li><strong>云控制面与节点代理</strong>：切勿无差别给 <code>kube-system</code> 命名空间套用 <code>podSelector: {}</code> 阻断策略，以免误伤需要读取节点元数据的 <code>cloud-controller-manager</code>、CSI 存储驱动或节点监控 Agent。</li>
+<li><strong>多策略叠加陷阱（并集语义）</strong>：牢记 §10.3.1 铁律——<code>NetworkPolicy</code> <strong>只做并集（OR）放行，没有显式 <code>Deny</code></strong>！如果同一命名空间里另有一条策略写了 <code>to: [ipBlock: {cidr: 0.0.0.0/0}]</code>（未加 <code>except</code>），它会把 <code>deny-cloud-metadata</code> 的阻断效果彻底“覆盖放通”！因此生产环境中必须检查该命名空间所有作用于同一 Pod 的 Egress 策略是否都排除了 <code>169.254.169.254/32</code>。</li>
+<li><strong>敏感内网管理端点一并保护</strong>：除 <code>169.254.169.254/32</code> 外，企业还可按需在 <code>except</code> 中追加内网管理网段、其他云元数据地址（如 IPv6 <code>fd00:ec2::254/128</code>）或未授权访问的内部管理接口。</li>
+</ol>
+</div>
+<hr />
+<h2 id="104">10.4 综合走查：外部用户访问应用的完整链路<a class="headerlink" href="#104" title="Permanent link">&para;</a></h2>
+<p>把第 9 章与本章所有机制串联起来，走查一次典型的生产请求（外部用户访问 <code>https://shop.example.com</code>）：</p>
+<pre class="mermaid"><code>flowchart TD
+    user[/"① 用户浏览器\nhttps://shop.example.com"/] --&gt; dns["② 外部 DNS 解析\n域名 → 集群 LB / 节点 IP"]
+    dns --&gt; gw["③ Gateway API 网关\n（Envoy Gateway · 80/443）\nTLS 终止 + HTTPRoute 匹配与权重分流"]
+    gw --&gt;|"按 HTTPRoute 选定后端"| svc["④ Service（ClusterIP）\nEndpointSlice 维护健康 Pod 列表"]
+    svc --&gt;|"⑤ 节点内核 DNAT\n（kube-proxy 规则）"| pod["⑥ 业务 Pod 容器\n（受 NetworkPolicy 白名单保护）"]
+    pod --&gt;|"⑦ CoreDNS 解析\nmysql.prod.svc"| db[("⑧ MySQL StatefulSet\nHeadless Service + PVC")]
+    pod --&gt; resp["⑨ 响应沿原路返回用户"]
+
+    style user fill:#FFF3E0,stroke:#E08A3C
+    style gw fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style svc fill:#E8F4FD,stroke:#4A90D9
+    style pod fill:#E8F8E8,stroke:#5BA85B
+    style db fill:#FFF3E0,stroke:#E08A3C</code></pre>
+<blockquote>
+<p>读图要点：<strong>排障永远坚持“由外向内”或“由内向外”逐层二分定位</strong>——先在集群内 <code>curl &lt;Pod IP&gt;</code>（验证应用本身）→ <code>curl &lt;Service ClusterIP&gt;</code>（验证 <code>EndpointSlice</code> 与内核转发）→ <code>nslookup &lt;svc&gt;</code>（验证 CoreDNS）→ <code>curl -H "Host:..." &lt;Gateway / Ingress 入口&gt;</code>（验证 <code>HTTPRoute</code> / <code>Ingress</code> 与 TLS）。</p>
+</blockquote>
+<hr />
+<h2 id="105">10.5 实验演练指引<a class="headerlink" href="#105" title="Permanent link">&para;</a></h2>
+<p>本章配套 <a href="../../manual/10-gateway-ingress-networkpolicy/">实验 10 南北向流量（Gateway API &amp; Ingress TLS）与微隔离</a>（5 个 Lab：2 必做 / 3 推荐）：</p>
+<ul>
+<li><strong>Lab 1（必做）</strong>：部署 <strong>Envoy Gateway v1.10</strong>，实践 Gateway API（<code>GatewayClass</code> + <code>Gateway</code> + <code>HTTPRoute</code> 路由、<code>URLRewrite</code>、80/20 金丝雀权重分流与 TLS 终止）</li>
+<li><strong>Lab 2（必做）</strong>：<code>NetworkPolicy</code> 入站（Ingress）白名单隔离，验证未授权 Pod 被静默丢弃（超时）</li>
+<li><strong>Lab 3（推荐）</strong>：<code>NetworkPolicy</code> 出站（Egress）隔离与 CoreDNS <code>53/UDP+TCP</code> 精准放行踩坑复现</li>
+<li><strong>Lab 4（推荐）</strong>：用 Helm v4 安装轻量 <strong>Traefik（v3.8）</strong>，真机实操 <code>networking.k8s.io/v1</code> <code>Ingress</code> 多路径路由（<code>Prefix</code> / <code>Exact</code>）、自签 SAN 证书 + <code>kubernetes.io/tls</code> Secret 终止 TLS，并对照 Lab 1 Gateway API 完成 <code>ingress2gateway</code> 迁移分析</li>
+<li><strong>Lab 5（推荐）</strong>：使用 <code>Egress</code> <code>NetworkPolicy</code> 的 <code>ipBlock.except</code> 精准阻断节点元数据服务 <strong><code>169.254.169.254/32</code></strong>（含内网域名 <code>metadata.google.internal</code> 绕过拦截与并集覆盖审计）</li>
+</ul>
+<hr />
+<h2 id="_2">本章小结<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Gateway API 为现代主线</strong>：随着社区 <code>ingress-nginx</code> 于 2026-03 归档退役，生产与新版 CKA 全面主推 Gateway API 三层角色分离模型（<code>GatewayClass</code> / <code>Gateway</code> / <code>HTTPRoute</code>，Envoy Gateway v1.10），原生支持 <code>URLRewrite</code>、权重分流与 TLS 终止。</li>
+<li><strong>Traefik 承载 Ingress + TLS 实操</strong>：针对仍实考 <code>Ingress</code> 的 CKAD（20%）与 CKS（15%），本章以积极维护的轻量 <strong>Traefik</strong> 完成 <code>ingressClassName</code>、<code>pathType</code>（<code>Exact</code> / <code>Prefix</code> / <code>ImplementationSpecific</code>）与 <code>kubernetes.io/tls</code> TLS 终止全链路演练，并掌握 <code>ingress2gateway</code> 迁移路径。</li>
+<li><strong>NetworkPolicy 微隔离与 IMDS 阻断</strong>：默认全通，一旦选中即白名单制；紧盯 <code>from</code> / <code>to</code> 中短横线 <code>-</code> 引发的 AND vs OR 语义，配置 Egress 时绝不可漏放行 DNS（<code>53/UDP+TCP</code>）；云上业务命名空间通过 <code>ipBlock.except: [169.254.169.254/32]</code> 叠加 IMDSv2/Metadata Header 与工作负载身份，防止 SSRF 窃取节点云凭据。</li>
+<li><strong>全链路排障</strong>：坚持逐层二分定位（Pod IP → Service/EndpointSlice → CoreDNS → Gateway/Ingress &amp; TLS → NetworkPolicy）。</li>
+</ul>
+<p><strong>衔接下一章</strong>：<a href="../ch11-storage/">第 11 章 持久化存储与 CSI</a> 将深入 Kubernetes 存储体系（Volume / PV / PVC / StorageClass / CSI），解决“网络通了之后，有状态应用的数据怎么安全落盘与动态供应”。</p>
+<h2 id="_3">思考题<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p>为什么社区推动从传统 Ingress 迁移到 Gateway API？Gateway API 的三个核心对象分别对应什么团队职责？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>传统 Ingress 标准字段过于简单导致“注解地狱”、运维与开发配置混杂耦合，且社区 <code>ingress-nginx</code> 已于 2026 年 3 月归档退役（不再修复安全漏洞）（§10.1.1）。Gateway API 采用面向角色的三层解耦：① <code>GatewayClass</code>（基础设施团队声明底层控制器实现如 Envoy Gateway）；② <code>Gateway</code>（平台运维管理监听端口、TLS 证书与路由准入）；③ <code>HTTPRoute</code>（业务开发声明域名/路径/Header/权重分流并绑定 Service）（§10.1.2）。</p>
+</details>
+</li>
+<li>
+<p>为什么本课程实验选用 Traefik 而不是社区 <code>ingress-nginx</code> 来实操 <code>networking.k8s.io/v1</code> <code>Ingress</code>？当一条规则配置 <code>path: /v1</code> 时，<code>pathType: Prefix</code> 与 <code>pathType: Exact</code> 对 <code>/v1/orders</code> 和 <code>/v10</code> 的匹配结果分别是什么？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>社区 <code>kubernetes/ingress-nginx</code> 已于 2026-03-24 归档退役（EOL），不再提供安全补丁，生产与教学均不应继续新装；但 CKAD（20%）与 CKS（15%）现行考纲仍直接考查 <code>Ingress</code> 资源与 TLS 终止，因此实验改用积极维护的轻量 <strong>Traefik</strong> 兼顾安全与考纲覆盖（§10.1.4、§10.2）。路径匹配结果：<code>pathType: Prefix</code> 按 <code>/</code> 分段匹配，<strong>命中 <code>/v1</code> 与 <code>/v1/orders</code>，但不命中 <code>/v10</code></strong>；<code>pathType: Exact</code> 要求逐字符完全相等，<strong>仅命中 <code>/v1</code>，既不命中 <code>/v1/orders</code> 也不命中 <code>/v10</code></strong>（§10.2.2）。</p>
+</details>
+</li>
+<li>
+<p>在 NetworkPolicy 的 <code>ingress.from</code> 里，把 <code>namespaceSelector</code> 和 <code>podSelector</code> 写在同一个 <code>-</code> 下，与拆成两个 <code>-</code> 写，效果有什么天壤之别？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>写在<strong>同一个 <code>-</code> 下是逻辑“且（AND）”</strong>：只允许“同时满足该命名空间标签<strong>且</strong>带有该 Pod 标签”的精准流量；拆成<strong>两个 <code>-</code> 是逻辑“或（OR）”</strong>：放行“匹配该命名空间的所有 Pod <strong>或者</strong> 本命名空间匹配该标签的所有 Pod”，往往会造成远超预期的安全放行范围（§10.3.2）。</p>
+</details>
+</li>
+<li>
+<p>给数据库配置了只放行业务 Pod 的 Egress NetworkPolicy 后，为什么数据库 Pod 突然连 DNS 域名都解析不了了？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>因为 NetworkPolicy 是白名单机制：一旦声明 <code>policyTypes: [Egress]</code>，除白名单外所有出站流量均被丢弃；若未显式放行发往 <code>kube-system</code> 命名空间 CoreDNS（<code>k8s-app: kube-dns</code>）的 <code>53/UDP</code>（及 <code>53/TCP</code>）端口，Pod 的 DNS 查询请求会被 CNI 直接丢弃，导致域名解析超时失败（§10.3.3）。</p>
+</details>
+</li>
+<li>
+<p>外部用户访问 <code>https://shop.example.com</code> 返回 503/超时，按照全链路走查，你应该按什么顺序定位问题？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>按“由内向外”或“由外向内”逐层二分定位（§10.4）：① 在集群内直接 <code>curl &lt;Pod IP&gt;</code> 确认业务进程本身正常；② <code>curl &lt;Service ClusterIP&gt;</code> 并查 <code>kubectl get endpointslice</code> 确认 <code>selector</code> 与 <code>readinessProbe</code> 正常；③ 用测试 Pod <code>nslookup</code> 确认 CoreDNS 正常；④ 查 <code>kubectl describe gateway/httproute</code>（或 <code>describe ingress</code>）确认 <code>Accepted=True</code>、<code>ResolvedRefs=True</code> 且 TLS Secret 有效；⑤ 确认未被 NetworkPolicy 误拦。</p>
+</details>
+</li>
+<li>
+<p>如果同一命名空间已经部署了 <code>except: [169.254.169.254/32]</code> 的阻断策略，为什么业务 Pod 仍有可能访问到云节点元数据服务？AWS IMDSv2 与 <code>NetworkPolicy</code> 各自能挡住哪类风险？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>至少存在两种绕过场景：① <strong>多条 Egress 策略并集覆盖</strong>：<code>NetworkPolicy</code> 只有白名单并集（OR）语义而无显式 <code>Deny</code>，若同命名空间存在另一条未排除 <code>169.254.169.254/32</code> 的 <code>cidr: 0.0.0.0/0</code> 策略，会直接把元数据地址重新放通；② <strong><code>hostNetwork: true</code> Pod</strong> 绕过 CNI Pod 网桥，不受 <code>NetworkPolicy</code> 约束（§10.3.4）。纵深分工：<strong>AWS IMDSv2</strong> 通过强制 <code>PUT</code> 会话令牌与 <code>http-put-response-hop-limit=1</code> 挡住普通 GET 型 SSRF 和容器转发；<strong><code>Egress</code> <code>NetworkPolicy</code></strong> 在 CNI 网络层直接丢弃普通 Pod 发往 <code>169.254.169.254/32</code> 的所有流量（包括通过 <code>metadata.google.internal</code> 域名解析后的流量）。</p>
+</details>
+</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">CKA / CKAD / CKS 考点标注</p>
+<ul>
+<li><strong>CKA 域 3（服务与网络 · 20%）</strong>：编写 <strong><code>GatewayClass</code> / <code>Gateway</code> / <code>HTTPRoute</code></strong>（新版 CKA 高频 3–5 题：路径/域名路由、URLRewrite、TLS、流量迁移）、编写 <code>NetworkPolicy</code>（区分 AND vs OR、放行 DNS）</li>
+<li><strong>CKAD 域 5（服务与网络 · 20%）</strong>：快速编写 <code>networking.k8s.io/v1</code> <code>Ingress</code>（<code>kubectl create ingress</code> 速写、<code>ingressClassName</code>、<code>pathType: Exact/Prefix</code> 多路径路由）与 <code>NetworkPolicy</code> 隔离</li>
+<li><strong>CKS 考点联动（域 1 + Ingress/TLS 15%）</strong>：用 <code>openssl</code> / <code>kubectl create secret tls</code> 创建 <code>kubernetes.io/tls</code> Secret（注意 SAN 扩展），配置 <code>Ingress</code> <code>spec.tls</code> 实现 HTTPS TLS 终止并用 <code>curl --cacert</code> / <code>openssl s_client</code> 核对证书；避免新装已 EOL 的 <code>ingress-nginx</code>；掌握通过 <code>NetworkPolicy</code> Egress <code>ipBlock.except</code> 阻断 <code>169.254.169.254/32</code> 云元数据端点并配合 IMDSv2 / <code>Metadata-Flavor</code> 纵深防护</li>
+<li><strong>排障联动（CKA 域 5，30%）</strong>：Gateway/HTTPRoute 404/502（<code>ResolvedRefs=False</code>）、Ingress <code>ingressClassName</code> 不匹配或 TLS 证书 SAN/域名不匹配、NetworkPolicy 误拦超时、漏放行 DNS 或并集覆盖 IMDS 阻断</li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../ch09-internal-networking-service-dns/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 第 9 章 集群内部网络、Service 与 CoreDNS">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                第 9 章 集群内部网络、Service 与 CoreDNS
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ch11-storage/" class="md-footer__link md-footer__link--next" aria-label="下一页: 第 11 章 持久化存储与 CSI">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                第 11 章 持久化存储与 CSI
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 · CC BY-NC-ND 4.0 · Kubernetes 容器云原生实战课程
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/cloudzun/k8s-course" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.instant.progress", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.path", "navigation.footer", "navigation.top", "navigation.sections", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@11/dist/mermaid.min.js"></script>
+      
+        <script src="../../assets/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

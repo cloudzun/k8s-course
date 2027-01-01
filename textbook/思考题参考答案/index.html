@@ -1,0 +1,4807 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="v4.0 · 26 章教材 + 23 组实验 + 一源双出课件 · CKA + CKAD + CKS 三证合一 · 适配 Kubernetes v1.38 / Gateway API / Traefik / Helm v4">
+      
+      
+      
+        <link rel="canonical" href="https://k8s.huaqloud.com/textbook/%E6%80%9D%E8%80%83%E9%A2%98%E5%8F%82%E8%80%83%E7%AD%94%E6%A1%88/">
+      
+      
+        <link rel="prev" href="../GLOSSARY/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>思考题参考答案 - Kubernetes 容器云原生实战课程</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#kubernetes-v40" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-header__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kubernetes 容器云原生实战课程
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              思考题参考答案
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo"  aria-label="切换深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="light-blue"  aria-label="切换浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  课程大纲
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ch01-containers-and-cloud-native/" class="md-tabs__link">
+          
+  
+  
+  教材
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-tabs__link">
+          
+  
+  
+  实验手册
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../slides/ch01/" class="md-tabs__link">
+          
+  
+  
+  网页课件
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../COURSE-OUTLINE/" class="md-tabs__link">
+          
+  
+  
+  速查与备考
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-nav__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    Kubernetes 容器云原生实战课程
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    课程大纲
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    教材
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一、基础与容器构建
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    一、基础与容器构建
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch01-containers-and-cloud-native/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch02-kubernetes-overview-and-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch03-cluster-installation-and-configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    二、工作负载与配置
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    二、工作负载与配置
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch04-pod-and-containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch06-scheduling-and-pod-placement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch07-autoscaling-and-resource-governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch08-configuration-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    三、网络与存储
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    三、网络与存储
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch09-internal-networking-service-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch10-gateway-ingress-and-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    四、安全基础
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    四、安全基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    五、CKS 安全专家进阶
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    五、CKS 安全专家进阶
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch14-cluster-security-hardening-and-cis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch15-os-kernel-sandbox-and-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch17-runtime-security-and-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    六、集群运维与排障
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    六、集群运维与排障
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch18-cluster-maintenance-and-api-migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch19-observability-monitoring-logging-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch20-troubleshooting-and-reliability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    七、交付与平台扩展
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    七、交付与平台扩展
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch22-crd-operator-and-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    八、综合、AI 与三证冲刺
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    八、综合、AI 与三证冲刺
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch23-comprehensive-practical-wordpress/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch24-ai-workloads-dra-and-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch25-cka-ckad-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch26-cks-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验手册
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    实验手册
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验镜像清单
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/01-container-image-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 01 容器镜像构建与 OCI 归档
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/03-cluster-installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 03 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/04-pod/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 04 Pod 与多容器协作
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 05 工作负载控制器与原生发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/06-resource-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 06 集群资源调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/07-autoscaling-and-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 07 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/08-configmap-and-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 08 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/09-service-and-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 09 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/10-gateway-ingress-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 11 持久化存储
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 12 认证、授权与 Headlamp 可视化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 13 准入控制（PSA / CEL）与容器安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/14-cluster-security-hardening/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 14 集群安全加固、静态加密与审计日志
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/15-os-kernel-sandbox-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 15 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 16 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/17-runtime-security-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 17 运行时威胁检测与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/18-cluster-maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 18 集群维护、升级与 API 迁移
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/19-observability-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 19 生产可观测性（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/20-troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 20 故障排查与可靠性演练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 21 Helm v4 与 Kustomize 交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/22-crd-operator-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 22 平台扩展（CRD / Operator）与 GitOps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/23-wordpress-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 23 综合演练：WordPress 应用发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/24-ai-dra-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 24 AI 算力与异构调度（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    网页课件
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    网页课件
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch09/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch15/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch16/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch17/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch18/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch19/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch21/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    速查与备考
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    速查与备考
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COURSE-OUTLINE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材↔实验映射
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GLOSSARY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    全书术语表
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    思考题参考答案
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    思考题参考答案
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        章节快速索引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 1 章 容器与云原生基础
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 2 章 Kubernetes 概述与架构
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 3 章 集群安装与配置
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 4 章 Pod 与容器
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 5 章 工作负载控制器
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 6 章 调度器与高级调度策略
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 7 章 自动扩缩与资源治理
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-configmap-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 8 章 配置管理：ConfigMap 与 Secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-service-coredns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 9 章 集群内部网络、Service 与 CoreDNS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-gateway-api-ingress-tls-networkpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 10 章 南北向流量（Gateway API &amp; Ingress TLS）与 NetworkPolicy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-csi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 11 章 持久化存储与 CSI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-rbac-serviceaccount" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-psa-cel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 13 章 准入控制（PSA / CEL）与容器安全上下文
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-cis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 14 章 集群安全加固与 CIS 合规
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 15 章 操作系统、内核加固与微服务隔离
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 16 章 容器与软件供应链安全
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 17 章 运行时威胁检测、审计溯源与应急取证
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#18-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 18 章 集群运维、升级、API 弃用迁移与灾备
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 19 章 可观测性：监控、日志、追踪与事件
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 20 章 故障排查与可靠性工程
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#21-helm-v4-kustomize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 21 章 Helm v4 与 Kustomize（应用打包与交付）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#22-crd-operator-gitops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 23 章 综合实战：安全合规的企业级应用发布全流程
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#24-ai-dra-gang-scheduling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 24 章 【选修】云原生 AI 算力与异构调度（DRA / Gang Scheduling）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#25-cka-ckad-20262027" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 25 章 CKA &amp; CKAD 双证考试指南（2026/2027 新版大纲）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#26-cks-20262027" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 26 章 CKS 安全专家考试指南与攻防速查（2026/2027 新版大纲）
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        章节快速索引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 1 章 容器与云原生基础
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 2 章 Kubernetes 概述与架构
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 3 章 集群安装与配置
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 4 章 Pod 与容器
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 5 章 工作负载控制器
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 6 章 调度器与高级调度策略
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 7 章 自动扩缩与资源治理
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-configmap-secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 8 章 配置管理：ConfigMap 与 Secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-service-coredns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 9 章 集群内部网络、Service 与 CoreDNS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-gateway-api-ingress-tls-networkpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 10 章 南北向流量（Gateway API &amp; Ingress TLS）与 NetworkPolicy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-csi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 11 章 持久化存储与 CSI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-rbac-serviceaccount" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-psa-cel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 13 章 准入控制（PSA / CEL）与容器安全上下文
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-cis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 14 章 集群安全加固与 CIS 合规
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 15 章 操作系统、内核加固与微服务隔离
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 16 章 容器与软件供应链安全
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 17 章 运行时威胁检测、审计溯源与应急取证
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#18-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 18 章 集群运维、升级、API 弃用迁移与灾备
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 19 章 可观测性：监控、日志、追踪与事件
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 20 章 故障排查与可靠性工程
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#21-helm-v4-kustomize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 21 章 Helm v4 与 Kustomize（应用打包与交付）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#22-crd-operator-gitops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 23 章 综合实战：安全合规的企业级应用发布全流程
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#24-ai-dra-gang-scheduling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 24 章 【选修】云原生 AI 算力与异构调度（DRA / Gang Scheduling）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#25-cka-ckad-20262027" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 25 章 CKA &amp; CKAD 双证考试指南（2026/2027 新版大纲）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#26-cks-20262027" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        第 26 章 CKS 安全专家考试指南与攻防速查（2026/2027 新版大纲）
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="导航栏" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    首页
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../COURSE-OUTLINE/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    速查与备考
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="kubernetes-v40">Kubernetes 课程 · 思考题参考答案（v4.0）<a class="headerlink" href="#kubernetes-v40" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>配套《Kubernetes 容器云原生实战课程》v4.0（三证合一：CKA + CKAD + CKS · Kubernetes v1.38.0）全部 <strong>26 章</strong>共 <strong>176 题</strong>思考题参考答案汇总。
+网页版教材每章思考题下方已支持原地折叠展开；本页由脚本从 <code>textbook/ch01</code>–<code>ch26</code> 自动同步生成，便于讲师备课与学员集中复习。</p>
+</blockquote>
+<h2 id="_1">章节快速索引<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">章节</th>
+<th style="text-align: center;">题数</th>
+<th style="text-align: left;">原文链接</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">第 1 章 容器与云原生基础</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><a href="../ch01-containers-and-cloud-native/">ch01-containers-and-cloud-native.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 2 章 Kubernetes 概述与架构</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><a href="../ch02-kubernetes-overview-and-architecture/">ch02-kubernetes-overview-and-architecture.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 3 章 集群安装与配置</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><a href="../ch03-cluster-installation-and-configuration/">ch03-cluster-installation-and-configuration.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 4 章 Pod 与容器</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><a href="../ch04-pod-and-containers/">ch04-pod-and-containers.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 5 章 工作负载控制器</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><a href="../ch05-workload-controllers/">ch05-workload-controllers.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 6 章 调度器与高级调度策略</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><a href="../ch06-scheduling-and-pod-placement/">ch06-scheduling-and-pod-placement.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 7 章 自动扩缩与资源治理</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><a href="../ch07-autoscaling-and-resource-governance/">ch07-autoscaling-and-resource-governance.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 8 章 配置管理：ConfigMap 与 Secret</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><a href="../ch08-configuration-management/">ch08-configuration-management.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 9 章 集群内部网络、Service 与 CoreDNS</td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;"><a href="../ch09-internal-networking-service-dns/">ch09-internal-networking-service-dns.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 10 章 南北向流量（Gateway API &amp; Ingress TLS）与 NetworkPolicy</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch10-gateway-ingress-and-networkpolicy/">ch10-gateway-ingress-and-networkpolicy.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 11 章 持久化存储与 CSI</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch11-storage/">ch11-storage.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><a href="../ch12-authentication-and-authorization/">ch12-authentication-and-authorization.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 13 章 准入控制（PSA / CEL）与容器安全上下文</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><a href="../ch13-admission-and-container-security/">ch13-admission-and-container-security.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 14 章 集群安全加固与 CIS 合规</td>
+<td style="text-align: center;">9</td>
+<td style="text-align: left;"><a href="../ch14-cluster-security-hardening-and-cis/">ch14-cluster-security-hardening-and-cis.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 15 章 操作系统、内核加固与微服务隔离</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch15-os-kernel-sandbox-and-mtls/">ch15-os-kernel-sandbox-and-mtls.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 16 章 容器与软件供应链安全</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch16-supply-chain-security/">ch16-supply-chain-security.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 17 章 运行时威胁检测、审计溯源与应急取证</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch17-runtime-security-and-forensics/">ch17-runtime-security-and-forensics.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 18 章 集群运维、升级、API 弃用迁移与灾备</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><a href="../ch18-cluster-maintenance-and-api-migration/">ch18-cluster-maintenance-and-api-migration.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 19 章 可观测性：监控、日志、追踪与事件</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><a href="../ch19-observability-monitoring-logging-events/">ch19-observability-monitoring-logging-events.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 20 章 故障排查与可靠性工程</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><a href="../ch20-troubleshooting-and-reliability/">ch20-troubleshooting-and-reliability.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 21 章 Helm v4 与 Kustomize（应用打包与交付）</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch21-helm-and-kustomize/">ch21-helm-and-kustomize.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch22-crd-operator-and-gitops/">ch22-crd-operator-and-gitops.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 23 章 综合实战：安全合规的企业级应用发布全流程</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch23-comprehensive-practical-wordpress/">ch23-comprehensive-practical-wordpress.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 24 章 【选修】云原生 AI 算力与异构调度（DRA / Gang Scheduling）</td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;"><a href="../ch24-ai-workloads-dra-and-scheduling/">ch24-ai-workloads-dra-and-scheduling.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 25 章 CKA &amp; CKAD 双证考试指南（2026/2027 新版大纲）</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><a href="../ch25-cka-ckad-exam-guide/">ch25-cka-ckad-exam-guide.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">第 26 章 CKS 安全专家考试指南与攻防速查（2026/2027 新版大纲）</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><a href="../ch26-cks-exam-guide/">ch26-cks-exam-guide.md</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>合计</strong></td>
+<td style="text-align: center;"><strong>176</strong></td>
+<td style="text-align: left;"><strong>26 章全覆盖</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1">第 1 章 容器与云原生基础<a class="headerlink" href="#1" title="Permanent link">&para;</a></h2>
+<p><strong>1. 容器与虚拟机不同，它共享宿主机内核——那在普通非特权容器内执行 <code>reboot</code> 会发生什么？为什么不会重启宿主机？</strong></p>
+<p>不会重启宿主机，通常直接报错 <code>Operation not permitted</code>（缺乏 <code>CAP_SYS_BOOT</code> 能力），至多导致容器内 PID 1 进程终止、容器退出。因为容器共享宿主机内核，只是宿主机上的一组受约束进程（§1.1.1），没有独立内核可供重启；PID 命名空间里的“PID 1”只是容器视图下的第一个进程，宿主机和其他容器均不受影响。</p>
+<p><strong>2. 为什么说“容器没有持久化”？结合 OverlayFS 的分层结构说明数据丢失发生在哪一层，以及为什么在 Dockerfile 中拆成两个 <code>RUN</code>（先下载后 <code>rm</code>）无法减小镜像体积？</strong></p>
+<p>因为容器运行期的所有写入都落在最顶层的<strong>可写层（<code>upperdir</code>）</strong>（§1.1.4）；容器被删除时，<code>upperdir</code> 随容器一并销毁，而底层只读镜像层（<code>lowerdir</code>）保持不变，数据因此丢失。至于两个 <code>RUN</code>：镜像每条指令生成一个新的只读增量层，第二层执行 <code>rm</code> 只是在该层写入一个 whiteout 遮蔽标记，第一层下载的文件依然完整保留在镜像历史层里，总拉取体积丝毫不会减小。</p>
+<p><strong>3. 在 Kubernetes 节点上，<code>containerd</code> 与 <code>runc</code> 之间为什么要专门插入一个 <code>containerd-shim-runc-v2</code> 垫片进程？</strong></p>
+<p><code>runc</code> 是一次性工具，按 OCI Runtime Spec 创建并启动容器进程后自身即退出；若让 <code>containerd</code> 守护进程直接作为容器父进程，重启或升级 <code>containerd</code> 会中断甚至杀死整台节点上的所有容器。<code>shim</code> 作为每个 Pod 独立的轻量托管进程，实现了“<strong>运行时守护进程重启与业务容器生命周期解耦</strong>”，同时长期维护容器 stdio 流（支撑 <code>logs</code>/<code>exec</code>）并可靠上报退出码（§1.1.5）。</p>
+<p><strong>4. 相比 cgroups v1，现代 Kubernetes（v1.38）全面拥抱的 cgroups v2 解决了哪些核心痛点？为什么要求容器运行时与 <code>kubelet</code> 对齐使用 <code>systemd</code> 驱动？</strong></p>
+<p>cgroups v1 为 cpu、memory、blkio 等资源分别维护多棵独立层级树，导致同一进程归属混乱、写回 I/O 难以精准归账到对应内存组；cgroups v2 改为<strong>单一统一层级树（Unified Hierarchy）</strong>，在同一节点下协同管控 <code>cpu</code>/<code>memory</code>/<code>io</code>/<code>pids</code> 并提供 PSI 压力失速观测指标（§1.1.3）。对齐 <code>systemd</code> 驱动是因为 Ubuntu 等现代 Linux 由 <code>systemd</code> 接管整棵 cgroup v2 树，若 <code>containerd</code> 与 <code>kubelet</code> 使用不同驱动，会造成双头冲突导致 Pod 资源限制失准（第 3 章深化）。</p>
+<p><strong>5. 单机 Docker 的七大痛点中，你认为哪一个对生产可用性影响最大？Kubernetes 用什么核心机制解决它？</strong></p>
+<p>开放题，示例：<strong>单点故障与无人自愈</strong>影响最大——进程崩溃无人重启、节点宕机无人迁移，直接导致服务中断。Kubernetes 通过“<strong>声明式 API + 控制循环</strong>”解决：Deployment 经由 ReplicaSet 持续维持期望副本数，任何 Pod 异常或节点失联均自动重建补齐；配合探针、HPA 扩缩容与 Service/Gateway API 实现高可用（第 2、4、5、7、9 章）。</p>
+<p><strong>6. 云原生的“声明式”与传统“命令式”运维有什么本质区别？请举一个生活中的类比。</strong></p>
+<p><strong>命令式</strong>是逐条下达“做什么、怎么一步步做”的操作指令，系统不记忆最终意图；<strong>声明式</strong>只向系统提交一份“期望状态（Desired State）”，由控制循环持续对比当前状态并自动消除偏差（§1.4.1）。类比：命令式如同手动按遥控器“开机、制冷、调到 26℃、开中风”；声明式如同对恒温空调设定“室内保持 26℃”，不管开关窗还是昼夜温差，系统都会自动调节维持目标。</p>
+<p><strong>7. 在 Dockerfile 中，如果把 <code>COPY . .</code> 写在 <code>RUN go mod download</code>（或 <code>npm ci</code>）之前，会带来什么后果？另外为什么 <code>ENTRYPOINT</code> / <code>CMD</code> 推荐使用 exec JSON 数组形式而不是 shell 形式？</strong></p>
+<p>BuildKit 按顺序逐层校验缓存键：只要工作目录里任意一个源码文件（甚至 README）发生改动，<code>COPY . .</code> 这一层的缓存就会失效，连带导致其后的依赖下载层每次都必须重新联网拉取，大幅拖慢构建速度（§1.2.4）。正确做法是先单独 <code>COPY</code> 依赖清单并执行下载，最后再 <code>COPY . .</code> 编译。至于 <code>ENTRYPOINT</code> / <code>CMD</code>：shell 形式（如 <code>CMD /app</code>）实际以 <code>/bin/sh -c /app</code> 启动容器，PID 1 变成 Shell 而非应用进程，无法将 Kubernetes 的 <code>SIGTERM</code> 信号正确转发给业务进程，容易引发滚动更新超时并被 <code>SIGKILL</code> 强杀。</p>
+<p><strong>8. 从 CKS 域 5（最小化基础镜像）与 Kubernetes <code>runAsNonRoot: true</code> 的角度看，为什么多阶段 <code>distroless</code> 镜像中应该写 <code>USER 65532:65532</code>（数字 UID）而不是 <code>USER appuser</code>？同时，离线 <code>nerdctl save</code> 导出后，为什么必须导入 <code>k8s.io</code> 命名空间而不是直接放在 <code>default</code>？</strong></p>
+<p>第一，当 Pod 配置 <code>securityContext.runAsNonRoot: true</code> 时，<code>kubelet</code> 会在启动前直接校验镜像的 <code>USER</code> 元数据；如果写的是用户名（非数字），<code>kubelet</code> 无法直接判断该用户对应的 UID 是否为 <code>0</code>，会直接拒绝启动并报错 <code>container has runAsNonRoot and image has non-numeric user</code>（§1.2.5）。写数字 UID <code>65532:65532</code> 既免去解析 <code>/etc/passwd</code>，也天然适配极简 <code>distroless</code> / <code>scratch</code> 镜像。第二，<code>containerd</code> 通过命名空间隔离不同租户的镜像与容器：构建工具 <code>nerdctl</code> / <code>buildkitd</code> 默认操作 <code>default</code> 命名空间，而 Kubernetes（<code>kubelet</code> 与 <code>crictl</code>）仅消费 <code>k8s.io</code> 命名空间（§1.2.6），因此必须通过 <code>ctr -n k8s.io images import</code> 或 <code>nerdctl -n k8s.io load</code> 显式导入目标命名空间。</p>
+<h2 id="2-kubernetes">第 2 章 Kubernetes 概述与架构<a class="headerlink" href="#2-kubernetes" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么“Pod 是调度的最小单元”而不是容器？Pod 内多个容器共享什么？这给 Sidecar 模式带来什么好处？</strong></p>
+<p>因为 Kubernetes 把“一个或多个紧密协作的容器 + 共享资源 + 统一生命周期”打包为一个逻辑主机来调度（§2.2.2）。Pod 内容器共享同一网络命名空间（同一 Pod IP，可通过 <code>localhost</code> 互通）、同一 UTS 主机名、共享存储卷并同生共死。这使得主容器与日志采集、流量代理等 Sidecar 容器能够零网络损耗共享本地文件与端口，同时又各自保持独立的镜像与构建节奏。</p>
+<p><strong>2. 控制循环中，“观察”依靠 <code>kube-apiserver</code> 的什么机制？“调和”具体由谁执行？</strong></p>
+<p>“观察”依靠控制器内部的 Informer / Reflector 通过 <code>kube-apiserver</code> 的 <strong>Watch 长连接机制</strong>订阅资源变更事件（§2.4.1）；“调和”由 <code>kube-controller-manager</code> 中对应的控制器（如 Deployment、ReplicaSet 控制器）的 Worker 执行：取出队列对象，对比 <code>spec</code>（期望）与 <code>status</code>（当前），并调用 API Server 发起创建、更新或删除动作（§2.3.3）。</p>
+<p><strong>3. 如果 <code>etcd</code> 数据完全丢失且没有备份，集群会发生什么？为什么说其他控制面组件无法重建它？</strong></p>
+<p><code>etcd</code> 存储了集群所有对象的期望状态与元数据（Pod、Deployment、Service、ConfigMap、Secret、RBAC 等），是集群唯一的“记忆”（§2.4.2）。<code>kube-apiserver</code>、<code>kube-scheduler</code>、<code>kube-controller-manager</code> 都是无状态的，只能读取 <code>etcd</code> 工作；一旦 <code>etcd</code> 彻底丢失，集群等于失忆，无法从工作节点反向重建完整的控制器意图与配置，因此定期快照与恢复演练是生产底线与 CKA 必考点。</p>
+<p><strong>4. <code>kubectl create -f</code> 与 <code>kubectl apply -f</code> 的根本区别是什么？为什么生产 CI/CD 流水线必须用 <code>apply</code>？</strong></p>
+<p><code>kubectl create -f</code> 是命令式对象配置，把 YAML 当作一次性创建指令，资源已存在时直接报错（<code>AlreadyExists</code>）；<code>kubectl apply -f</code> 是声明式对象配置，天然<strong>幂等</strong>——资源不存在则创建、已存在则计算差异做补丁更新（§2.3.1）。CI/CD 必须用 <code>apply</code>，因为流水线需要支持重复执行、YAML 进 Git 审查与版本回滚，并让控制面持续守护期望状态。</p>
+<p><strong>5. 在 Killercoda 演练 4 中，裸 Pod 删除后不会重建，而 Deployment 托管的 Pod 会自动重建——请用控制循环完整解释。</strong></p>
+<p>裸 Pod 没有上层控制器为其维护期望副本数，删除后没有任何控制器认为“当前状态偏离期望”，因此不会重建。而 Deployment 托管的 Pod 由下层 ReplicaSet 控制器持续监控（期望 <code>replicas: 2</code>）：删除 1 个 Pod 后，ReplicaSet 通过 Watch 立刻观察到实际副本降为 1，触发控制循环调和动作补建 1 个全新 Pod（后缀变化即为重建证明），直至恢复 <code>2/2</code>（§2.3.4、§2.9.5）。</p>
+<p><strong>6. 一条 <code>kubectl apply -f deploy.yaml</code> 命令从敲下回车到容器真正启动，依次经过哪 5 个核心组件的接力？</strong></p>
+<p>① <strong><code>kube-apiserver</code></strong>：完成认证 → 授权 → 准入后把 Deployment 持久化到 <code>etcd</code> 并广播 Watch 事件；② <strong>Deployment 控制器</strong>：Watch 到新 Deployment，调和创建子对象 ReplicaSet；③ <strong>ReplicaSet 控制器</strong>：Watch 到新 RS，按 <code>replicas</code> 创建 Pod 对象；④ <strong><code>kube-scheduler</code></strong>：Watch 到未调度 Pod，经 Filtering + Scoring 选出最优节点并回写 <code>spec.nodeName</code>；⑤ <strong><code>kubelet</code></strong>：Watch 到本节点新 Pod，通过 CRI 调用 <code>containerd</code> 建 <code>pause</code> 沙箱、拉镜像、起容器并回写 <code>Running</code> 状态（§2.6.2）。</p>
+<p><strong>7. <code>kube-proxy</code> 是“代理进程”吗？业务流量真的会流经它吗？</strong></p>
+<p><strong>不是代理进程，业务流量完全不经过它</strong>。<code>kube-proxy</code> 只负责监听 API Server 的 Service 与 EndpointSlice 变化，将四层转发规则（iptables / IPVS / nftables）提前同步到节点 Linux 内核中；真实流量进入节点后直接在内核态命中规则完成 DNAT 转发至后端 Pod，从而获得极高转发性能（§2.5.2）。</p>
+<h2 id="3">第 3 章 集群安装与配置<a class="headerlink" href="#3" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么 Kubernetes v1.24 要移除 <code>dockershim</code>？用 <code>containerd</code> 和直接用 Docker 的本质区别是什么？</strong></p>
+<p>Docker 是“全家桶”架构（<code>dockerd</code> + <code>containerd</code> + CLI/网络/存储抽象），而 Kubernetes 只需要“按 CRI 标准跑容器”这一层。<code>containerd</code> 本身就是 Docker 的底层引擎且原生实现 CRI 接口，去掉 <code>dockershim</code> 少了一层抽象与故障点，更轻、更快、更稳定（§3.3.1）。本质区别是 K8s 直接通过 gRPC 驱动 <code>containerd</code> 而非绕道 <code>dockerd</code>；镜像仍遵守 OCI 标准，开发机照样可以用 Docker 构建镜像。</p>
+<p><strong>2. 节点、Pod、Service 三个网段为什么必须互不重叠？如果 Pod 网段也配成和节点相同的 <code>192.168.0.0/16</code> 会发生什么？</strong></p>
+<p>三者用途完全不同：节点网段是宿主机真实网卡 IP，Pod 网段是 CNI 分配的容器虚拟 IP，Service 网段是 ClusterIP 虚拟地址（§3.2.3）。若 Pod 网段与节点网段重叠，宿主机内核路由表无法区分目标 IP 属于物理主机还是集群 Pod，数据包会被错误转发或直接丢弃，集群网络立刻陷入混乱。正确做法是选明显错开的网段，如节点 <code>192.168.0.0/24</code>、Pod <code>10.244.0.0/16</code>、Service <code>10.96.0.0/12</code>。</p>
+<p><strong>3. <code>kubeadm init</code> 的七个步骤中，哪一步对应第 2 章的“静态 Pod”？控制面组件为什么必须用静态 Pod 而非 Deployment 来管理？</strong></p>
+<p>对应第 ④ 步（生成静态 Pod 清单至 <code>/etc/kubernetes/manifests/</code>），第 ⑤ 步由 <code>kubelet</code> 直接监听该目录拉起 <code>kube-apiserver</code>、<code>etcd</code> 等组件（§3.5）。必须用静态 Pod 是为了打破“先有鸡还是先有蛋”悖论：Deployment 等控制器对象必须写入 <code>kube-apiserver</code> 才能调和，而此时 <code>apiserver</code> 本身还未启动；静态 Pod 由 <code>kubelet</code> 独立管理、不依赖 <code>apiserver</code>，适合作为集群自举引擎。</p>
+<p><strong>4. 工作节点执行 <code>kubeadm join</code> 时，为什么同时需要 <code>--token</code> 和 <code>--discovery-token-ca-cert-hash</code>？缺一个有什么风险？</strong></p>
+<p><code>token</code> 是控制面签发的一次性入场券（默认 24 小时有效），用来证明“节点是被邀请加入的”；<code>CA hash</code> 是控制面根 CA 证书的指纹，用来验证“对方确实是真正的 <code>kube-apiserver</code>”（§3.6）。缺 <code>token</code> 认证失败无法入群；缺 <code>CA hash</code> 则无法防范中间人攻击，可能被伪造的假 <code>apiserver</code> 欺骗并窃取节点证书。<code>token</code> 过期不影响已加入节点，用 <code>kubeadm token create --print-join-command</code> 重新生成即可。</p>
+<p><strong>5. 为什么刚 <code>join</code> 完、还没安装 CNI 插件时，所有节点状态都一直停留在 <code>NotReady</code>？</strong></p>
+<p><code>join</code> 成功仅说明节点已完成 TLS Bootstrap 并向控制面注册了身份，但此时还没有安装 CNI 网络插件，Pod 无法获得 IP、跨节点网络也不通。<code>kubelet</code> 会持续检测本机网络插件就绪状态，发现缺失即上报 <code>NetworkPluginNotReady</code>，因此 <code>NotReady</code> 是正常中间态；部署完 Calico/Cilium/Flannel 后节点会自动转为 <code>Ready</code>（§3.6、§3.7.1）。</p>
+<p><strong>6. 如果在 <code>containerd 2.2</code> 节点上漏改了 <code>SystemdCgroup = true</code>（或改错了旧版 1.x 配置路径），会带来什么隐患？为什么控制面初始化失败后不要动辄执行 <code>kubeadm reset</code>？</strong></p>
+<p>在 cgroup v2 系统中 <code>kubelet</code> 默认使用 <code>systemd</code> 驱动；若 <code>containerd 2.2</code> 未在 <code>version = 3</code> 的新路径 <code>[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]</code> 下开启 <code>SystemdCgroup = true</code>，两者会争夺不同的 cgroup 驱动树，导致 Pod 资源限额失灵甚至组件异常重启（§3.3.3）。而初始化失败后先别 <code>kubeadm reset</code>，是因为多数故障（如 <code>pause</code> 镜像超时或 <code>config.toml</code> 写错）只需修复根因并重启 <code>containerd</code>/<code>kubelet</code> 即可自愈；盲目 <code>reset</code> 会删掉已生成的证书与配置，徒增排障与重装成本（§3.5）。</p>
+<p><strong>7. 给一个“只求测试环境 Pod 能互通、完全不需要 NetworkPolicy”的小型实验集群选 CNI，你选什么？生产通用集群呢？</strong></p>
+<p>小型极简实验集群选 <strong>Flannel</strong>——基于 VXLAN、架构最轻最简单，满足“只要能通”的诉求（§3.7.2）。通用生产集群优先选 <strong>Calico v3.32+</strong>（BGP/VXLAN 高性能 + 原生 <code>NetworkPolicy</code> + 排障直观）；若追求超大规模极限性能、L7 策略与替代 <code>kube-proxy</code> 的 eBPF 一体化能力，则选 <strong>Cilium</strong>。</p>
+<p><strong>8. 已经使用 <code>apt-get</code> 和官方 <code>Release.key</code> 安装了 <code>kubeadm</code>/<code>kubelet</code>/<code>kubectl</code>，为什么 CKS 仍要求掌握用 <code>sha512sum</code> 校验官方发行二进制？如果哈希比对返回 <code>FAILED</code> 该怎么排查？</strong></p>
+<p>二者信任锚点与防护阶段互补（§3.2.7）：APT 的 <code>signed-by</code> GPG 签名验证仓库元数据与 <code>.deb</code> 包来源真实性；但若升级/气隙分发时直接下载裸二进制、绕过 APT，或部署后怀疑 <code>/usr/bin/*</code> 被提权篡改，APT 不会实时告警，必须借助官方 <code>dl.k8s.io/*.sha512</code> 执行 <code>sha512sum --check</code> 验证字节流逐位一致。返回 <code>FAILED</code> 时应立即中止部署并依次排查：① 版本号与 CPU 架构是否与目标二进制完全匹配；② 是否因下载截断或返回 HTTP 错误页导致 <code>.sha512</code> 内容损坏（应使用 <code>curl -fsSL</code>）；③ 是否存在 OS 发行版二次打包差异（此时需结合 <code>dpkg --verify</code> 与 APT GPG 签名链核实，切忌跳过验证）。</p>
+<h2 id="4-pod">第 4 章 Pod 与容器<a class="headerlink" href="#4-pod" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么“内存超限”比“CPU 超限”危险得多？分别会触发什么内核行为？</strong></p>
+<p>CPU 属于<strong>可压缩资源</strong>，超出 <code>limits.cpu</code> 时 cgroups v2 只会进行节流（throttling），容器运行变慢但不会死亡；内存属于<strong>不可压缩资源</strong>，超出 <code>limits.memory</code> 会立即触发内核 <strong>OOM Killer（<code>SIGKILL</code>，退出码 <code>137</code>）</strong>直接杀掉进程，没有任何“慢一点”的缓冲（§4.5.1）。更严重的是，若不设内存 <code>limits</code>，单个内存泄漏容器甚至可能耗尽整台节点内存并波及同节点所有正常 Pod，因此内存 <code>limits</code> 是生产底线。</p>
+<p><strong>2. 一个 Java/AI 应用冷启动需要 90 秒，直接配默认参数 <code>livenessProbe</code> 会发生什么灾难？<code>startupProbe</code> 怎么解决？</strong></p>
+<p><code>livenessProbe</code> 默认 <code>initialDelaySeconds: 0</code>、<code>periodSeconds: 10</code>、<code>failureThreshold: 3</code>，也就是大约 30 秒没响应就会被判定失败，于是 90 秒才能启动的应用会被反复误杀重启，陷入无限 <code>CrashLoopBackOff</code>。加上 <strong><code>startupProbe</code></strong>（例如 <code>periodSeconds: 10</code>、<code>failureThreshold: 12</code>，最多宽限 120 秒）后，启动阶段仅检查 <code>startupProbe</code>，通过之后才激活 <code>liveness</code> 与 <code>readiness</code>，彻底终结慢启动误杀（§4.4.2）。</p>
+<p><strong>3. 在 <code>preStop</code> 钩子里写 <code>sleep 5~10</code> 的真正目的何在？如果业务本身还需要 60 秒排空长连接，要同步修改哪个字段？</strong></p>
+<p>Pod 删除时，“网络面异步更新 <code>EndpointSlice</code> / 内核转发规则”与“容器面执行终止流程”是<strong>并行发生</strong>的。<code>preStop</code> 是阻塞式钩子，<code>sleep 5~10</code> 用来留出时间窗口让网络规则先摘除旧 Pod IP、停止接收新请求，再发 <code>SIGTERM</code> 让应用处理存量连接，避免出现 502（§4.4.4）。若业务收尾需要 60 秒，必须把 <strong><code>terminationGracePeriodSeconds</code></strong>（默认 30s）调大到至少 <code>75~80</code> 秒（覆盖 <code>preStop</code> + 应用排空时间），否则超时后会被 <code>SIGKILL</code> 强杀。</p>
+<p><strong>4. 普通 Init 容器与</strong>原生 Sidecar 容器（<code>initContainers[].restartPolicy: Always</code>）** 有什么本质区别？后者解决了传统 Sidecar 的哪些痛点？**</p>
+<p>普通 Init 容器在主容器前串行运行、<strong>跑完即 <code>exit 0</code> 退出</strong>；原生 Sidecar 虽然同样写在 <code>initContainers</code> 中，但声明了 <code>restartPolicy: Always</code>，它会在后续 Init 与主容器之前启动并等待探针就绪，随后<strong>长期伴随主容器并行运行</strong>（§4.3.3）。它一举解决了传统 <code>containers[]</code> Sidecar 的三大硬伤：① 无法保证代理先于主容器启动；② Job 场景下主容器已 <code>Completed</code> 但 Sidecar 永不退出导致 Job 卡死；③ 优雅终止时主容器与 Sidecar 同时退出导致收尾丢流/丢日志。</p>
+<p><strong>5. 在多容器 Pod 中，为什么 Kubernetes v1.38 转正（GA）的 <strong>Pod 级 <code>resources</code></strong> 比逐容器硬切配额更合理？</strong></p>
+<p>传统逐容器配额迫使运维为每个 Sidecar 单独预估并锁死 <code>requests</code>/<code>limits</code>——估小了容易在日志/流量尖峰时被 OOMKilled，估大了又长期闲置形成资源碎片。Pod 级 <code>spec.resources</code> 在调度与 cgroups v2 层面建立了一个<strong>Pod 共享预算池</strong>，主容器与原生 Sidecar 可在总量护栏内错峰借用彼此空闲的 CPU 与内存，显著提升资源利用率并降低 OOM 误杀率（§4.5.3）。</p>
+<p><strong>6. 只设内存 <code>requests</code> 不设 <code>limits</code> 在生产环境有什么风险？QoS 三个等级决定什么？</strong></p>
+<p><code>requests</code> 只参与调度选节点，<strong>运行时没有任何硬上限限制</strong>；一旦发生内存泄漏，容器会无限蚕食节点剩余内存直到拖垮宿主机或触发节点级驱逐，连累同节点健康服务。QoS（<code>Guaranteed</code> / <code>Burstable</code> / <code>BestEffort</code>）则决定当节点资源告急时 <code>kubelet</code> <strong>按什么先后顺序驱逐 Pod</strong>——<code>BestEffort</code> 最先被杀，<code>Guaranteed</code>（<code>requests == limits</code>）最后被杀（§4.5.2）。</p>
+<p><strong>7. 镜像使用 <code>:latest</code>（或省略 tag）时，Kubernetes 默认使用什么拉取策略？带来什么生产风险？</strong></p>
+<p>默认使用 <strong><code>Always</code></strong>（每次启动都连接镜像仓库校验 digest）（§4.2.1）。风险有二：① <code>:latest</code> 是移动靶，不同时间重启或扩出的 Pod 可能跑着不同代码版本，难以复现与回滚；② 仓库抖动或凭据失效会导致新 Pod 即使本地有缓存也卡在 <code>ImagePullBackOff</code>。规避原则：生产永远使用不可变明确版本号 tag + <code>IfNotPresent</code>。</p>
+<p><strong>8. 业务容器只输出自定义格式的文本日志，同时需要连接后端多地加密数据库，在不修改主应用代码的前提下，应该分别引入哪种多容器模式？为什么？</strong></p>
+<p>① 转换自定义文本日志为平台统一 JSON/指标格式 → <strong>Adapter（适配器模式）</strong>，通过共享 <code>emptyDir</code> 读取主容器输出并完成格式标准化（§4.1.3）；② 代理后端加密数据库 → <strong>Ambassador（大使模式）</strong>，主容器仅连接 <code>127.0.0.1:&lt;本地端口&gt;</code>，由代理容器屏蔽拓扑、TLS/mTLS 与鉴权细节。两者在 Kubernetes v1.38 中均可声明为<strong>原生 Sidecar（<code>initContainers[].restartPolicy: Always</code>）</strong> 以保障先启后退。</p>
+<h2 id="5">第 5 章 工作负载控制器<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么 Deployment 中间要多隔一层 ReplicaSet？如果没有这一层，版本回滚怎么实现？</strong></p>
+<p>核心原因正是为了<strong>保留历史模板快照以实现一键回滚</strong>（§5.2.1）。每次更新 Pod 模板时，Deployment 会创建一个全新的 ReplicaSet（Revision 递增），旧 RS 副本数缩至 <code>0</code> 但模板仍保留在集群中；执行 <code>kubectl rollout undo</code> 时，Deployment 只需把旧模板反向切回活跃状态即可。若无 RS 这一层，旧模板无处留存，也就无法支持历史版本回退。</p>
+<p><strong>2. 滚动更新时设置 <code>maxUnavailable: 0, maxSurge: 1</code> 带来什么保护与代价？如果新版本没配 <code>readinessProbe</code> 会发生什么？</strong></p>
+<p><code>maxUnavailable: 0</code> 保证更新全程可用副本数<strong>绝不低于期望值</strong>（零中断底线），代价是需要额外预留至少 <code>+1</code> 个 Pod 的集群计算资源来“腾挪空间”。但这一切高度依赖 <strong><code>readinessProbe</code></strong>（§5.2.2）：控制器靠它判断新 Pod 是否真正可接流量；如果漏配，新 Pod 一进入 <code>Running</code> 就被当作就绪，旧 Pod 被立刻摘除，用户请求会打到尚未初始化完成的进程上导致闪断。</p>
+<p><strong>3. 为什么线上把 ConfigMap 内容改坏了，直接执行 <code>kubectl rollout undo deployment/web</code> 却</strong>无法<strong>恢复业务？</strong></p>
+<p>因为 <code>rollout undo</code> 回滚的只是 Deployment 记录的 <strong>Pod Template 快照</strong>（如镜像 tag、资源、引用的 ConfigMap 名称），并<strong>不会</strong>追踪或回滚被原地修改的 ConfigMap / Secret 对象本身（§5.2.3）。正确实践是采用“不可变/版本化配置”（如创建 <code>config-v2</code> 并改 Deployment 引用，或用 Helm / Kustomize 生成带 Hash 后缀的新对象）。</p>
+<p><strong>4. StatefulSet 的 <code>mysql-1</code> 被删除重建后，为什么名字依然是 <code>mysql-1</code>、数据还在？如果 <code>worker-2</code> 突然断电失联，为什么控制器迟迟不肯在其他节点新建 <code>mysql-1</code>？</strong></p>
+<p>因为 StatefulSet 赋予副本固定递增序号与绑定 <strong>Headless Service</strong> 的稳定 DNS 名（<code>mysql-1.mysql-hl.prod.svc</code>），并通过 <strong><code>volumeClaimTemplates</code></strong> 为每个序号绑定专属 PVC，重建时自动挂回原 PVC，数据不丢不串（§5.3.2）。至于断电节点上卡 <code>Terminating</code> 不重建，是为了遵守 <strong>At-most-one（最多一个实例）铁律</strong>，防止出现脑裂双写破坏数据库；必须先确认旧节点已彻底隔离断电（Fencing），才能安全 <code>--force</code> 强制删除释放身份锁（§5.3.4）。</p>
+<p><strong>5. 为什么 Job 的 Pod 模板里禁止设置 <code>restartPolicy: Always</code>？生产环境运行 CronJob 必须配置哪几个防止 <code>etcd</code> 膨胀的字段？</strong></p>
+<p><code>restartPolicy: Always</code> 意味着“无论退出码为何都重启”，任务成功 <code>exit 0</code> 后仍会被反复拉起，永远无法变为 <code>Completed</code>，因此 Job 只能用 <code>OnFailure</code> 或 <code>Never</code>（§5.5.1）。防 <code>etcd</code> 膨胀必配字段：<code>ttlSecondsAfterFinished</code>（Job 完成后自动回收），以及 CronJob 的 <code>successfulJobsHistoryLimit</code> 和 <code>failedJobsHistoryLimit</code>（限制历史对象残留数），并建议显式配 <code>concurrencyPolicy: Forbid</code> 与 <code>timeZone</code>（§5.5.2）。</p>
+<p><strong>6. 用决策树判断：① 每台节点采集内核/磁盘指标的组件；② 每天凌晨 2 点执行的日志归档任务；③ 需主从固定域名与独立数据盘的 PostgreSQL——分别应选用哪种控制器？</strong></p>
+<p>① 每节点采集指标 → <strong>DaemonSet</strong>（按节点分布，新节点自动补齐，如 <code>node-exporter</code>）；② 每天凌晨定时归档 → <strong>CronJob</strong>（周期一次性任务，<code>schedule: "0 2 * * *"</code>）；③ 主从 PostgreSQL → <strong>StatefulSet</strong>（稳定身份 + Headless DNS + 专属 PVC + 有序启停）（§5.1.3、§5.6）。</p>
+<p><strong>7. 想把 <strong>5%</strong> 的真实流量切给金丝雀新版本，分别用“纯 K8s 副本比例”和“Gateway API <code>HTTPRoute</code>”各需要最少几个 Pod？该如何选型？</strong></p>
+<p>纯 K8s 副本比例受整数副本数制约，要实现 95%/5% 至少需要 <strong>19 个稳定版 + 1 个金丝雀 = 20 个 Pod</strong>，且受 L4 连接粘性影响无法做到绝对精准；而 <strong>Gateway API <code>HTTPRoute</code></strong> 只需 <strong>1 个稳定版 + 1 个金丝雀 = 2 个 Pod</strong> 配合 <code>weight: 95</code> / <code>weight: 5</code> 即可完成精准切流（§5.2.4）。选型原则：无网关依赖、快速粗粒度灰度或 CKAD 考场场景用纯 K8s 原语（Service <code>selector</code> + 副本比例）；生产小比例灰度或 Header/Cookie A/B 测试一律选 Gateway API。</p>
+<h2 id="6">第 6 章 调度器与高级调度策略<a class="headerlink" href="#6" title="Permanent link">&para;</a></h2>
+<p><strong>1. 调度器过滤阶段和打分阶段各回答什么问题？举一个“过滤通过但打分靠后”的例子。</strong></p>
+<p>过滤阶段（Filter）回答“哪些节点不合格”：逐节点检查资源是否满足 <code>requests</code>、<code>nodeSelector</code>/<code>nodeAffinity</code>、污点容忍、端口冲突等硬条件，不满足直接排除（一票否决）；打分阶段（Score）回答“候选里选谁最优”：对候选节点按资源均衡、Pod 分散、节点亲和偏好、镜像本地性等策略加权打分，最高分胜出（择优录取，见 §6.1.2）。例子：<code>node2</code> 与 <code>node3</code> 都满足资源与亲和条件（过滤通过），但 <code>node2</code> 上已有多个同应用副本且剩余资源偏低，而 <code>node3</code> 空闲，Pod 分散度与资源均衡打分使 <code>node2</code> 靠后、<code>node3</code> 胜出。</p>
+<p><strong>2. <code>nodeSelector</code> 与 <code>nodeAffinity</code> 的本质区别是什么？什么场景必须用亲和？</strong></p>
+<p><code>nodeSelector</code> 只能做等值匹配（<code>=</code>），不能表达“或”、“非”或软性偏好；<code>nodeAffinity</code> 是升级版，支持 <code>matchExpressions</code> 表达式（<code>In</code>/<code>NotIn</code>/<code>Exists</code>/<code>DoesNotExist</code>/<code>Gt</code>/<code>Lt</code>）与软硬约束（<code>requiredDuringScheduling</code> 硬性、<code>preferredDuringScheduling</code> 软性，见 §6.2.2/§6.2.3）。需要“或/非/存在性/软偏好”的场景必须用亲和，例如“SSD 或 NVMe 节点都行”、“排除竞价实例节点”、“最好在 <code>az-a</code>，没有也无妨”。</p>
+<p><strong>3. 5 个副本配 <code>podAntiAffinity(required, hostname)</code> 在 3 节点集群会发生什么？为什么？应如何改进？</strong></p>
+<p>只有 3 个副本能调度成功，另外 2 个会一直 <code>Pending</code>（§6.3.3）。因为 <code>required</code> 反亲和是硬约束：以 <code>kubernetes.io/hostname</code> 为拓扑域，每个节点最多只能放 1 个该应用副本，3 个节点只有 3 个拓扑域，副本数（5）超过拓扑域数（3）时过滤阶段无可用节点。改进方法是改用 <code>topologySpreadConstraints</code>（<code>maxSkew: 1</code>）或软性 <code>preferred</code> 反亲和，让副本在节点间尽量均匀分布而不阻断扩容。</p>
+<p><strong>4. <code>taint</code> 的 <code>NoExecute</code> 与 <code>NoSchedule</code> 有什么区别？容忍里 <code>tolerationSeconds: 60</code> 是什么意思？</strong></p>
+<p><code>NoSchedule</code> 只拒绝新 Pod 的调度，已在跑的 Pod 不受影响；<code>NoExecute</code> 除了不调度新 Pod，还会<strong>驱逐已在跑的</strong>且没有相应容忍的 Pod（节点故障/隔离的强手段，见 §6.4.2）。<code>tolerationSeconds: 60</code> 表示“容忍停留 60 秒”：带该容忍的 Pod 在节点打上对应 <code>NoExecute</code> 污点后，可继续停留 60 秒才被驱逐，常用于让故障节点上的业务完成收尾或避免短暂网络抖动引起误迁移。</p>
+<p><strong>5. 为什么 DaemonSet 的 Pod 能跑到带 <code>control-plane</code> 污点的控制面节点上？</strong></p>
+<p>DaemonSet 的 Pod 会由 DaemonSet 控制器自动注入对节点故障类污点（<code>not-ready</code>/<code>unreachable</code>/<code>disk-pressure</code> 等）的容忍，保证节点异常时守护组件不被驱逐；但 <strong><code>control-plane</code> 污点不会被自动容忍</strong>。<code>calico-node</code> 等 DaemonSet 能上控制面节点，是因为它的清单里<strong>显式写了针对 <code>node-role.kubernetes.io/control-plane</code> 的 <code>tolerations</code></strong>（§6.4.3）。</p>
+<p><strong>6. PDB 能防止节点宕机导致的业务中断吗？为什么？（提示：自愿 vs 非自愿中断）</strong></p>
+<p>不能。PDB 只约束<strong>主动（自愿）中断</strong>，即 <code>drain</code>、自动缩容、Descheduler 等通过 Eviction API 发起的驱逐，限制“同时最多干掉几个副本”；节点断电宕机、Pod 崩溃或 OOM 属于<strong>非自愿中断</strong>，不在 PDB 管辖范围内（§6.5.2）。防止宕机中断要靠多副本 + 跨可用区/跨节点分散 + 健康探针，PDB 保障的是计划内维护期间的业务连续性。</p>
+<p><strong>7. 设计一个“GPU 推理服务”的落点方案：要 GPU 节点、副本分散、节点维护时业务无损——需要哪几层配置？</strong></p>
+<p>按三层设计（§6.7.1）：① <strong>落点约束</strong>：<code>nodeAffinity(required, gpu-generation=hopper)</code> 确保只去 GPU 节点，配合 GPU 节点污点 <code>dedicated=gpu:NoSchedule</code> + Pod 对应 <code>tolerations</code>，防普通任务挤占（若为多租户切卡场景则升级为 DRA <code>ResourceClaimTemplate</code>）；② <strong>副本分散</strong>：<code>topologySpreadConstraints</code>（跨 <code>zone</code> 和 <code>hostname</code> <code>maxSkew: 1</code>）或 <code>podAntiAffinity</code> 让副本分散（硬反亲和时副本数 ≤ 节点数）；③ <strong>运行期保护</strong>：配置 <code>PodDisruptionBudget</code>（如 <code>minAvailable: 2</code>）+ <code>readinessProbe</code> + <code>preStop</code>/优雅终止，使节点 <code>drain</code> 时逐副本无损迁移。</p>
+<p><strong>8. 与传统 Device Plugin 相比，DRA（<code>resource.k8s.io/v1</code>）解决了什么核心问题？升级至 Kubernetes v1.38 时需特别留意哪项历史配置？</strong></p>
+<p>传统 Device Plugin 只上报整数计数（如 <code>nvidia.com/gpu: 4</code>），难以切分单卡、无法感知显存/NVLink/NUMA 等拓扑属性，也易在动态初始化期产生竞态。DRA 通过结构化设备能力上报与声明式申领，在 v1.38 实现可分区设备、可消耗容量与绑定条件三项 GA，成为现代 AI 异构调度底座（完整架构见选修第 24 章）。升级到 v1.38 时，务必先清理 <code>kubelet</code> 等组件配置中残留的 <code>featureGates: { DynamicResourceAllocation: true }</code> 等已移除门控，否则组件会拒绝启动（§6.6）。</p>
+<h2 id="7">第 7 章 自动扩缩与资源治理<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
+<p><strong>1. 没有 <code>metrics-server</code> 时，HPA 会怎样？<code>kubectl top</code> 会怎样？</strong></p>
+<p>指标链路（<code>kubelet</code> → <code>metrics-server</code> → <code>metrics.k8s.io</code> API）断裂，两者都失去数据来源。<code>kubectl top node/pod</code> 会报错 <code>Metrics API not available</code>；HPA 控制器也无法读取利用率指标（<code>TARGETS</code> 显示 <code>&lt;unknown&gt;</code>），无法计算期望副本数，自动扩缩容完全失效（§7.1）。</p>
+<p><strong>2. HPA 计算期望副本数时，为什么“当前利用率 / 目标利用率”用乘法？（提示：比例关系）</strong></p>
+<p>因为在请求总量恒定的近似假设下，单副本平均利用率与副本数成反比：副本数变为原来的 N 倍，每副本负载降为 1/N。要让平均利用率回到目标值，副本数需乘以“当前利用率 / 目标利用率”的比例因子并向上取整，即 <code>ceil(当前副本 × 当前利用率 / 目标利用率)</code>（如 <code>3 × (90% / 60%) = 4.5 → 5</code>，§7.2.1）。</p>
+<p><strong>3. 为什么缩容稳定窗口默认比扩容长？极端情况下把两个窗口都设 0 会怎样？</strong></p>
+<p>因为扩缩容风险极不对称：扩错了最多暂时多花云资源费用，缩错了则可能瞬间压垮剩余副本造成业务中断（雪崩），所以默认 <code>scaleDown</code> 稳定窗口为 5 分钟、<code>scaleUp</code> 为 0 秒（§7.2.3）。若两者都设为 0，指标在目标值附近轻微波动就会立刻触发反复增减副本（抖动/震荡），叠加指标采集延迟与冷启动时间会导致业务极度不稳定。</p>
+<p><strong>4. 某 Pod 没配 <code>requests</code>，HPA 的 CPU 利用率指标为什么不可用？</strong></p>
+<p>因为 HPA 的 <code>Utilization</code> 百分比指标分母是容器声明的 <strong><code>requests</code></strong>（<code>实际用量 / requests</code>），而不是节点总容量或 <code>limits</code>。没有 <code>requests</code> 就没有分母，无法算出百分比，HPA 会报 <code>missing request for cpu</code> 拒绝工作（§7.2.2）。</p>
+<p><strong>5. <code>LimitRange</code> 与 <code>ResourceQuota</code> 的管辖范围分别是什么？<code>exceeded quota</code> 和 <code>Forbidden: maximum cpu</code> 分别来自哪层？</strong></p>
+<p><code>LimitRange</code> 管辖命名空间内的<strong>单个对象</strong>（Pod 或 Container 的 <code>min</code>/<code>max</code> 上下限及 <code>default</code>/<code>defaultRequest</code> 自动填充）；<code>ResourceQuota</code> 管辖命名空间的<strong>累计总量</strong>（所有 Pod 资源之和以及对象数量上限）。<code>Forbidden: maximum cpu</code> 来自第二层 <strong><code>LimitRange</code></strong>，<code>exceeded quota</code> 来自第三层 <strong><code>ResourceQuota</code></strong>（§7.4.2–§7.4.4）。</p>
+<p><strong>6. 为什么生产建议给每个命名空间配 <code>LimitRange</code> 的 <code>default</code> / <code>defaultRequest</code>？</strong></p>
+<p>因为 <code>requests</code> 是调度器过滤、HPA 计算分母与 <code>ResourceQuota</code> 统计的共同地基。配置 <code>LimitRange</code> 的默认值后，即使业务遗漏填写也能由 Mutating 准入控制器自动补全，彻底杜绝“裸奔 Pod”，同时避免启用了 <code>ResourceQuota</code> 的命名空间因 Pod 缺省字段而被直接拒绝创建（§7.4.2、§7.4.4）。</p>
+<p><strong>7. 开启 In-Place Pod Vertical Scaling（v1.35 GA）和 Pod-level resources（v1.38 GA）分别解决了什么老痛点？升级 v1.38 时有哪些典型坑？</strong></p>
+<p><strong>原地垂直扩缩</strong>解决了调整 CPU/内存必须驱逐重建 Pod 的痛点（对有状态和长连接服务无损生效，需 cgroup v2）；<strong>Pod-level resources</strong> 允许为整个 Pod 设置共享资源池，解决了多 Sidecar 场景下精细切分导致的资源碎片（§7.3.2–§7.3.3）。v1.38 升级典型坑：Init 容器 <code>limits</code> 高于 Pod 级 <code>limits</code> 会在新创建/滚动更新时被拒绝；此外 <code>kubelet</code> 若残留已移除的 <code>InPlacePodVerticalScaling</code> 等旧特性门控会启动失败。</p>
+<p><strong>8. 面对“Kafka 队列积压时动态扩消费者、无消息时降到 0 省钱”的需求，应选 HPA、VPA 还是 KEDA？为什么？</strong></p>
+<p>应选 <strong>KEDA</strong>。因为消息积压量属于外部事件指标，原生 HPA 不直接连接 Kafka 且最小副本数只能为 1；VPA 调整的是单副本规格而非副本数。KEDA 内置 70+ Scaler 直接拉取队列深度并驱动底层 HPA 实现弹性扩缩，且原生支持 <strong>Scale-to-Zero（缩容到 0）</strong>（§7.3.5、§7.3.6）。</p>
+<h2 id="8-configmap-secret">第 8 章 配置管理：ConfigMap 与 Secret<a class="headerlink" href="#8-configmap-secret" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么“改 <code>env</code> 注入的配置”必须重启 Pod，而“改卷挂载的配置”不用？</strong></p>
+<p>环境变量是在容器进程启动时通过 <code>execve(2)</code> 写入进程地址空间的只读快照，进程运行后外部修改不会传入已运行进程，必须重启 Pod 才能加载新值；而卷挂载由 <code>kubelet</code> 定期把最新内容同步进本地目录并通过 <code>..data</code> 原子符号链接切换，容器内文件随之更新，应用只需重新读取文件即可热生效（§8.2.5）。</p>
+<p><strong>2. 详细说明 <code>kubelet</code> 更新 ConfigMap 挂载卷时，为什么要设计 <code>..data</code> 符号链接？为什么使用 <code>subPath</code> 会彻底丧失热更新？</strong></p>
+<p>如果 <code>kubelet</code> 逐个覆盖配置文件，应用可能刚好读到“一半新文件、一半旧文件”的撕裂状态。因此 <code>kubelet</code> 先把全量新文件写入新时间戳目录，再通过 Linux 原子系统调用 <code>rename(2)</code> 一次性切换 <code>..data</code> 软链指向新目录，保证多文件切换瞬时原子完成（§8.2.5）。而 <code>subPath</code> 启动时会把当时 <code>..data/&lt;file&gt;</code> 解析出的具体文件 inode 直接做一次性 bind-mount，后续 <code>..data</code> 切换不影响已绑定的旧 inode，因此彻底丧失热更新（§8.2.6）。</p>
+<p><strong>3. 执行 <code>kubectl get secret mysql-pass -o yaml</code> 能看到密码吗？真正的安全防护靠什么？</strong></p>
+<p><strong>能看到</strong>。Secret 的 <code>data</code> 值只是 base64 编码，任何具备该 Secret <code>get</code> 权限的人都能通过 <code>base64 -d</code> 一秒还原明文（§8.3.2）。真正的安全防护依靠四层纵深防御：① Git 零明文（不提交敏感 YAML）；② RBAC 严控 <code>secrets</code> 的读取权限；③ 配置 <code>EncryptionConfiguration</code> 实现 <code>etcd</code> 落盘静态加密；④ <code>tmpfs</code> 挂载、审计与定期轮换（§8.3.5）。</p>
+<p><strong>4. 私有镜像仓库的凭据用什么 Secret 类型？固定键名是什么？Pod 怎么引用它？</strong></p>
+<p>使用 <strong><code>kubernetes.io/dockerconfigjson</code></strong> 类型，内部固定键名为 <strong><code>.dockerconfigjson</code></strong>（通常由 <code>kubectl create secret docker-registry</code> 自动生成）。Pod 通过 <strong><code>spec.imagePullSecrets</code></strong> 引用该 Secret（属于系统直接消费特例，不走 <code>env</code> 或普通挂载卷，§8.3.3）。</p>
+<p><strong>5. 数据库密码、日志级别、Pod 所在节点名，分别应该用 ConfigMap、Secret 还是 Downward API？</strong></p>
+<p>数据库密码属于外部敏感凭据 → <strong>Secret</strong>；日志级别属于外部非敏感配置 → <strong>ConfigMap</strong>；Pod 所在节点名属于 Pod 自身元数据 → <strong>Downward API</strong>（<code>fieldRef: spec.nodeName</code>）（§8.5）。</p>
+<p><strong>6. 为什么 Secret 的值要进行 base64 编码？ConfigMap 为什么不用？</strong></p>
+<p>Secret 常用于保存二进制证书、私钥或包含不可打印字节的凭据，base64 将任意字节编码为安全的可打印 ASCII 字符，确保在 YAML/JSON 与 API 传输中不损坏数据；挂载到容器后 <code>kubelet</code> 自动还原为原始明文。ConfigMap 的 <code>data</code> 主要面向纯文本配置（若需存二进制可用 <code>binaryData</code> 字段）（§8.2.1、§8.3.1）。</p>
+<p><strong>7. 某金融平台要求“敏感密钥绝不能写入 <code>etcd</code>”且应用支持从文件读取；另一通用微服务平台大量依赖 <code>env</code> 注入和 Gateway TLS Secret。它们应分别选 ESO 还是 Secrets Store CSI Driver？</strong></p>
+<p>金融平台应选 <strong>Secrets Store CSI Driver</strong>：它直接由节点 <code>DaemonSet</code> 从外部保险库拉取密钥挂载进 Pod 内存盘 <code>tmpfs</code>，默认完全不创建 Kubernetes Secret、不落盘 <code>etcd</code>。通用微服务平台应选 <strong>External Secrets Operator（ESO）</strong>：它将外部密钥同步为标准 K8s Secret，零改造成本兼容 <code>env</code>、Gateway/Ingress <code>tls</code> Secret 与现有 Helm 生态，且在外部密钥库短暂抖动时仍保留集群内缓存（§8.4.3）。</p>
+<h2 id="9-service-coredns">第 9 章 集群内部网络、Service 与 CoreDNS<a class="headerlink" href="#9-service-coredns" title="Permanent link">&para;</a></h2>
+<p><strong>1. 业务流量真的经过 <code>kube-proxy</code> 进程吗？<code>iptables</code>、<code>IPVS</code> 和 <code>nftables</code> 三种模式的本质差异是什么？</strong></p>
+<p><strong>完全不经过 <code>kube-proxy</code> 进程</strong>。<code>kube-proxy</code> 只是规则同步器，负责监听 API Server 的 <code>Service</code> / <code>EndpointSlice</code> 变更并把规则写入 Linux 内核；真实流量在内核态直接完成 DNAT 转发（§9.2.2）。三种后端的差异：<code>iptables</code> 是顺序链表（<code>O(n)</code>），服务多了匹配慢且随机分发；<code>IPVS</code> 基于 LVS 哈希表（<code>O(1)</code>），支持多种调度算法（上游计划在 v1.40 移除）；<code>nftables</code>（K8s v1.33+ GA）是新一代 Linux 内核规则引擎，兼顾高性能与增量更新，是官方推荐的新一代默认方向。</p>
+<p><strong>2. Headless Service 的 DNS 查询返回什么？为什么 StatefulSet 必须依赖 Headless Service？</strong></p>
+<p>Headless Service（<code>clusterIP: None</code>）不分配虚拟 IP，CoreDNS 直接返回所有健康后端 Pod 的 IP 列表（A 记录），由客户端自行选择连接（§9.2.4）。StatefulSet 需要它是因为有状态集群（如主从数据库、分布式协调节点）要求每个副本拥有固定可寻址的独立域名（如 <code>mysql-0.mysql-hl.prod.svc</code>），只有绑定 Headless Service 时控制面才会为每个有序 Pod 自动注册该 DNS 记录。</p>
+<p><strong>3. 跨命名空间访问 <code>prod</code> 里的 <code>mysql</code> Service，DNS 名称应该怎么写？只写 <code>mysql</code> 会发生什么？</strong></p>
+<p>应写为 <code>mysql.prod.svc</code>（或完整 FQDN <code>mysql.prod.svc.cluster.local</code>，简写 <code>mysql.prod</code> 也可）（§9.3.2）。因为集群 DNS 解析具有命名空间作用域，在 <code>app</code> 命名空间只写 <code>mysql</code> 时，CoreDNS 按 <code>search</code> 域只会查找 <code>mysql.app.svc.cluster.local</code>，找不到 <code>prod</code> 里的服务而直接返回 <code>NXDOMAIN</code>。</p>
+<p><strong>4. 某 Service 创建后访问一直超时，而直连 Pod IP 正常；同时一个 <code>NodePort</code> 服务希望后端看到客户端真实源 IP，分别应该怎么做？</strong></p>
+<p>第一步执行 <code>kubectl get endpointslice -l kubernetes.io/service-name=&lt;svc名&gt;</code> 检查后端列表：若为空，通常是 <code>spec.selector</code> 标签写错或后端 Pod 的 <code>readinessProbe</code> 未通过（§9.2.2）。若要让 <code>NodePort</code> / <code>LoadBalancer</code> 后端看到客户端真实源 IP 并避免跨节点转发，在 Service 中设置 <code>spec.externalTrafficPolicy: Local</code>（同时确保前端负载均衡或访问节点上确实运行了就绪的后端 Pod）（§9.2.3）。</p>
+<h2 id="10-gateway-api-ingress-tls-networkpolicy">第 10 章 南北向流量（Gateway API &amp; Ingress TLS）与 NetworkPolicy<a class="headerlink" href="#10-gateway-api-ingress-tls-networkpolicy" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么社区推动从传统 Ingress 迁移到 Gateway API？Gateway API 的三个核心对象分别对应什么团队职责？</strong></p>
+<p>传统 Ingress 标准字段过于简单导致“注解地狱”、运维与开发配置混杂耦合，且社区 <code>ingress-nginx</code> 已于 2026 年 3 月归档退役（不再修复安全漏洞）（§10.1.1）。Gateway API 采用面向角色的三层解耦：① <code>GatewayClass</code>（基础设施团队声明底层控制器实现如 Envoy Gateway）；② <code>Gateway</code>（平台运维管理监听端口、TLS 证书与路由准入）；③ <code>HTTPRoute</code>（业务开发声明域名/路径/Header/权重分流并绑定 Service）（§10.1.2）。</p>
+<p><strong>2. 为什么本课程实验选用 Traefik 而不是社区 <code>ingress-nginx</code> 来实操 <code>networking.k8s.io/v1</code> <code>Ingress</code>？当一条规则配置 <code>path: /v1</code> 时，<code>pathType: Prefix</code> 与 <code>pathType: Exact</code> 对 <code>/v1/orders</code> 和 <code>/v10</code> 的匹配结果分别是什么？</strong></p>
+<p>社区 <code>kubernetes/ingress-nginx</code> 已于 2026-03-24 归档退役（EOL），不再提供安全补丁，生产与教学均不应继续新装；但 CKAD（20%）与 CKS（15%）现行考纲仍直接考查 <code>Ingress</code> 资源与 TLS 终止，因此实验改用积极维护的轻量 <strong>Traefik</strong> 兼顾安全与考纲覆盖（§10.1.4、§10.2）。路径匹配结果：<code>pathType: Prefix</code> 按 <code>/</code> 分段匹配，<strong>命中 <code>/v1</code> 与 <code>/v1/orders</code>，但不命中 <code>/v10</code></strong>；<code>pathType: Exact</code> 要求逐字符完全相等，<strong>仅命中 <code>/v1</code>，既不命中 <code>/v1/orders</code> 也不命中 <code>/v10</code></strong>（§10.2.2）。</p>
+<p><strong>3. 在 NetworkPolicy 的 <code>ingress.from</code> 里，把 <code>namespaceSelector</code> 和 <code>podSelector</code> 写在同一个 <code>-</code> 下，与拆成两个 <code>-</code> 写，效果有什么天壤之别？</strong></p>
+<p>写在<strong>同一个 <code>-</code> 下是逻辑“且（AND）”</strong>：只允许“同时满足该命名空间标签<strong>且</strong>带有该 Pod 标签”的精准流量；拆成<strong>两个 <code>-</code> 是逻辑“或（OR）”</strong>：放行“匹配该命名空间的所有 Pod <strong>或者</strong> 本命名空间匹配该标签的所有 Pod”，往往会造成远超预期的安全放行范围（§10.3.2）。</p>
+<p><strong>4. 给数据库配置了只放行业务 Pod 的 Egress NetworkPolicy 后，为什么数据库 Pod 突然连 DNS 域名都解析不了了？</strong></p>
+<p>因为 NetworkPolicy 是白名单机制：一旦声明 <code>policyTypes: [Egress]</code>，除白名单外所有出站流量均被丢弃；若未显式放行发往 <code>kube-system</code> 命名空间 CoreDNS（<code>k8s-app: kube-dns</code>）的 <code>53/UDP</code>（及 <code>53/TCP</code>）端口，Pod 的 DNS 查询请求会被 CNI 直接丢弃，导致域名解析超时失败（§10.3.3）。</p>
+<p><strong>5. 外部用户访问 <code>https://shop.example.com</code> 返回 503/超时，按照全链路走查，你应该按什么顺序定位问题？</strong></p>
+<p>按“由内向外”或“由外向内”逐层二分定位（§10.4）：① 在集群内直接 <code>curl &lt;Pod IP&gt;</code> 确认业务进程本身正常；② <code>curl &lt;Service ClusterIP&gt;</code> 并查 <code>kubectl get endpointslice</code> 确认 <code>selector</code> 与 <code>readinessProbe</code> 正常；③ 用测试 Pod <code>nslookup</code> 确认 CoreDNS 正常；④ 查 <code>kubectl describe gateway/httproute</code>（或 <code>describe ingress</code>）确认 <code>Accepted=True</code>、<code>ResolvedRefs=True</code> 且 TLS Secret 有效；⑤ 确认未被 NetworkPolicy 误拦。</p>
+<p><strong>6. 如果同一命名空间已经部署了 <code>except: [169.254.169.254/32]</code> 的阻断策略，为什么业务 Pod 仍有可能访问到云节点元数据服务？AWS IMDSv2 与 <code>NetworkPolicy</code> 各自能挡住哪类风险？</strong></p>
+<p>至少存在两种绕过场景：① <strong>多条 Egress 策略并集覆盖</strong>：<code>NetworkPolicy</code> 只有白名单并集（OR）语义而无显式 <code>Deny</code>，若同命名空间存在另一条未排除 <code>169.254.169.254/32</code> 的 <code>cidr: 0.0.0.0/0</code> 策略，会直接把元数据地址重新放通；② <strong><code>hostNetwork: true</code> Pod</strong> 绕过 CNI Pod 网桥，不受 <code>NetworkPolicy</code> 约束（§10.3.4）。纵深分工：<strong>AWS IMDSv2</strong> 通过强制 <code>PUT</code> 会话令牌与 <code>http-put-response-hop-limit=1</code> 挡住普通 GET 型 SSRF 和容器转发；<strong><code>Egress</code> <code>NetworkPolicy</code></strong> 在 CNI 网络层直接丢弃普通 Pod 发往 <code>169.254.169.254/32</code> 的所有流量（包括通过 <code>metadata.google.internal</code> 域名解析后的流量）。</p>
+<h2 id="11-csi">第 11 章 持久化存储与 CSI<a class="headerlink" href="#11-csi" title="Permanent link">&para;</a></h2>
+<p><strong>1. 容器内写的文件，Pod 删除后还在吗？<code>emptyDir</code> 和 <code>hostPath</code> 的数据分别在什么情况下会丢？</strong></p>
+<p>不在。容器运行时写入发生在镜像最顶层的可写层，Pod 删除即可写层一起消失，文件全部丢失（§11.1.1）。<code>emptyDir</code>：Pod 存在期间数据都在（内部容器重启不丢），但 <strong>Pod 删除即清空</strong>，调度到别的节点也是全新的空目录；<code>hostPath</code>：数据保存在节点宿主机磁盘上，Pod 删了数据还在，但<strong>只在该节点</strong>——Pod 漂移到其他节点就找不到原数据了（§11.2）。</p>
+<p><strong>2. PV 与 PVC 各自是谁创建的？为什么应用只写 PVC 不写 PV？</strong></p>
+<p>PV 由管理员手工创建，或由 StorageClass 动态自动创建；PVC 由应用团队声明（§11.3.1）。这是典型的供需解耦设计：应用只声明“需要多大空间、什么访问模式”，完全不用关心底层是本地盘、NFS 还是云盘；换环境或换存储时无需修改应用 YAML，同时管理员还能统一管控存储池、容量与回收策略。</p>
+<p><strong>3. PVC 一直 <code>Pending</code>，可能的原因有哪些（至少三个）？怎么排查？</strong></p>
+<p>常见原因至少有四个：① 静态绑定时没有满足容量或存在状态的 <code>Available</code> PV；② 访问模式不匹配（如 PVC 要 <code>RWX</code> 而 PV 只有 <code>RWO</code>）；③ <code>storageClassName</code> 不一致（集群有默认 StorageClass 时，PVC 省略该字段会走动态供应而不匹配手工 PV，静态绑定必须写 <code>storageClassName: ""</code>）；④ 使用了 <code>WaitForFirstConsumer</code> 模式且尚未创建引用该 PVC 的 Pod（此时属于正常等待）。排查方法：执行 <code>kubectl describe pvc &lt;name&gt;</code> 查看底部 <code>Events</code> 信息，并逐项核对 PV 与 SC 配置（§11.3.3、§11.3.4）。</p>
+<p><strong>4. <code>local-path</code> 的 PV 为什么必须是 <code>WaitForFirstConsumer</code> 绑定模式？</strong></p>
+<p>因为 <code>local-path</code> 的 PV 本质是某一台节点上的本地目录，属于节点本地存储（§11.4.2）。若采用 <code>Immediate</code> 立即绑定，PVC 创建瞬间就可能在任意节点创建了 PV，等后续 Pod 调度时因资源/亲和性落到其他节点，就会导致 Pod 与数据不在同一台机器上而无法启动；<code>WaitForFirstConsumer</code> 会等第一个引用它的 Pod 完成调度选点后，再在该节点精准创建 PV 并绑定。</p>
+<p><strong>5. 一个 3 副本应用要共享同一个 PVC，<code>local-path</code> 行吗？应该用什么方案？</strong></p>
+<p>不行。<code>local-path</code> 只支持 <code>RWO</code>（单节点读写），且数据仅在创建它的单台节点上，无法满足跨节点多副本共享同一 PVC（§11.5.1）。应改用支持 <code>RWX</code> 的共享存储方案：自建环境常用 NFS 或 Rook-Ceph（CephFS），公有云可使用云文件存储（如 EFS/NAS/Azure Files）；如果共享的是图片、附件等非结构化文件，最佳实践是改造为对象存储（S3/OSS/MinIO）（§11.5.2）。</p>
+<p><strong>6. 为什么说“水平扩展的前提是存储可共享”？StatefulSet 遇到需要扩容 <code>volumeClaimTemplates</code> 时应该如何无损处理？</strong></p>
+<p>无状态/共享型应用水平扩展时，新增副本往往被调度到不同节点；如果存储绑定在单节点（如 <code>local-path</code>），新节点上的副本就读不到共享数据，扩展便失去意义（§11.5.1）。对于每副本独占盘的 StatefulSet，直接修改 <code>volumeClaimTemplates</code> 会被 API Server 以不可变字段拒绝；正确无损步骤是：① 逐个 <code>patch</code> 现有 PVC 扩容（依赖 <code>allowVolumeExpansion: true</code>）；② <code>kubectl delete sts &lt;name&gt; --cascade=orphan</code> 仅删控制器保留运行中 Pod；③ 更新 YAML 的 <code>volumeClaimTemplates</code> 后重新 <code>apply</code> 接管现有 Pod（§11.4.6）。</p>
+<h2 id="12-rbac-serviceaccount">第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限<a class="headerlink" href="#12-rbac-serviceaccount" title="Permanent link">&para;</a></h2>
+<p><strong>1. “签发一张用户证书”在 Kubernetes 里相当于“创建一个用户”——为什么？它给生产人员离职管理带来什么挑战？</strong></p>
+<p>因为 Kubernetes 没有内部“用户注册表”或 <code>User</code> 对象，身份完全通过客户端证书的 <code>CN</code>（用户名）和 <code>O</code>（用户组）识别，信任链就是集群 CA 签名（§12.2.1、§12.2.3）。因此用 CA 签发一张证书就等于建立了该身份。但由于默认没有 CRL/OCSP 吊销机制，证书一旦签发就难以单独作废（除非轮换根 CA），所以企业生产给大量员工管理身份应优先对接 <strong>OIDC 企业 SSO</strong>，而非手工签发长期证书（§12.2.4）。</p>
+<p><strong>2. v1.24 之前 ServiceAccount 会自动创建长期静态 Token Secret，为什么被官方改掉？新机制有哪些安全优势？</strong></p>
+<p>旧机制自动生成的 Secret Token 永不过期，且不绑定具体 Pod，一旦泄露就永远有效，危害极大（§12.2.5）。v1.24+（含 v1.38）改用 <strong>TokenRequest API / Bound Token</strong>：不再自动建长期 Secret，改由 <code>kubectl create token</code> 或 <code>projected</code> 卷动态签发短期 JWT（默认 1 小时并自动轮换），且 Token 绑定目标 Pod 对象/UID 与 <code>audience</code>——Pod 一旦销毁该 Token 立即失效，极大压缩了泄露窗口。</p>
+<p><strong>3. <code>Role</code> 与 <code>ClusterRole</code>、<code>RoleBinding</code> 与 <code>ClusterRoleBinding</code> 的四种交叉组合，生效范围分别是什么？</strong></p>
+<p>① <code>Role</code> + <code>RoleBinding</code>：仅在 <code>RoleBinding</code> 所在命名空间内生效；② <code>ClusterRole</code> + <code>RoleBinding</code>：权限范围<strong>被限制在该 <code>RoleBinding</code> 所在命名空间内</strong>（非常适合全公司共用 <code>view</code>/<code>edit</code> 模板分 ns 授权）；③ <code>ClusterRole</code> + <code>ClusterRoleBinding</code>：全集群生效（覆盖所有命名空间及 <code>Node</code>/<code>PV</code>/<code>Namespace</code> 等集群级资源）；④ <code>Role</code> + <code>ClusterRoleBinding</code>：<strong>非法组合</strong>，API Server 直接报错拒绝（§12.3.2）。</p>
+<p><strong>4. 自定义 <code>Role</code> 里 <code>apiGroups: [""]</code> 是什么意思？如果误写成 <code>apiGroups: ["core"]</code> 或 <code>apiGroups: ["v1"]</code> 会怎样？</strong></p>
+<p><code>apiGroups: [""]</code> 表示<strong>核心 API 组</strong>（Core Group），涵盖 <code>pods</code>、<code>services</code>、<code>configmaps</code>、<code>secrets</code>、<code>persistentvolumeclaims</code> 等最基础的资源（§12.3.4）。如果误写成 <code>"core"</code> 或 <code>"v1"</code>，RBAC 引擎匹配不到任何实际 API 组，规则形同虚设，请求依然返回 <code>403 Forbidden</code>。编写前养成好习惯：先运行 <code>kubectl api-resources</code> 核对 <code>APIGROUP</code> 列。</p>
+<p><strong>5. 用户 <code>train</code> 证书有效但执行 <code>kubectl get pods</code> 报 <code>Forbidden</code>——问题出在哪道门？怎么修复？</strong></p>
+<p>问题出在第二道门——<strong>授权（RBAC）</strong>（§12.3.6）。证书有效说明第一道门（认证）已通过，但 <code>train</code> 尚未绑定任何 <code>Role</code>/<code>ClusterRole</code>，因此被拒绝。修复方法：按最小权限创建对应绑定（如 <code>kubectl create rolebinding train-view -n default --clusterrole=view --user=train</code>，或按需授予自定义 <code>Role</code>），权限即时生效无需重启任何组件，随后用 <code>kubectl auth can-i get pods --as=train -n default</code> 验证返回 <code>yes</code>。</p>
+<p><strong>6. 给一个“只能看 <code>default</code> 命名空间 Pod 和日志”的账号，写出完整的 RBAC 方案（Role + Binding + 验证命令）。</strong></p>
+<p>使用命名空间级的 <code>Role</code> + <code>RoleBinding</code> 即可实现最小权限：</p>
+<ol>
+<li>创建角色：<code>kubectl create role pod-reader -n default --verb=get,list,watch --resource=pods,pods/log</code>（<code>pods/log</code> 是查看日志必需的子资源）；</li>
+<li>创建绑定：<code>kubectl create rolebinding pod-reader-binding -n default --role=pod-reader --user=train</code>（若对象是 SA，则换为 <code>--serviceaccount=default:my-sa</code>）；</li>
+<li>三向验证：<code>kubectl auth can-i get pods -n default --as=train</code>（应返回 <code>yes</code>）、<code>kubectl auth can-i get pods/log -n default --as=train</code>（<code>yes</code>）、<code>kubectl auth can-i get pods -n kube-system --as=train</code>（应返回 <code>no</code>，确认跨命名空间已隔离）。</li>
+</ol>
+<p><strong>7. 执行 <code>kubectl patch sa default -p '{"automountServiceAccountToken": false}'</code> 后，为什么已经运行着的 Pod 里依然能看到 <code>/var/run/secrets/kubernetes.io/serviceaccount/token</code>？另外，为什么收紧一个误绑 <code>cluster-admin</code> 的 SA 时不能只新建一个最小 <code>RoleBinding</code>？</strong></p>
+<p>① <strong>SA 自动挂载只影响新建 Pod</strong>：已运行的老 Pod 在启动阶段已完成 <code>projected</code> 卷挂载，必须滚动重建后 Token 目录才会消失（§12.4.3）；② <strong>RBAC 按纯并集（OR）授权且 <code>roleRef</code> 不可变</strong>：如果只新建最小 <code>RoleBinding</code> 而没有显式删除旧的 <code>cluster-admin</code> <code>ClusterRoleBinding</code>，该 SA 依然拥有全集群最高权限，收紧完全无效（§12.4.3）。</p>
+<h2 id="13-psa-cel">第 13 章 准入控制（PSA / CEL）与容器安全上下文<a class="headerlink" href="#13-psa-cel" title="Permanent link">&para;</a></h2>
+<p><strong>1. 准入控制在请求处理流程的哪个位置？“补默认值”和“拒绝请求”分别是哪类控制器？为什么 Mutating 必须排在 Validating 之前？</strong></p>
+<p>准入控制位于认证和授权之后、对象持久化写入 <code>etcd</code> 之前（§13.1.1）。“补默认值”是 <strong>Mutating</strong>（修改型）控制器（如 <code>LimitRange</code> 填默认 <code>requests</code>、<code>ServiceAccount</code> 挂 Token）；“拒绝请求”是 <strong>Validating</strong>（校验型）控制器（如 <code>ResourceQuota</code> 超限、PSA 违规、CEL 策略拦截）。Mutating 必须排在 Validating 之前，因为校验需要针对“已经修改定型的最终对象”执行，既防止未补默认值前误拒，也防止 Mutating 注入的内容（如 Sidecar 容器）绕过安全检查。</p>
+<p><strong>2. 第 7 章的 <code>exceeded quota</code> 报错，是哪道门拦下的？为什么不是授权问题？</strong></p>
+<p>是第三道门——<strong>准入控制</strong>（Admission）拦下的（§13.1.2）。用户已经通过了身份验证（认证）并拥有创建 Pod 的 RBAC 权限（授权），但在写入 <code>etcd</code> 前被 <code>ResourceQuota</code>（Validating 准入控制器）检查出命名空间累计资源超出上限，因此以 <code>Forbidden / exceeded quota</code> 拒绝。</p>
+<p><strong>3. <code>baseline</code> 和 <code>restricted</code> 的核心区别是什么？生产默认推荐哪个？为什么要给 PSA 标签加 <code>enforce-version=v1.38</code>？</strong></p>
+<p><code>restricted</code> 在 <code>baseline</code> 全部禁令（禁止特权容器、<code>hostPath</code>、<code>hostNetwork</code>/<code>hostPID</code>/<code>hostIPC</code> 等）基础上，额外强制要求非 root 运行（<code>runAsNonRoot: true</code>）、禁止提权（<code>allowPrivilegeEscalation: false</code>）、丢弃全部 Linux 能力（<code>drop: ["ALL"]</code>）、<code>seccompProfile: RuntimeDefault</code> 及限制卷类型（§13.2.1）。存量业务起步默认推荐 <code>baseline</code>，新服务/核心多租户推荐 <code>restricted</code>。显式锁定 <code>enforce-version=v1.38</code> 是为了防止未来集群升级时 <code>latest</code> 自动收紧规则而突然阻断现有业务 Pod 的滚动重建（§13.2.2）。</p>
+<p><strong>4. 一个老应用镜像必须以 root 运行，如果所在命名空间开启了 <code>enforce=restricted</code> 会发生什么？应该怎么稳妥处理？</strong></p>
+<p>该 Pod 在创建或启动时会被直接拒绝（准入报错 <code>violates PodSecurity "restricted:v1.38"</code>，或运行期报 <code>CreateContainerConfigError: container has runAsNonRoot and image will run as root</code>）（§13.2.3、§13.5.3）。稳妥做法：① 首选推动升级为非 root 镜像或评估使用 <code>hostUsers: false</code>（User Namespace）；② 临时过渡期把老应用隔离到专门命名空间，只打 <code>enforce=baseline</code> + <code>audit/warn=restricted</code> 标签，绝不为个别老应用将整个生产命名空间降级到 <code>privileged</code>。</p>
+<p><strong>5. <code>SecurityContext</code> 的 <code>runAsNonRoot: true</code> 与 <code>runAsUser: 1000</code> 各自防什么？只写其中一个够吗？</strong></p>
+<p><code>runAsNonRoot: true</code> 是一道<strong>安全防线</strong>——只要检测到容器以 UID 0（root）运行就拒绝启动，防止误用 root 镜像带来逃逸风险；<code>runAsUser: 1000</code> 则是<strong>明确指定运行 UID</strong>。只写其中一个不够：只写 <code>runAsNonRoot: true</code> 时若镜像默认 <code>USER root</code> 会启动失败；只写 <code>runAsUser: 1000</code> 时后续变更若意外覆盖或去掉 UID 则失去拦截兜底。生产上应两者配合使用（§13.4.1）。</p>
+<p><strong>6. 私有仓库的 Pod 拉镜像报 <code>ImagePullBackOff</code>（<code>ErrImagePull</code>），可能是什么原因？怎样从供应链层面进一步防篡改？</strong></p>
+<p>最常见原因是目标命名空间缺少 <code>kubernetes.io/dockerconfigjson</code> 类型的凭据 Secret，或 Pod/ServiceAccount 未通过 <code>imagePullSecrets</code> 显式引用（凭据按命名空间隔离，不自动跨 ns 生效）；也可能是镜像地址/标签拼写错误或密码过期（§13.5.1）。防篡改层面：构建期用 Trivy 扫描并生成 SBOM、使用 <strong>Cosign / Sigstore</strong> 对镜像签名；部署期锁定不可变的 <strong><code>@sha256</code> 摘要</strong>，并由准入策略（如 Kyverno <code>verifyImages</code>）校验签名通过后才放行（§13.5.2）。</p>
+<p><strong>7. 相比传统的 Kyverno / OPA Webhook，Kubernetes 原生 <code>ValidatingAdmissionPolicy</code>（CEL）最大的三个优势是什么？什么场景下仍需要外部策略引擎？</strong></p>
+<p>三大优势：① <strong>进程内执行，极低延迟</strong>（无需跨网络调 HTTP Webhook）；② <strong>高可用与零死锁风险</strong>（不依赖外部策略 Pod 存活，避免 <code>failurePolicy: Fail</code> 锁死控制面）；③ <strong>零证书运维与零额外组件</strong>（无需维护 TLS 轮换与 <code>caBundle</code>）（§13.3.1）。当需要 <strong>Mutate（自动注入/改写字段）</strong>、<strong>Generate（自动派生配套资源）</strong>、<strong>外部网络校验</strong>（如验证 Cosign 镜像签名）或完整 <code>PolicyReport</code> 合规报告时，仍需引入 Kyverno 或 OPA Gatekeeper（§13.3.4）。</p>
+<h2 id="14-cis">第 14 章 集群安全加固与 CIS 合规<a class="headerlink" href="#14-cis" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么说“证书过期 = 集群瘫痪”？<code>apiserver</code> 证书过期和 <code>kubelet</code> 证书过期，影响面分别是什么？</strong></p>
+<p>Kubernetes 组件之间全部采用双向 TLS（mTLS）通信，证书默认有效期为 1 年，过期后对端校验直接失败（<code>x509: certificate has expired</code>）并断开连接（§14.2.2）。<code>apiserver</code> 证书过期会导致 <code>kubectl</code> 和所有控制面/节点组件集体失联，整个集群瘫痪；<code>kubelet</code> 证书过期只影响该台节点与控制面之间的通信（如状态上报、<code>logs</code>、<code>exec</code>），且现代 <code>kubeadm</code> 集群默认已开启 <code>kubelet</code> 证书自动轮换。</p>
+<p><strong>2. 静态加密只对新写入的数据生效，存量旧 Secret 怎么办？<code>identity: {}</code> 放在最前面会怎样？</strong></p>
+<p>必须在 <code>EncryptionConfiguration</code> 的 <code>providers</code> 列表<strong>最末尾</strong>保留 <code>- identity: {}</code> 作为兜底，用于正常读取存量未加密的明文 Secret；随后执行一次全量重写（<code>kubectl get secrets -A -o json | kubectl replace -f -</code>）即可把旧数据平滑转为密文（§14.3.2）。如果把 <code>identity: {}</code> 错放到了<strong>最前面</strong>，新写入的 Secret 将继续以明文落盘，静态加密彻底失效！</p>
+<p><strong>3. 拿到 <code>etcd</code> 备份文件能直接看到 Secret 密码吗？分别讨论“未配加密”“配了加密且密钥安全”“配了加密但密钥泄露”三种情况。</strong></p>
+<p>① <strong>未配静态加密</strong>：能直接看到全部明文密码（Secret 的 base64 只是格式编码，秒解码还原）；② <strong>配了加密且密钥安全</strong>：不能，备份文件里是带前缀（如 <code>k8s:enc:aescbc:v1:key1:</code> 或 <code>k8s:enc:kms:v2:...</code>）的密文，无密钥无法解开；③ <strong>配了加密但密钥泄露</strong>：同样可被解密。因此生产上密钥必须托管于外部 KMS/HSM，同时备份文件本身也必须按高度敏感数据加密异地存放（§14.3）。</p>
+<p><strong>4. <code>kubelet</code> 的 <code>anonymous.enabled</code> 改成 <code>true</code> 会有什么风险？Webhook 模式的意义是什么？</strong></p>
+<p><code>kubelet</code> 的 <code>10250</code> 端口暴露了执行命令（<code>exec</code>）、取日志（<code>logs</code>）、读指标等高危能力；如果开启匿名访问，任何网络可达的攻击者无需凭据即可直接控制节点上的所有容器，相当于节点彻底“裸奔”（§14.4）。Webhook 模式的意义是让 <code>kubelet</code> 把认证（<code>TokenReview</code>）与授权（<code>SubjectAccessReview</code>）全部委托给 <code>kube-apiserver</code>，确保节点与集群共用同一套统一身份和 RBAC 体系，避免权限割裂。</p>
+<p><strong>5. 在设计 <code>audit-policy.yaml</code> 时，为什么建议加 <code>omitStages: ["RequestReceived"]</code>？为什么 <code>secrets</code> 资源绝不能设为 <code>RequestResponse</code> 级别？</strong></p>
+<p>加入 <code>omitStages: ["RequestReceived"]</code> 后，系统跳过请求刚到达时的中间态记录，仅在请求结束（<code>ResponseComplete</code>）或异常崩溃（<code>Panic</code>）时记录一条含最终状态码的完整日志，可将审计日志体量直接减少近 50% 而不丢失取证关键信息。而 <strong><code>secrets</code> 绝不能设为 <code>Request</code> 或 <code>RequestResponse</code></strong>，因为那样会把 Secret 的明文/base64 密码原样写入审计日志文件及下游日志平台，导致二次泄露，彻底破坏静态加密的价值——<code>secrets</code> 最高只记 <code>Metadata</code> 级别（§14.5.2、§14.5.3）。</p>
+<p><strong>6. 证书续期（<code>kubeadm certs renew all</code>）后为什么 <code>kubeconfig</code>（如 <code>admin.conf</code>）可能需要重新生成？</strong></p>
+<p><code>kubeadm certs renew all</code> 会顺延 <code>/etc/kubernetes/pki/</code> 下的服务端/客户端证书以及控制面 kubeconfig 文件，但<strong>不会自动更新用户已拷贝到 <code>~/.kube/config</code> 中的旧客户端证书副本</strong>；在某些版本或特定文件缺失/过期场景下，还需执行 <code>kubeadm init phase kubeconfig admin</code> 重新生成并覆盖 <code>$HOME/.kube/config</code>，否则 <code>kubectl</code> 仍会拿着旧证书报过期错误（§14.2.3）。</p>
+<p><strong>7. 生产环境下，</strong>KMS v2 信封加密<strong>相比本地静态 <code>aescbc</code> 有哪些核心优势？DEK 和 KEK 各自扮演什么角色？</strong></p>
+<p>核心优势：① 主密钥不落在控制面节点本地磁盘上，攻破节点文件也拿不到根密钥；② 支持依靠 <code>key_id</code> 实现零停机无缝轮换密钥；③ 结合内存缓存兼顾高安全与低延迟（§14.3.3）。角色分工：<strong>DEK（数据加密密钥）</strong> 由 <code>kube-apiserver</code> 本地生成并缓存，负责真正加密 Secret 数据本体；<strong>KEK（密钥加密密钥）</strong> 永久驻留在外部 KMS/HSM 中永不出境，仅负责加密保护那把小小的 DEK。</p>
+<p><strong>8. 已经有 <code>--authorization-mode=Node,RBAC</code> 了，为什么控制面还必须启用 <code>NodeRestriction</code> 准入插件？</strong></p>
+<p><code>Node</code> 授权器主要解决<strong>读/访问范围隔离</strong>（限制某台 <code>kubelet</code> 只能读取调度到本节点的 Pod 关联的 Secret/ConfigMap/PV），而 <strong><code>NodeRestriction</code> 准入插件</strong>解决<strong>写字段与标签边界</strong>——阻止被攻陷的 Worker <code>kubelet</code> 修改其他节点对象、修改或伪造 <code>node-restriction.kubernetes.io/*</code> 等敏感标签以及操作非本节点的 Pod，两者共同组成节点防横向移动的双保险（§14.6.3）。</p>
+<p><strong>9. 为什么在 <code>kubeadm</code> 默认集群中直接给 <code>kube-apiserver</code> 添加 <code>--anonymous-auth=false</code> 可能导致控制面反复重启？v1.34+/v1.38 推荐怎么优雅解决？</strong></p>
+<p>因为 <code>kubeadm</code> 默认生成的 <code>livenessProbe</code> / <code>readinessProbe</code> / <code>startupProbe</code> 通过无证书的 HTTPS 请求探测 <code>127.0.0.1:6443/livez</code>（或 <code>/readyz</code>），全局关闭匿名认证后这些探针会收到 <code>401 Unauthorized</code> 并被 <code>kubelet</code> 判定为失败进而重启容器（§14.6.3）。v1.34+/v1.38 推荐改用 <code>StructuredAuthenticationConfiguration</code>（<code>apiVersion: apiserver.config.k8s.io/v1</code>、<code>kind: AuthenticationConfiguration</code>），通过 <code>anonymous.conditions</code> <strong>仅对 <code>/livez</code>、<code>/readyz</code>、<code>/healthz</code> 放行匿名探测</strong>，同时移除 <code>--anonymous-auth</code> CLI 参数（二者互斥），其余一切 API 端点未认证一律返回 <code>401</code>。</p>
+<h2 id="15">第 15 章 操作系统、内核加固与微服务隔离<a class="headerlink" href="#15" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么在生产 Worker 节点上完成了 RBAC、NetworkPolicy 与 PSA <code>restricted</code> 加固后，仍需要停用多余 <code>systemd</code> 服务、收紧 SSH 与清理 <code>gcc</code>/<code>nc</code> 等宿主机工具？</strong></p>
+<ul>
+<li>RBAC/NetworkPolicy/PSA 主要约束的是集群 API 与 Pod 工作负载层，一旦攻击者通过节点管理面（SSH 弱口令）、暴露的宿主机多余服务或容器逃逸漏洞触达宿主机，这些 Kubernetes 对象无法直接阻止其在 OS 层横向移动；</li>
+<li>清理多余服务直接减少了监听暴露面与潜在漏洞入口；移除 <code>gcc</code>/<code>nc</code>/多余网络工具增加了攻击者本地编译提权程序和建立反弹 Shell 的成本；收紧 SSH 与 <code>sudoers</code> 则堵死了管理凭据爆破与未授权提权路径。</li>
+</ul>
+<p><strong>2. Kubernetes v1.30+ 之后推荐使用 <code>securityContext.appArmorProfile</code> 原生字段，它相比旧版 <code>container.apparmor.security.beta.kubernetes.io/*</code> 注解有哪些实质性改进？</strong></p>
+<ul>
+<li><strong>强类型 Schema 校验</strong>：原生字段受 API Server OpenAPI 校验约束，拼写错误会在创建时直接报错，而旧注解为自由字符串，拼错可能静默失效；</li>
+<li><strong>与 PSA 深度集成</strong>：Pod Security Admission（<code>baseline</code>/<code>restricted</code>）可直接校验 <code>appArmorProfile.type</code>（仅允许 <code>RuntimeDefault</code> 或 <code>Localhost</code>）；</li>
+<li><strong>作用域更清晰</strong>：同时支持 Pod 级默认与容器级覆盖，语义与 <code>seccompProfile</code> 完全统一，便于策略管理与合规审计。</li>
+</ul>
+<p><strong>3. 在配置 <code>Localhost</code> 类型的 Seccomp Profile 时，为什么 YAML 中 <code>localhostProfile</code> 不能写成 <code>/var/lib/kubelet/seccomp/profiles/audit.json</code>？如果想为上线中的关键业务编写自定义白名单，应先使用哪个 <code>action</code>？</strong></p>
+<ul>
+<li><strong>相对路径安全约束</strong>：<code>kubelet</code> 规定 <code>localhostProfile</code> 必须是相对于默认目录 <code>/var/lib/kubelet/seccomp/</code> 的相对路径（即 <code>profiles/audit.json</code>），且禁止 <code>..</code> 目录穿越，目的是防止 Pod 任意引用宿主机文件系统上的其他路径；</li>
+<li><strong>灰度审计动作</strong>：应先将默认或待观察系统调用的 <code>action</code> 设为 <code>SCMP_ACT_LOG</code>（放行但记录到内核审计日志），在完整业务流程/压测后基于真实调用清单收敛为 <code>SCMP_ACT_ALLOW</code> 白名单 + <code>SCMP_ACT_ERRNO</code> 兜底拦截，避免误杀线上流量。</li>
+</ul>
+<p><strong>4. 对比 <code>gVisor</code>（<code>runsc</code>）与 <code>Kata Containers</code>，为什么本课程在无硬件嵌套虚拟化的云主机实验环境优先选用 <code>gVisor</code>？什么场景下又应该改选 <code>Kata Containers</code>？</strong></p>
+<ul>
+<li><strong>优先 <code>gVisor</code> 的原因</strong>：<code>gVisor</code> 通过 Go 编写的用户态应用内核（Sentry）拦截系统调用，<strong>不依赖 <code>/dev/kvm</code> 硬件虚拟化</strong>，可直接运行在绝大多数通用公有云虚机上；启动延迟与内存开销也更低，非常适合无 KVM 环境下的不可信代码沙箱与 AI Agent 运行隔离；</li>
+<li><strong>改选 <code>Kata Containers</code> 的场景</strong>：节点具备裸金属或嵌套虚拟化（<code>/dev/kvm</code>）条件，且业务强依赖 100% 完整 Linux 内核兼容性（如特殊文件系统、冷门内核特性或严格监管要求每个 Pod 独占物理虚拟化隔离的 Guest 内核）。</li>
+</ul>
+<p><strong>5. 启用了 Calico WireGuard（<code>wireguardEnabled: true</code>）后，是否就可以宣称“集群内所有 Pod-to-Pod 流量都已加密且实现零信任身份认证”？为什么？</strong></p>
+<ul>
+<li><strong>不可以</strong>，存在两个明确边界：</li>
+<li>① <strong>同节点路段未加密</strong>：Calico WireGuard 仅在宿主机间建立加密隧道，保护跨节点传输（Node-to-Node）；同一节点内两个 Pod 通过本地 <code>veth pair</code> 互通，流量不经过 WireGuard；</li>
+<li>② <strong>缺乏 L7 身份与授权</strong>：WireGuard 仅完成节点层加密，无法向应用证明对端 Pod 的 Kubernetes ServiceAccount 身份（SPIFFE ID），也不能按 HTTP 方法/路径做鉴权；要同时满足这两点需要叠加 Istio <code>PeerAuthentication: STRICT</code>（mTLS）与 <code>AuthorizationPolicy</code>。</li>
+</ul>
+<p><strong>6. 在 <code>containerd 2.4.x</code> 节点上新增 <code>gVisor</code> 运行时后，创建指定 <code>runtimeClassName: gvisor</code> 的 Pod 却报 <code>no runtime for "runsc" is configured</code>。请列出至少 3 个最应优先核查的配置点。</strong></p>
+<ol>
+<li><strong>plugin ID 版本错配</strong>：确认 <code>/etc/containerd/config.toml</code> 顶部的 <code>version</code>；containerd 2.x（<code>version = 3</code>）必须使用 <code>io.containerd.cri.v1.runtime</code> 而非旧版 <code>io.containerd.grpc.v1.cri</code>；</li>
+<li><strong>服务重载与实际生效配置</strong>：是否已执行 <code>systemctl restart containerd</code>，并用 <code>containerd config dump | grep -A5 runsc</code> 校验 handler 确实被加载且无 TOML 语法报错；</li>
+<li><strong>调度节点与 <code>handler</code> 拼写</strong>：核对 <code>RuntimeClass.handler</code> 是否与 containerd 的 <code>runtimes.&lt;name&gt;</code> 完全一致、目标节点是否安装了 <code>runsc</code> 与 <code>containerd-shim-runsc-v1</code>（位于 <code>PATH</code> 内），以及是否通过 <code>scheduling.nodeSelector</code> 防止 Pod 调度到未安装 gVisor 的节点。</li>
+</ol>
+<h2 id="16">第 16 章 容器与软件供应链安全<a class="headerlink" href="#16" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么在 Dockerfile 中先执行 <code>COPY .env /app/.env</code>，构建完成后再执行 <code>RUN rm -f /app/.env</code> 依然会导致密钥泄露？应当如何正确处理构建期敏感凭据？</strong></p>
+<p>OCI 镜像采用分层文件系统（UnionFS）存储，后续 <code>RUN rm</code> 只是在<strong>新镜像层</strong>写入删除标记（whiteout），并不会从前序层中擦除 <code>.env</code> 文件内容；任何拉取该镜像的人都可以解包底层 Blob 完整还原秘密。正确做法：① 将 <code>.env</code> 等敏感文件加入 <code>.dockerignore</code>；② 若构建期间确实需要临时认证（如拉取私有依赖），使用 BuildKit Secret 挂载（<code>RUN --mount=type=secret,id=...</code>），确保凭据绝不落盘进镜像层；③ 运行期凭据通过 Kubernetes Secret 或 External Secrets Operator（ESO）注入。</p>
+<p><strong>2. 从安全角度看，使用 <code>distroless/static:nonroot</code> 作为生产终态镜像比 <code>ubuntu:24.04</code> 有哪些核心优势？如果线上容器没有 Shell，排查问题怎么办？</strong></p>
+<p>核心优势有三点：① <strong>极小攻击面与更少 CVE</strong>——剥离了上百个无关操作系统包，大幅降低扫描噪音与暴露风险；② <strong>断绝攻击者“就地取材”</strong>——容器内没有 <code>/bin/sh</code>、<code>curl</code>、<code>wget</code>、<code>apt</code> 等工具，即便业务出现 RCE 也难以拉起交互壳或下载外源木马；③ <strong>默认非 root 数字 UID（<code>65532</code>）</strong>，天然满足 <code>runAsNonRoot: true</code> 与 PSA <code>restricted</code> 基线。无 Shell 排障可通过 Kubernetes 原生 <strong>临时调试容器（<code>kubectl debug</code>）</strong> 附加独立排障镜像进入目标进程命名空间，既保住生产镜像纯净又满足排障需要。</p>
+<p><strong>3. 同样是生成软件物料清单（SBOM），SPDX 与 CycloneDX 在定位上有什么核心差异？为什么生产上强调“保存静态 SBOM 后再做 <code>trivy sbom</code> 复查”，而不是只保存一次镜像扫描报告？</strong></p>
+<p>SPDX（Linux Foundation / ISO 5962）早期侧重<strong>开源许可证合规与法务审计</strong>（Kubernetes 上游发版采用 SPDX）；CycloneDX（OWASP）从设计之初面向<strong>应用安全（AppSec）</strong>，原生支持 <strong>VEX</strong>、依赖关系图谱、CBOM/ML-BOM 等扩展。只保存某天的扫描报告在次日新 CVE 披露时即刻过期；保存静态 SBOM 则把“成分清单”与“漏洞情报”彻底解耦，新 CVE 爆发时只需拿最新漏洞库匹配已存 SBOM（如 <code>trivy sbom</code>），无需重新拉取和解包成百上千个镜像即可秒级定位受影响服务。</p>
+<p><strong>4. <code>Trivy</code>、<code>Kubesec</code> 与 <code>KubeLinter</code> 三者各自解决什么问题？为什么只跑 <code>Trivy</code> 镜像漏洞扫描不足以保障工作负载安全？</strong></p>
+<p><code>Trivy</code> 是全能扫描器，强于容器镜像 OS/语言依赖 CVE、硬编码密钥、SBOM 与 IaC（Dockerfile/YAML）扫描；<code>Kubesec</code> 专注为 Kubernetes 工作负载清单做<strong>定量安全风险评分</strong>（负分高危项与正分加固建议）；<code>KubeLinter</code> 专注 YAML/Dockerfile 的<strong>可定制最佳实践规则检查</strong>（兼顾安全性与可靠性，如探针、资源限制、只读根）。只扫镜像 CVE 无法阻止危险部署配置——哪怕镜像本身零漏洞，只要清单里开了 <code>privileged: true</code>、<code>hostPID: true</code> 或挂载宿主机敏感路径，容器依然能危及整台节点。</p>
+<p><strong>5. 启用 <code>ImagePolicyWebhook</code> 且设置 <code>defaultAllow: false</code> 时，如果外部校验服务崩溃，集群会出现什么现象？如果今天让你在 Kubernetes v1.38 新集群里只实现“允许仓库白名单 + 禁用 <code>:latest</code>”，你会怎么选型？</strong></p>
+<p>当 <code>defaultAllow: false</code>（Fail-Closed）且 Webhook 后端不可达或 TLS 证书失效时，<code>kube-apiserver</code> 会拒绝集群内<strong>所有新建或更新的 Pod 请求</strong>（包括业务扩容滚动更新与重启重建的系统组件 Pod，如 CoreDNS），造成严重可用性故障。在 Kubernetes v1.38 新集群中，若仅需实现“仓库白名单 + 禁 <code>:latest</code>”，应优先选择进程内原生 <strong>CEL <code>ValidatingAdmissionPolicy</code></strong>（零网络依赖、零证书运维、零外部锁死风险、按命名空间灵活灰度）；只有需要密码学验签（Cosign/Notary）或自动修改摘要时，才引入高可用部署的 <strong>Kyverno <code>verifyImages</code></strong>。</p>
+<p><strong>6. 为什么说 Sigstore / Cosign 签名必须绑定</strong>镜像不可变摘要（<code>@sha256:...</code>）<strong>而不是可变标签（<code>:v1.0</code>）？无密钥 OIDC 模式下，Fulcio 短期证书很快过期，为什么几个月后验签依然能通过？</strong></p>
+<p>标签（Tag）是仓库里可被随时改写覆盖的指针；若仅签在 <code>:v1.0</code> 上，仓库内容变更或恶意替换后签名语义将失去唯一约束，而 <code>@sha256:...</code> 是内容寻址的密码学指纹，任何 1 比特篡改都会使摘要失效。无密钥 OIDC 模式依赖 <strong>Rekor 不可篡改透明审计日志</strong>：CI 在构建瞬间用短期 OIDC 身份向 Fulcio 申请约 10 分钟有效的短期证书完成签名，并把签名与时间戳写入只追加的 Rekor 日志；日后验签时只要确认“身份符合预期”且“Rekor 证明签名发生在该短期证书有效期内”，即便证书早已过期，签名依旧长期可信。</p>
+<h2 id="17">第 17 章 运行时威胁检测、审计溯源与应急取证<a class="headerlink" href="#17" title="Permanent link">&para;</a></h2>
+<p><strong>1. 既然已经做了 Trivy 镜像扫描、Cosign 签名验证和 PSA <code>restricted</code> 准入控制，为什么生产环境仍然必须部署 Falco 等运行时检测工具？</strong></p>
+<p>静态扫描与准入控制解决的都是“启动前是否允许部署”的问题，无法覆盖三类运行期风险：① <strong>零日漏洞</strong>（CVE 尚未公开收录时扫描器报零漏洞，但运行期仍会被利用）；② <strong>合法凭据滥用</strong>（攻击者盗用合法 kubeconfig 或 <code>pods/exec</code> 权限操作，准入校验会正常放行）；③ <strong>运行期状态漂移</strong>（启动后通过漏洞写入脚本或拉取未知工具）。Falco 在内核态直接观察真实系统调用，能够及时捕获这些异常行为（§17.1.1）。</p>
+<p><strong>2. Falco 0.44 为什么默认推荐 <code>modern_ebpf</code> 引擎而不是传统的内核模块（<code>kmod</code>）？在什么场景下你会考虑叠加或改用 Tetragon？</strong></p>
+<p><code>modern_ebpf</code> 基于 CO-RE 技术直接内嵌在 Falco 二进制中，在 Linux 5.8+ 内核（如 Ubuntu 24.04 默认 6.8 内核）上<strong>无需编译内核模块、无需内核头文件、无需 init 容器即可运行</strong>，升级与运维复杂度极低且对内核稳定性更友好（§17.1.2）。如果集群已经部署了 Cilium 作为 CNI，且安全团队具备成熟的策略灰度测试流程，需要<strong>在内核态直接阻断/终止异常进程（如实时 <code>SIGKILL</code>）</strong>而不仅仅是事后告警时，可以考虑叠加或引入 Tetragon（§17.1.3）。</p>
+<p><strong>3. 为什么绝对不能直接修改 <code>/etc/falco/falco_rules.yaml</code>？如果想给一条噪声很高的默认规则增加白名单例外，推荐的做法是什么？</strong></p>
+<p><code>/etc/falco/falco_rules.yaml</code> 属于官方默认规则文件，在软件包升级或 <code>falcoctl</code> 规则制品自动更新时会被整体覆盖，导致自定义改动丢失（§17.2）。推荐做法是在 <code>/etc/falco/falco_rules.local.yaml</code>（或 Helm <code>customRules</code>）中使用 <strong><code>override:</code></strong> 语法（例如 <code>condition: append</code>）对目标规则追加精准的白名单例外（如限定特定 <code>k8s.ns.name</code> 与 <code>proc.name</code>），切勿直接把整条规则 <code>enabled: false</code>，且重启前务必先用 <code>falco -V</code> / <code>--validate</code> 校验语法（§17.2.4）。</p>
+<p><strong>4. 收到“某业务 Pod 疑似被入侵并发起异常外连”的告警后，为什么不能第一时间执行 <code>kubectl delete pod</code>？正确的四步响应顺序及节点级取证工具链路是什么？</strong></p>
+<p>直接删除 Pod 会瞬间销毁容器进程内存、打开的文件描述符、网络连接现场和临时落盘文件，导致无法确认攻击入口、失窃数据与横向波及范围，攻击者随后仍会通过相同漏洞再次入侵新 Pod（§17.3.2）。正确顺序是 <strong>隔离 → 保留证据 → 溯源 → 根除</strong>（先打隔离标签 + 全阻断 NetworkPolicy 止血）。节点级取证链路为：<code>crictl ps</code> / <code>crictl inspect</code> 映射宿主机 PID → <code>/proc/&lt;pid&gt;/cmdline</code>、<code>exe</code>、<code>environ</code>、<code>cwd</code>、<code>fd</code>（零侵入快照）→ <code>lsof -nP -p &lt;pid&gt;</code> → <code>ss -tupn</code>（或 <code>nsenter -t &lt;pid&gt; -n ss -tupn</code>）→ 必要时短时 <code>strace -p &lt;pid&gt;</code>（§17.3.3）。</p>
+<p><strong>5. 给一个运行 Nginx 或 Java 的生产容器开启 <code>readOnlyRootFilesystem: true</code> 后启动报错提示无权写 <code>/tmp</code> 或缓存目录，应该如何正确修复？为什么还要配合移除容器内的 Shell 与包管理器？</strong></p>
+<p>正确修复方式是<strong>保持 <code>readOnlyRootFilesystem: true</code> 不变</strong>，仅针对应用运行确实需要的可写路径挂载带配额限制（<code>sizeLimit</code>）的独立 <code>emptyDir</code> 卷（如 <code>/tmp</code>、<code>/var/cache/nginx</code>），不要回退为可写根文件系统，也不要把可写卷挂到可执行目录（§17.4.1）。配合移除 Shell、包管理器及 <code>curl</code>/<code>nc</code> 等工具（终极形态为 Distroless / Scratch），可以防止攻击者在获得代码执行能力后利用系统自带工具下载恶意载荷或发起交互式横向攻击（§17.4.2）。</p>
+<p><strong>6. 在使用 <code>jq</code> 排查 <code>/var/log/kubernetes/audit.log</code> 时，为什么重点关注 <code>responseStatus.code == 403</code> 与 <code>objectRef.subresource == "exec"</code>？如果审计日志里没有查到目标 Pod 的 <code>pods/exec</code> 记录，说明什么？</strong></p>
+<p>大量 <code>403 Forbidden</code> 往往暴露了攻击者利用失窃凭据正在做权限枚举与越权探测；而 <code>pods/exec</code> 则能精准锁定是否有用户或 ServiceAccount 通过控制面进入容器执行了交互式命令（§17.5.2）。如果在确认审计策略已开启 <code>pods/exec</code> 规则且时间窗口无误的前提下仍无 <code>pods/exec</code> 记录，则基本可以排除“通过 Kubernetes API 进入容器”，应优先排查<strong>业务应用自身暴露的远程代码执行漏洞、第三方依赖组件漏洞或宿主机侧入口</strong>（如 §17.6 微案例）。</p>
+<h2 id="18-api">第 18 章 集群运维、升级、API 弃用迁移与灾备<a class="headerlink" href="#18-api" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么维护节点要“先 <code>cordon</code> 再 <code>drain</code>”而不是直接 <code>drain</code>？遇到 <code>cannot delete Pods with local storage</code> 和 PDB 拦截分别应如何处理？</strong></p>
+<p><code>cordon</code> 先“挡新”（打上 <code>SchedulingDisabled</code>，阻止新 Pod 调度进来且不影响存量业务），<code>drain</code> 再“排空”（通过 Eviction API 逐个优雅迁移存量 Pod）。分开执行能避免排空期间新 Pod 不断调度上来导致震荡，并给运维留出观察窗口（§18.2.1）。遇到 <code>cannot delete Pods with local storage</code>，须先确认该 Pod 的 <code>emptyDir</code> 数据属于临时可重建数据，再加 <code>--delete-emptydir-data</code>；遇到 PDB 拦截（<code>ALLOWED DISRUPTIONS = 0</code>），应优先排查原因（等新副本 <code>Ready</code> 或检查是否单副本误配了 <code>minAvailable: 1</code>），不要随意使用 <code>--disable-eviction</code> 绕开保护（§18.2.2–18.2.3）。</p>
+<p><strong>2. 升级 Worker 节点时为什么要逐台（或小批次）而不是全部一起升？</strong></p>
+<p>逐台升级保证任何时刻集群只损失 1 台节点的计算容量，业务无感迁移（§18.3.3）。每台按 <code>drain</code> → 升级 <code>kubeadm/kubelet/kubectl</code> → <code>kubeadm upgrade node</code> → 重启 <code>kubelet</code> → <code>uncordon</code> 执行，叠加多副本、PDB 驱逐保护与优雅终止三层保障；若全部同时升级，将瞬间丢失全部 Worker 容量，导致业务全量中断。</p>
+<p><strong>3. 为什么 <code>kubeadm</code> 不能跨次要版本升级？从 <code>v1.36</code> 升到 <code>v1.38</code> 应该怎么规划？</strong></p>
+<p>因为 Kubernetes 版本偏斜策略限制控制面与节点间、以及控制面组件之间的兼容性窗口，API 存储版本迁移和弃用字段处理只保证跨 1 个次要版本平滑过渡（§18.3.1）。从 <code>v1.36</code> 升到 <code>v1.38</code> 必须分两步走：<code>v1.36 → v1.37 → v1.38</code>，每次升级前备份 etcd、执行 <code>kubeadm upgrade plan</code> 并核对 Addons 与弃用 API 清单。</p>
+<p><strong>4. etcd 快照恢复后，“丢失”的是什么？为什么说“etcd 快照保集群底座，Velero 保业务应用”？</strong></p>
+<p>恢复意味着把集群状态回滚到快照时刻，<strong>丢失的是快照之后的所有集群对象变更</strong>（如新建/修改的 Pod、ConfigMap、Secret 等）（§18.4.3）。升级失败回滚时可以接受，因为“丢几分钟配置变更”远优于“集群控制面瘫痪”。etcd 只保存集群元数据，不保存 PV 里的业务数据，也无法单独无损回滚某一个命名空间；<strong>Velero</strong> 同时备份资源对象与 PV 数据，支持按命名空间精细恢复与跨集群迁移（§18.5.4）。</p>
+<p><strong>5. 4 节点 etcd 比 3 节点更可靠吗？为什么？</strong></p>
+<p><strong>不是</strong>，4 节点与 3 节点容错能力完全相同，反而多花成本并增加 Raft 写延迟（§18.5.2）。etcd 的 Raft 共识要求写操作获得多数派确认（超过一半）：3 节点允许挂 1 台（剩 2/3 仍为多数派）；4 节点挂 2 台后仅剩 2/4，不再构成多数派，集群变为只读/不可用。<code>N</code> 节点可容忍 <code>(N-1)/2</code> 台故障（向下取整），因此生产只选 3 / 5 / 7 奇数节点。</p>
+<p><strong>6. “没有验证过的备份 = 没有备份”——怎么才算真正“验证过”？</strong></p>
+<p>必须形成“<strong>生成 + 校验 + 演练</strong>”闭环（§18.4.3）：① <code>snapshot save</code> 定时生成并异地加密存储（同时监控备份任务成功指标）；② <code>snapshot status</code> 校验快照完整性（Hash / Revision / Total Keys / Size）；③ 定期在隔离环境实际执行一次 <code>snapshot restore</code> 演练（对应实验 18 Lab 1 五步走查），确认 RTO / RPO 真实达标。</p>
+<p><strong>7. Cluster Autoscaler 与 Karpenter 在扩缩容机制上最核心的区别是什么？分别适合什么场景？</strong></p>
+<p>Cluster Autoscaler 绑定云厂商预定义的<strong>节点组</strong>（ASG/MIG）进行扩缩，多云兼容性最成熟，适合节点规格规整的通用托管集群；Karpenter 采用<strong>无节点组</strong>（Group-less）设计，直接根据 Pending Pod 需求实时挑选最优机型与 Spot 实例，扩容更快且内置碎片整合（Consolidation）降本能力，适合流量剧烈波动、重度使用 Spot 或异构 GPU 混部的集群（§18.7.1）。</p>
+<p><strong>8. 某业务升级至 Kubernetes v1.38 后，原本存放在集群里的旧版 Ingress 对象仍能正常转发流量，但 CI/CD 流水线执行 <code>kubectl apply -f ingress.yaml</code> 却报错 <code>no matches for kind "Ingress" in version "networking.k8s.io/v1beta1"</code>。原因是什么？该如何安全排查与迁移？</strong></p>
+<p>原因在于 Kubernetes 的 <strong>Round-trip 往返转换机制</strong>与 API 移除规则（§18.3.7）：存量对象在升级前已写入 etcd，升级后集群会通过存储版本转换继续对外提供 <code>networking.k8s.io/v1</code> 视图，因此业务流量不受影响；而外部 Git 仓库中的 YAML 写死了已在 <code>v1.22</code> 移除的 <code>networking.k8s.io/v1beta1</code>，API Server 不再提供该 REST 路径，所以直接拒绝写入。排查与迁移步骤：① 用 <code>pluto detect-files</code> 扫描全部待发布清单与 Helm Chart，定位所有废弃/已移除 GVK；② 用 <code>kubectl api-resources | grep ingress</code> 与 <code>kubectl explain ingress.spec.rules.http.paths --api-version=networking.k8s.io/v1</code> 核对目标版本及必填字段变更（如新增 <code>pathType</code>、<code>serviceName/servicePort</code> 改为 <code>service.name</code>/<code>service.port.number</code>、<code>ingressClassName</code> 替代旧注解）；③ 可先用 <code>kubectl-convert</code> 辅助转换，再逐项人工复核语义差异，最后执行 <code>kubectl apply --dry-run=server</code> 与 <code>kubectl diff</code> 验证无误后再正式上线。</p>
+<h2 id="19">第 19 章 可观测性：监控、日志、追踪与事件<a class="headerlink" href="#19" title="Permanent link">&para;</a></h2>
+<p><strong>1. 可观测性四大信号各自回答什么问题？遇到“Pod 一直在重启”时，分别能从哪三个信号看到什么证据？</strong></p>
+<p>指标回答“现在与过去的用量/趋势如何”，日志回答“应用内部说了什么”，追踪回答“单次请求慢在哪一环”，事件回答“集群对象状态发生了什么变化”（§19.1）。针对“Pod 反复重启”：① 事件（<code>describe</code> / <code>get events</code>）可看到 <code>Unhealthy</code>、<code>Killing</code>、<code>BackOff</code> 等线索指明方向；② 日志（<code>kubectl logs &lt;pod&gt; --previous</code>）可看到崩溃前实例的报错堆栈或异常退出信息；③ 指标（<code>kubectl top pod</code> / Grafana Working Set）若贴近 <code>limits</code> 则直接佐证 OOMKilled 根因（§19.7）。</p>
+<p><strong>2. <code>metrics-server</code> 与 Prometheus 体系的定位边界是什么？生产环境装了 Prometheus 还需要 <code>metrics-server</code> 吗？</strong></p>
+<p><strong>需要，两者互补</strong>。<code>metrics-server</code> 实现 Core Metrics API（<code>metrics.k8s.io</code>），零配置、无历史、无告警，专为 <code>kubectl top</code> 和 HPA/VPA 提供低延迟实时快照；Prometheus 体系负责全量历史存储、PromQL 分析、Alertmanager 告警与 Grafana 大盘（§19.2.1）。生产标准通常是双轨并行（若要用 Prometheus 驱动 HPA，需额外引入 Prometheus Adapter）。</p>
+<p><strong>3. 为什么 Kubernetes 强烈要求应用把日志打到 <code>stdout/stderr</code> 而不是写本地文件？写文件会带来哪些运维隐患？</strong></p>
+<p>容器写 <code>stdout/stderr</code> 时，容器运行时（<code>containerd</code>）会自动接管落盘 <code>/var/log/containers/</code> 并按规则轮转，原生支持 <code>kubectl logs</code> 与节点级 DaemonSet 统一采集（§19.3.2）。若写本地普通文件，<code>kubectl logs</code> 看不到输出，应用必须自己负责日志切分与清理，稍有不慎便会打满节点磁盘引发 <code>DiskPressure</code> 节点驱逐。</p>
+<p><strong>4. 日志集中采集的 DaemonSet 模式与 Sidecar 模式各自如何取舍？默认选哪个？</strong></p>
+<p><strong>默认选 DaemonSet 模式</strong>：每节点仅部署 1 个采集器（如 OTel Collector / Alloy / Vector / Fluent Bit）读取 <code>/var/log/containers/</code>，零业务侵入、资源开销随节点数线性可控。Sidecar 模式（在每个 Pod 内多挂一个采集容器，优先用原生 Sidecar）仅用于<strong>无法改造源码、必须将日志写入独立文件</strong>的遗留应用，缺点是配置侵入性强、资源占用随 Pod 数量成倍增长（§19.3.3）。</p>
+<p><strong>5. Event 默认保留多久？为什么排障要“趁热看”？Event 与审计日志（Audit Log）的本质区别是什么？</strong></p>
+<p>Event 存在 etcd 中，默认 TTL 仅约 <strong>1 小时左右</strong>即被自动回收，若不及时查看或未做事件持久化导出，事后复盘将失去“当时发生了什么”的第一手线索（§19.4.1）。两者区别：<strong>Event 是“对象状态发生了什么变化”（如 <code>Scheduled</code>、<code>Unhealthy</code>、<code>BackOff</code>），面向排障</strong>；<strong>Audit Log 记录“谁在何时对 API Server 发起了什么请求、结果如何”，面向安全审计与合规取证</strong>（默认关闭，需显式配置审计策略）（§19.4.2）。</p>
+<p><strong>6. 为什么说“严禁把 <code>user_id</code>、<code>request_id</code> 等高基数字段放进 Prometheus 指标标签”？这类数据应该放在哪？</strong></p>
+<p>Prometheus 中每一个唯一的“指标名 + 标签键值对组合”都会在内存中创建一条独立时间序列；高基数标签（如数百万用户 ID、动态订单号）会导致序列数量指数级爆炸，迅速打爆 Prometheus 内存与磁盘并拖垮告警评估（§19.2.3）。高基数明细数据应写入 <strong>Logs（Loki）或 Traces（Tempo）</strong> 中按 <code>trace_id</code> 检索，Metrics 只保留有限枚举的低基数维度。</p>
+<p><strong>7. 什么是 RED 与 USE 方法论？设计 Alertmanager 告警时如何避免“告警风暴”？</strong></p>
+<p><strong>RED</strong> 面向业务与服务体验（Rate 请求速率、Errors 错误率、Duration 延迟分布），<strong>USE</strong> 面向底层基础设施资源（Utilization 利用率、Saturation 饱和度/排队、Errors 系统错误）（§19.6.1）。防告警风暴四大手段：① 严格分级路由（仅可立即行动的 P0/SLO 症状半夜弹窗）；② 合理设置 <code>for:</code> 防抖窗口；③ Alertmanager <code>group_by</code> 聚合推送；④ 配置 <code>inhibit_rules</code> 抑制（如 <code>NodeNotReady</code> 时屏蔽该节点下全部衍生 Pod 告警）（§19.6.2）。</p>
+<h2 id="20">第 20 章 故障排查与可靠性工程<a class="headerlink" href="#20" title="Permanent link">&para;</a></h2>
+<p><strong>1. 用户反馈某服务返回 “503 Service Unavailable”，请按 5 层排障框架写出你的完整排查顺序。</strong></p>
+<p>严格从外层往内层二分排查（§20.1.1、§20.2.4）：① 先确认承载该应用的 <strong>Node 层</strong>全为 <code>Ready</code>；② <strong>Pod 层</strong>：<code>kubectl get pods -o wide</code> 确认副本处于 <code>Running</code> 且 <code>READY</code> 为 <code>1/1</code>（503 极常见于 <code>readinessProbe</code> 失败被摘除）；③ <strong>网络层</strong>：查 <code>kubectl get endpointslice -l kubernetes.io/service-name=&lt;svc&gt;</code> 看后端是否为空（为空优先核对 <code>selector</code> 标签拼写与探针状态），再验证 Service <code>targetPort</code>、CoreDNS <code>nslookup</code>、Gateway <code>HTTPRoute</code>（<code>Accepted</code>/<code>ResolvedRefs</code>）与 NetworkPolicy；④ <strong>容器层</strong>：查看 <code>kubectl logs</code> 与 <code>describe</code> 核对应用报错，始终遵守“一次只改一个变量”。</p>
+<p><strong>2. <code>kubectl logs &lt;pod&gt;</code> 和 <code>kubectl logs &lt;pod&gt; --previous</code> 的核心区别是什么？什么场景必须加 <code>--previous</code>？</strong></p>
+<p><code>kubectl logs &lt;pod&gt;</code> 只读取<strong>当前正在运行（或最近一次）容器实例</strong>的标准输出；<code>kubectl logs &lt;pod&gt; --previous</code>（<code>-p</code>）读取<strong>上一个已退出/崩溃容器实例</strong>的日志（§19.3.1、§20.2.3）。在 <code>CrashLoopBackOff</code> 场景下，容器反复崩溃重启、当前实例往往刚启动或空输出，<strong>必须加 <code>--previous</code> 才能看到导致上次崩溃的真实报错堆栈</strong>。</p>
+<p><strong>3. <code>CrashLoopBackOff</code> 中退出码 <code>137</code> 和 <code>143</code> 分别意味着什么？应该怎么进一步确认？</strong></p>
+<p><code>137</code> = <code>128 + 9</code>（<code>SIGKILL</code>），通常是<strong>内存超限触发 <code>OOMKilled</code></strong> 或优雅终止超时被强杀；<code>143</code> = <code>128 + 15</code>（<code>SIGTERM</code>），表示容器收到了优雅终止信号（可能是正常滚动更新/缩容，也可能是 <code>livenessProbe</code> 失败触发重启）（§20.2.3）。确认方式：<code>kubectl describe pod &lt;pod&gt;</code> 查看 <code>Last State.Terminated.Reason</code> 是否为 <code>OOMKilled</code> 以及 <code>Events</code> 段是否有 <code>Killing</code> / <code>Unhealthy</code>；同时结合 <code>kubectl top pod</code> 或 Grafana Working Set 曲线确认内存是否贴近 <code>limits</code>。</p>
+<p><strong>4. “报错信息就是答案”——请举出 3 个 Kubernetes 经典报错，说明它们各自直接指出了什么问题。</strong></p>
+<p>① <code>manifest not found</code>（<code>ImagePullBackOff</code> Events）：镜像名称或标签拼错，或仓库中确实没有该镜像；② <code>no persistent volumes available</code> / <code>unbound immediate PersistentVolumeClaims</code>：没有满足容量、访问模式或 <code>storageClassName</code> 的 PV；③ <code>exceeded quota</code>：命名空间 <code>ResourceQuota</code> 资源配额耗尽（§20.1.3、§20.4）。同理，<code>Insufficient cpu/memory</code> 直指节点可分配资源不足，<code>Forbidden</code> 直指 RBAC 授权缺失。</p>
+<p><strong>5. 滚动更新要做到真正“零中断”，除了 <code>maxUnavailable: 0</code> 和 <code>maxSurge: 1</code>，还需要配合哪些关键配置？</strong></p>
+<p>① 新 Pod 必须配置真实的 <strong><code>readinessProbe</code></strong>（否则是“盲更新”，新 Pod 未就绪就停旧 Pod 仍会中断）；② 配置 <strong><code>preStop</code> 钩子（如 <code>sleep 5</code>）与足够的 <code>terminationGracePeriodSeconds</code></strong>，覆盖“摘流量同步延迟”消除下线 502 竞态（§20.5.1–20.5.2）；③ 节点集群须预留容纳 <code>maxSurge</code> 副本的空闲算力。</p>
+<p><strong>6. 为什么说“PDB 只管自愿中断”？物理节点突然断电宕机时，谁在保护业务？</strong></p>
+<p>PDB 仅在管理员或自动化工具调用 <strong>Eviction API</strong>（如 <code>kubectl drain</code>、集群升级、节点缩容等<strong>自愿中断</strong>）时介入校验 <code>ALLOWED DISRUPTIONS</code>（§20.5.3）。节点物理宕机、内核崩溃、OOM 属于<strong>非自愿中断</strong>，不经过 Eviction API，PDB 无法阻止。此时保护业务的是<strong>多副本 + 跨节点/跨 AZ 拓扑分散 + 控制器自愈重建</strong>（节点 <code>NotReady</code> 超过默认 300s 容忍期后控制面驱逐并在健康节点重建 Pod）。</p>
+<p><strong>7. 精简镜像（无 <code>curl</code>/<code>nslookup</code>/<code>sh</code>）在集群内出现网络不通，在不 SSH 登录节点的前提下应该如何排查？</strong></p>
+<p>使用 <strong><code>kubectl debug</code></strong>：① 优先向目标运行中 Pod 注入带全套工具的<strong>临时容器</strong>（<code>kubectl debug -it &lt;pod&gt; --image=nicolaka/netshoot --target=&lt;容器名&gt; -- sh</code>），共享网络与进程命名空间直接抓包测试；② 若原 Pod 崩溃进不去或担心影响线上，加 <code>--copy-to</code> 拉起调试副本；③ 若确需检查宿主机状态，使用 <code>kubectl debug node/&lt;name&gt; -it --image=ubuntu</code> 替代 SSH（§20.3.1）。</p>
+<h2 id="21-helm-v4-kustomize">第 21 章 Helm v4 与 Kustomize（应用打包与交付）<a class="headerlink" href="#21-helm-v4-kustomize" title="Permanent link">&para;</a></h2>
+<p><strong>1. Chart、Release、Repository 分别是什么？两次 <code>helm install</code> 同一个 Chart 会产生什么？</strong></p>
+<p>Chart 是应用包的模板集合（<code>Chart.yaml</code> + <code>values.yaml</code> + <code>templates/</code>），即“安装包”；Release 是 Chart 在集群中的一次部署实例，拥有独立的 <code>revision</code> 版本历史；Repository / OCI Registry 是存放与分发 Chart 的仓库（§21.2.1）。对同一个 Chart 执行两次 <code>helm install</code>（指定不同 release 名或不同命名空间）会产生<strong>两个完全独立的 Release</strong>，互不影响、各自拥有独立版本号，可分别升级、回滚和卸载。</p>
+<p><strong>2. values 的优先级顺序是什么？<code>--set</code> 和 <code>-f</code> 谁覆盖谁？传递纯数字镜像 Tag 时有什么坑？</strong></p>
+<p>优先级从高到低：<code>--set</code> / <code>--set-string</code>（命令行）&gt; 右侧 <code>-f</code> 指定文件 &gt; 左侧 <code>-f</code> 指定文件 &gt; Chart 内置 <code>values.yaml</code> 默认值，即 <code>--set</code> 覆盖 <code>-f</code> 文件（§21.2.3）。传递如 <code>1.20</code> 或 <code>20260101</code> 这类数字型 Tag 时，<code>--set</code> 可能将其误解析为浮点数或科学计数法，必须改用 <strong><code>--set-string</code></strong> 或在 YAML 中用引号显式声明字符串。</p>
+<p><strong>3. <code>helm template</code> 有什么用途？为什么建议在执行 <code>helm upgrade --install</code> 前先跑它？</strong></p>
+<p><code>helm template &lt;release&gt; &lt;chart&gt;</code> 在本地将模板与 values 合并渲染出最终 YAML 并输出到终端，<strong>不会修改集群</strong>（§21.2.3）。它相当于“先编译检查、再下发执行”，能提前发现 Go Template 语法错误、缩进错位、条件分支遗漏或错误的镜像版本/Namespace，也是 CI 流水线校验 Chart 质量的标准动作。</p>
+<p><strong>4. Helm 与 Kustomize 的核心机制差异是什么？什么场景选 Kustomize？两者如何组合使用？</strong></p>
+<p>Helm 使用 <strong>Go Template 模板 + <code>values.yaml</code> 参数化渲染</strong>，擅长打包分发与版本回滚；Kustomize 使用 <strong><code>base</code> + <code>overlay</code> 无模板补丁覆盖</strong>，直接维护原生 YAML，通过 <code>kubectl apply -k</code> 下发（§21.4.2）。仅需项目内多环境（dev/prod）少量差异定制、不想维护模板语法、希望 Git Diff 直观时首选 Kustomize；两者可通过 Kustomize 的 <code>helmCharts</code> 字段（配合 <code>--enable-helm</code>）或 Helm v4 插件化 <code>--post-renderer</code> 组合，实现“上游 Chart 复用 + 企业补丁叠加”。</p>
+<p><strong>5. 从 Helm v3 迁移到 Helm v4（v3 将于 2027-02-10 EOL）时，最容易导致 CI/CD 流水线失败的 4 个破坏性变更是什么？</strong></p>
+<p>现有 <code>apiVersion: v2</code> Chart 本身兼容，断点集中在自动化脚本（§21.3）：① <strong><code>helm registry login</code> 仅接受纯域名</strong>，传 <code>https://</code> 或路径会报错；② <strong><code>--post-renderer</code> 改为插件机制</strong>，不能直接传本地脚本路径；③ <strong><code>--wait</code> 改用 <code>kstatus</code> 并检查 CRD</strong>，若 CI 的 ServiceAccount 缺少 <code>watch</code> 权限会超时；④ <strong>参数变更与环境变量移除</strong>（<code>--atomic</code> → <code>--rollback-on-failure</code>、<code>--force</code> → <code>--force-replace</code>、<code>helm version --client</code> 移除、设置 <code>HELM_EXPERIMENTAL_OCI=1</code> 会报错）。</p>
+<p><strong>6. <code>helm upgrade --install</code> 的幂等语义是什么？为什么企业通常还要在 Helm/Kustomize 之上引入 GitOps 控制器？</strong></p>
+<p><code>helm upgrade --install</code> 的语义是“Release 不存在则执行首次 <code>install</code>，已存在则执行 <code>upgrade</code>”，同一条流水线脚本可重复执行而无需区分首装与更新（§21.2.4）。但它仍是一次性推送（Push）执行，无法主动感知线上人工误改导致的状态漂移，且会让外部 CI 持有集群写凭据；因此在生产中常在 Helm/Kustomize 之上引入第 22 章的 <strong>GitOps 控制器（Argo CD / Flux）</strong>，实现自动拉取与持续调和自愈。</p>
+<h2 id="22-crd-operator-gitops">第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付<a class="headerlink" href="#22-crd-operator-gitops" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么说“只有 CRD、没有 Operator 控制器时，创建 CR 不会触发任何实际运维动作”？两者各自的职责是什么？</strong></p>
+<p><strong>CRD</strong> 本质上是注册到 <code>kube-apiserver</code> 与 etcd 的数据结构定义（Schema），它只负责让 API Server 认识新资源、执行 RBAC 与 OpenAPI Schema 校验并持久化对象，本身不包含任何业务逻辑（§22.2.1）。<strong>Operator</strong> 才是常驻运行的自定义控制器，它监听 CR 变更并运行 <code>Informer → WorkQueue → Reconcile()</code> 调和循环，负责真正创建子资源、调用外部云 API 并回写 <code>status.conditions</code>（§22.3.1）。</p>
+<p><strong>2. 为什么生产级 CRD 强烈建议开启 <code>subresources.status: {}</code>？多版本并存时 <code>served</code> 和 <code>storage</code> 分别有什么约束？</strong></p>
+<p>开启 <code>subresources.status: {}</code> 会分离 <code>spec</code> 与 <code>status</code> 的更新端点，避免用户更新 <code>spec</code> 时误覆盖控制器写入的 <code>status</code>，也避免控制器频繁刷新状态触发与用户更新的乐观锁冲突，同时支持更精细的 RBAC 授权（§22.2.2）。多版本并存时，<strong>多个版本可以同时 <code>served: true</code></strong> 以兼容过渡期旧客户端，但 <strong><code>storage: true</code> 在整个 CRD 中严格只能有 1 个</strong>（§22.2.3）。</p>
+<p><strong>3. Operator 的 <code>Reconcile()</code> 函数为什么必须满足“面向状态（Level-triggered）”和“幂等性（Idempotent）”？</strong></p>
+<p>因为分布式环境中控制器可能随时重启、漏掉中间事件，或者因外部依赖暂时失败而被 WorkQueue 反复重试（§22.3.2）。面向状态保证每次都以“当前最新实际状态 vs <code>spec</code> 期望状态”的差值驱动动作，不依赖历史事件序列；幂等性保证同一个 CR 被连续调和 1 次和 100 次结果完全一致，避免重复创建资源或造成状态震荡。</p>
+<p><strong>4. 为什么说“Helm 解决怎么装，Operator 解决装完怎么自我管理”？请举一个真实生态组件为例。</strong></p>
+<p>Helm 是<strong>部署态包管理器</strong>，负责模板渲染、安装、升级与回滚，命令结束即退出，不常驻感知运行状态；Operator 是<strong>运行态自治控制器</strong>，常驻集群持续调和 CR（§22.3.3）。例如生产中常用 <strong>Helm 安装 cert-manager 或 Envoy Gateway</strong>（部署态），此后业务团队只需提交 <code>Certificate</code> 或 <code>HTTPRoute</code> CR，由对应的 <strong>Operator 控制器</strong>持续完成证书签发续期或代理路由动态下发（运行态）。</p>
+<p><strong>5. 对比传统 Push 式 CI/CD，Pull 式 GitOps（Argo CD / Flux）解决了哪三个核心痛点？在什么场景下你会优先选择 Argo CD 而不是 Flux？</strong></p>
+<p>GitOps 由集群内控制器主动拉取并持续调和 Git 期望状态，解决了三大痛点（§22.4.1）：① 外部 CI 不再持有高权限集群写凭据，大幅缩小攻击面；② 人工误改引发的配置漂移会被及时发现并可由 <code>selfHeal</code> 自动修复；③ Git 成为唯一事实源，审计、评审与 <code>git revert</code> 回滚统一收敛。当团队<strong>需要功能完善的 Web UI（可视化拓扑、实时 Diff、一键同步）以及跨多集群/多团队的集中自助发布平台</strong>时，优先选 Argo CD（§22.4.3）。</p>
+<p><strong>6. 当一个开启了 <code>selfHeal: true</code> 的 Argo CD 应用同时被 HPA 管理副本数时，会发生什么故障？应该如何根治？</strong></p>
+<p>会发生“<strong>双控制器打架</strong>”导致的反复 <code>OutOfSync</code>（§22.5 微案例 3）：HPA 在高负载时调大 Deployment <code>replicas</code>，Argo CD 检测到集群副本数与 Git 仓库不一致便立即按 <code>selfHeal</code> 拉回原值，引发持续震荡。根治方法是从 Git 的 Deployment 清单中移除 <code>spec.replicas</code> 字段（将副本数控制权唯一交给 HPA），或者在 <code>Application</code> CR 中配置 <code>ignoreDifferences</code> 并启用 <code>RespectIgnoreDifferences=true</code>。</p>
+<h2 id="23">第 23 章 综合实战：安全合规的企业级应用发布全流程<a class="headerlink" href="#23" title="Permanent link">&para;</a></h2>
+<p><strong>1. 为什么 WordPress 前端可以多副本部署，而 MySQL 必须使用 StatefulSet 且教学环境保持单副本？</strong></p>
+<p>WordPress 前端逻辑无状态，可随时水平扩容、滚动更新和重建；而 MySQL 是有状态数据库，依赖<strong>稳定网络标识</strong>（<code>mysql-0</code>）与<strong>独立绑定的持久化存储（<code>volumeClaimTemplates</code>）</strong>，即使单副本也必须用 StatefulSet（而非随机名字的 Deployment）（§23.2.1）。教学环境使用 <code>local-path</code> 且无主从复制配置，多副本会导致写冲突与数据不一致，因此保持单副本；生产高可用应使用主从复制/MGR、托管数据库或数据库 Operator。</p>
+<p><strong>2. 在教学演练中扩容 WordPress 到多副本后，它们往往全部调度在同一台节点上——原因是什么？生产如何解决？</strong></p>
+<p>因为 <code>local-path</code> 是节点本地存储，其访问模式为 <strong><code>ReadWriteOnce</code>（RWO，单节点挂载）</strong>（§23.2.4）。所有 WordPress Pod 共享同一个 <code>wordpress-pvc</code>，必须调度到数据所在的同一台节点才能挂载该卷。生产解法有两种：① 改用支持 <strong><code>ReadWriteMany</code>（RWX）</strong> 的共享存储（如 NFS / 云厂商 NAS / EFS）；② 将上传附件迁移至对象存储（S3 / OSS / GCS），让 WordPress Pod 彻底无状态并跨节点打散调度。</p>
+<p><strong>3. 验证“持久化”时，为什么要删除</strong>全部** WordPress Pod 再读文件，而不是直接读正在运行的 Pod？**</p>
+<p>读取正在运行的 Pod 只能证明文件当前存在，它可能仍位于容器临时可写层或内存中，无法证明数据真的落在了外部持久卷上（§23.3.1）。删除全部 Pod 强制触发控制器重建全新容器，新 Pod 挂载原 PVC 后仍能读出 <code>persistence-ok</code>，才能严格验证“Pod 可随时死亡重建，业务数据绝不丢失”。</p>
+<p><strong>4. 清理应用时，为什么要“先删 Gateway/HTTPRoute 与 HPA，再删 Deployment 与 Service，最后删 PVC”？</strong></p>
+<p>先删 <code>HTTPRoute</code> / <code>Gateway</code> 可以立刻切断外部入口流量，避免后续删除后端时用户撞到 502/503 错误；先删 <code>HPA</code> 可以阻止自动扩缩器在销毁过程中继续发出扩缩噪声指令；再删工作负载与 Service 回收运行资源；最后<strong>确认彻底不需要业务数据后</strong>才手动删 PVC（在 <code>Delete</code> 回收策略下 PVC 删除等同物理销毁数据）（§23.4）。</p>
+<p><strong>5. 对照生产上线前安全合规 Checklist，教学版 WordPress（<code>mysql</code> + <code>wordpress</code>）还需要在安全隔离与供应链方面补齐哪三项关键加固？</strong></p>
+<p>对照 §23.3.2 Checklist：① <strong>最小权限与安全上下文</strong>：为应用配置专用 ServiceAccount 并设 <code>automountServiceAccountToken: false</code>，设置非 root 运行与受限 <code>securityContext</code> 以满足 PSA <code>baseline</code>/<code>restricted</code>；② <strong>网络微隔离</strong>：部署 <code>NetworkPolicy</code> 限制 MySQL 仅放行 <code>app=wordpress</code> 的 3306 流量，并显式阻断 Egress 访问节点元数据 <code>169.254.169.254/32</code>；③ <strong>密钥与镜像供应链安全</strong>：禁用 <code>:latest</code> 镜像、接入 Trivy 漏洞扫描与签名校验，并将明文 Secret 迁移至 KMS v2 静态加密或 External Secrets Operator（ESO）。</p>
+<p><strong>6. 如果要把本章的 WordPress 从“一次性手工发布”升级为“企业级全自动交付与自治运行”，应该如何串联第 21 章和第 22 章的工具链？</strong></p>
+<p>① <strong>应用打包（第 21 章）</strong>：把 WordPress Deployment、Service、Gateway/HTTPRoute、NetworkPolicy、HPA/PDB 封装为 <strong>Helm v4 Chart</strong>（或 Kustomize <code>base</code> + <code>dev/prod</code> Overlay），推送至 OCI Registry；② <strong>自治运维（第 22 章 Operator）</strong>：MySQL 可迁移至 <strong>MySQL Operator</strong> 自动完成备份与主从切换，HTTPS 证书交由 <strong>cert-manager</strong> 续期；③ <strong>声明式持续交付（第 22 章 GitOps）</strong>：由 <strong>Argo CD</strong> 监听 Git 仓库中的环境 values / Overlay，自动同步并消除集群配置漂移（注意将敏感密码交给 ESO/Sealed Secrets，绝不明文入库）。</p>
+<h2 id="24-ai-dra-gang-scheduling">第 24 章 【选修】云原生 AI 算力与异构调度（DRA / Gang Scheduling）<a class="headerlink" href="#24-ai-dra-gang-scheduling" title="Permanent link">&para;</a></h2>
+<p><strong>1. 对比第 11 章的持久化存储模型，<code>DeviceClass</code>、<code>ResourceSlice</code>、<code>ResourceClaim</code>、<code>ResourceClaimTemplate</code> 各自扮演什么角色？</strong></p>
+<p><code>DeviceClass</code> 类比 <code>StorageClass</code>（平台定义的设备类别与默认约束）；<code>ResourceSlice</code> 相当于厂商驱动上报到集群的节点硬件清单（描述每张物理设备的显存、型号、拓扑与可切分方案）；<code>ResourceClaim</code> 类比 <code>PVC</code>（某个 Pod 对具体硬件能力与 CEL 过滤条件的申领单）；<code>ResourceClaimTemplate</code> 类比 <code>StatefulSet</code> 的 <code>volumeClaimTemplates</code>（控制器按模板为每个 Pod 自动实例化并回收独立的 <code>ResourceClaim</code>）（§24.2.1）。</p>
+<p><strong>2. 简述 Kubernetes v1.38 中 DRA 正式转正的三项关键能力分别解决了什么痛点？</strong></p>
+<p>① <strong>Partitionable devices（可分区设备）</strong>：将一张物理 GPU 声明为互斥分区组合（如整卡 / 半卡 / 四分之一卡），调度器保证绝不把重叠物理分区同时分给两个 Pod，解决整卡浪费；② <strong>Consumable capacity（可消耗共享容量）</strong>：允许多个申领按显存/带宽份额共享同一设备，提升轻量推理混部密度；③ <strong>Binding conditions（绑定条件）</strong>：匹配设备后等待厂商驱动完成动态切分/初始化并上报就绪再正式绑定 Pod，消除启动期竞态失败（§24.2.2）。</p>
+<p><strong>3. 同样是“缓解分布式训练资源争夺”，Kueue 和 Volcano 的核心架构差异是什么？什么场景选 Kueue？</strong></p>
+<p><strong>Volcano</strong> 是独立的批处理调度器（通常替代或并行于 <code>default-scheduler</code>，通过 <code>schedulerName: volcano</code> 接管 Pod），内置 Gang、DRF 与深度 HPC 拓扑插件；<strong>Kueue</strong> 是<strong>作业级队列管理器</strong>（不替换 <code>kube-scheduler</code>），负责多租户配额（<code>ClusterQueue</code>/<code>LocalQueue</code>）、资源借用与作业准入时机仲裁，底层单节点打分仍交回 <code>kube-scheduler</code>（§24.3.3）。<strong>多团队共享算力池、混合在线服务与离线训练且希望保留原生调度器</strong>时优先选 Kueue。</p>
+<p><strong>4. 为什么大模型在线推理服务不宜只用原生 CPU HPA 做扩缩？若引入 KEDA 并启用 <code>minReplicaCount: 0</code>，必须重点权衡什么风险？</strong></p>
+<p>因为 LLM 推理瓶颈在 <strong>GPU 算力与显存/KV Cache</strong>，过载时 CPU 利用率可能依然很低，且原生 HPA 无法直接连接等待队列或 TTFT 指标，也不支持缩容到 0（§24.4.1）。启用 KEDA <code>minReplicaCount: 0</code> 可在零流量期显著省钱，但必须权衡<strong>大模型数十 GB 权重冷启动耗时</strong>与频繁扩缩抖动风险：需将 <code>cooldownPeriod</code> 设得明显高于冷启动时长，配合权重共享缓存/镜像预热及 <code>terminationGracePeriodSeconds</code> 保护流式响应不被强杀（§24.4.2）。</p>
+<h2 id="25-cka-ckad-20262027">第 25 章 CKA &amp; CKAD 双证考试指南（2026/2027 新版大纲）<a class="headerlink" href="#25-cka-ckad-20262027" title="Permanent link">&para;</a></h2>
+<p><strong>1. 在 PSI 远程桌面中，每道题开始前最先要做的两个动作是什么？允许打开哪些官方文档域名？</strong></p>
+<p>最先要做的两个动作：① 若题目指定节点，从 <code>base</code> 机 SSH 到目标节点（切记结束时 <code>exit</code> 回 <code>base</code>，禁止嵌套 SSH）；② 立即执行题面给出的 <code>kubectl config use-context &lt;目标集群&gt;</code> 并 <code>kubectl get nodes</code> 确认切对集群（§25.1.3）。新版 CKA 浏览器允许查阅四个官方白名单域名：<strong><code>kubernetes.io/docs</code></strong>（含站内搜索）、<strong><code>kubernetes.io/blog</code></strong>、<strong><code>helm.sh/docs</code></strong>、<strong><code>gateway-api.sigs.k8s.io</code></strong> 以及题面 Quick Reference 框内链接（§25.1.2）。</p>
+<p><strong>2. <code>HTTPRoute</code> 创建完成后一直不生效，用 <code>kubectl describe httproute</code> 排查时，<code>Accepted: False</code> 和 <code>ResolvedRefs: False</code> 分别指向哪类问题？</strong></p>
+<p><strong><code>Accepted: False</code></strong> 表示路由未能成功挂载到网关，常见原因是 <code>parentRefs</code> 中的 Gateway 名称或命名空间写错、Gateway 的 <code>allowedRoutes.namespaces</code> 未放行当前命名空间，或 <code>hostnames</code> 与监听规则冲突。<strong><code>ResolvedRefs: False</code></strong> 表示后端引用解析失败，常见原因是 <code>backendRefs</code> 中的 Service 名字或端口拼错，或跨命名空间引用 Service / TLS Secret 时<strong>漏建了目标命名空间的 <code>ReferenceGrant</code></strong>（§25.2.1）。</p>
+<p><strong>3. 一道 RBAC 题要求“让 <code>default</code> 命名空间的 ServiceAccount <code>log-sa</code> 只能读取本命名空间的 Pod 和 Pod 日志”，写出完整命令序列（含验证）。</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>create<span class="w"> </span>sa<span class="w"> </span>log-sa<span class="w"> </span>-n<span class="w"> </span>default
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>kubectl<span class="w"> </span>create<span class="w"> </span>role<span class="w"> </span>pod-log-reader<span class="w"> </span>-n<span class="w"> </span>default<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--verb<span class="o">=</span>get,list,watch<span class="w"> </span>--resource<span class="o">=</span>pods,pods/log
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>kubectl<span class="w"> </span>create<span class="w"> </span>rolebinding<span class="w"> </span>pod-log-rb<span class="w"> </span>-n<span class="w"> </span>default<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>--role<span class="o">=</span>pod-log-reader<span class="w"> </span>--serviceaccount<span class="o">=</span>default:log-sa
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># 验证（应分别返回 yes 和 no）</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>kubectl<span class="w"> </span>auth<span class="w"> </span>can-i<span class="w"> </span>get<span class="w"> </span>pods/log<span class="w"> </span>--as<span class="o">=</span>system:serviceaccount:default:log-sa<span class="w"> </span>-n<span class="w"> </span>default
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>kubectl<span class="w"> </span>auth<span class="w"> </span>can-i<span class="w"> </span>delete<span class="w"> </span>pods<span class="w"> </span>--as<span class="o">=</span>system:serviceaccount:default:log-sa<span class="w"> </span>-n<span class="w"> </span>default
+</span></code></pre></div>
+<p>核心要点：<code>pods/log</code> 是子资源名，绑定 SA 时必须用 <code>--serviceaccount=&lt;ns&gt;:&lt;sa&gt;</code>（§25.3、§25.5.2）。</p>
+<p><strong>4. 背写出 <strong>etcd 备份与恢复</strong>的完整核心步骤与关键参数。</strong></p>
+<p><strong>备份</strong>：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">ETCDCTL_API</span><span class="o">=</span><span class="m">3</span><span class="w"> </span>etcdctl<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--endpoints<span class="o">=</span>https://127.0.0.1:2379<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--cacert<span class="o">=</span>/etc/kubernetes/pki/etcd/ca.crt<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>--cert<span class="o">=</span>/etc/kubernetes/pki/etcd/server.crt<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span>--key<span class="o">=</span>/etc/kubernetes/pki/etcd/server.key<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>snapshot<span class="w"> </span>save<span class="w"> </span>/backup/etcd-snapshot.db
+</span></code></pre></div>
+<p><strong>恢复</strong>：① 临时移走 <code>/etc/kubernetes/manifests/kube-apiserver.yaml</code>（及 <code>etcd.yaml</code>）停止静态 Pod；② 执行 <code>ETCDCTL_API=3 etcdctl snapshot restore /backup/etcd-snapshot.db --data-dir=/var/lib/etcd-restore</code>；③ 更新 <code>etcd.yaml</code> 的 <code>volumes.hostPath.path</code> 指向新目录（或备份旧 <code>/var/lib/etcd</code> 后替换）；④ 放回 manifest 等待 kubelet 重建；⑤ 用 <code>kubectl get nodes,pods -A</code> 验证恢复成功（配套 <a href="../../manual/18-cluster-maintenance/">实验 18</a>）。</p>
+<p><strong>5. 2 小时 17 道题，你在第 6 题（权重 4%）已经卡了 12 分钟还没查出来，应该怎么办？</strong></p>
+<p><strong>立即 Mark 标记并果断跳过</strong>！平均每题预算仅约 7 分钟，为一道 4% 的题继续恋战会挤占后面高权重题（例如 8%–10% 的故障排查与 etcd 题）的时间，极易导致整体崩盘（§25.4.4）。正确做法是先保住已做的部分配置（Partial Credit），把所有高把握题稳稳拿完后，利用剩余时间再回来攻坚。</p>
+<p><strong>6. 列出 6 个 <strong>Kubernetes v1.37/v1.38（含 Helm v4）与旧版教程</strong>的关键语法/生态差异。</strong></p>
+<p>① <code>kubectl exec -it pod -- bash</code> 必须使用 <code>--</code> 分隔命令；② <code>kubectl autoscale --cpu=60%</code> 替代已弃用的 <code>--cpu-percent</code>；③ <code>kubectl run</code> 不再支持 <code>--requests/--limits</code> 且只创建裸 Pod；④ <code>kubectl create token &lt;sa&gt;</code> 取代查询长期 SA Token Secret；⑤ <code>kubectl</code> 流式命令在 v1.38 默认且强制使用 <strong>WebSockets</strong>，<code>kuberc</code> 正式 GA；⑥ 社区 <code>ingress-nginx</code> 已于 2026-03 归档退役，转向 <strong>Gateway API</strong>；Helm v4 将 <code>--atomic</code>/<code>--force</code> 重命名为 <code>--rollback-on-failure</code>/<code>--force-replace</code>，且 <code>helm registry login</code> 仅接受纯域名（§25.5.1）。</p>
+<p><strong>7. 【CKAD 场景】不用 Service Mesh 或 Gateway API，如何仅用 Kubernetes 原生 <code>Deployment</code> 和 <code>Service</code> 实现 <strong>80% / 20% 金丝雀分流</strong>，以及</strong>零停机蓝绿切换<strong>？切换前后如何快速验证？</strong></p>
+<p>① <strong>原生金丝雀（80% / 20%）</strong>：创建稳定版（<code>app: web, version: v1</code>）与金丝雀版（<code>app: web, version: v2</code>）两个 Deployment，副本数分别设为 <strong>4</strong> 与 <strong>1</strong>；<code>Service</code> 的 <code>spec.selector</code> <strong>只匹配公共标签 <code>app: web</code></strong>（不包含 <code>version</code>），kube-proxy 会按 EndpointSlice 中的 5 个 Pod 均匀轮询，近似实现 80% / 20% 分流。
+② <strong>零停机蓝绿切换</strong>：两套 Deployment 均带 <code>app: web</code> 且各自区分 <code>version: blue</code> / <code>version: green</code>；<code>Service</code> 的 <code>selector</code> 初始设为 <code>app: web, version: blue</code>。确认 <code>green</code> 全部 Pod 通过就绪探针后，执行：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kubectl<span class="w"> </span>patch<span class="w"> </span>svc<span class="w"> </span>web-svc<span class="w"> </span>-p<span class="w"> </span><span class="s1">'{"spec":{"selector":{"app":"web","version":"green"}}}'</span>
+</span></code></pre></div>
+<p>③ <strong>验证方法</strong>：切换前后分别查看 <code>kubectl get endpointslice -l kubernetes.io/service-name=web-svc</code> 确认后端 Pod IP 集合已整体切换，再用临时 Pod 多次 <code>curl</code> 服务地址核对响应版本比例（配套 <a href="../../manual/05-workload-controllers/">实验 05</a> 与 §25.7.3 卡 4）。</p>
+<p><strong>8. 【CKAD 场景】为什么把 <code>capabilities.add: ["SYS_TIME"]</code> 写在 Pod 级 <code>spec.securityContext</code> 会直接报错？另外请写出一条 <code>kubectl create ingress</code> 命令，在 <code>prod</code> 命名空间创建使用 <code>traefik</code> 类的 TLS Ingress：将 <code>app.example.com/api</code>（<code>Prefix</code>）转发至 <code>api-svc:8080</code>、<code>/health</code>（<code>Exact</code>）转发至 <code>health-svc:80</code>，证书 Secret 名为 <code>app-tls</code>。</strong></p>
+<p>① <strong>报错原因</strong>：Linux 内核能力（<code>capabilities</code>）与 <code>allowPrivilegeEscalation</code>、<code>readOnlyRootFilesystem</code> 一样属于<strong>容器级独占字段</strong>，只能在 <code>spec.containers[].securityContext</code> 中定义；Pod 级 <code>spec.securityContext</code> 仅支持 <code>runAsUser</code>、<code>runAsGroup</code>、<code>fsGroup</code>、<code>runAsNonRoot</code> 等共享用户/卷权限字段（§25.7.3 卡 7）。
+② <strong>命令速写</strong>（路径末尾带 <code>*</code> 生成 <code>Prefix</code>，不带 <code>*</code> 生成 <code>Exact</code>）：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kubectl<span class="w"> </span>create<span class="w"> </span>ingress<span class="w"> </span>web-ing<span class="w"> </span>-n<span class="w"> </span>prod<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--class<span class="o">=</span>traefik<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--rule<span class="o">=</span><span class="s2">"app.example.com/api*=api-svc:8080,tls=app-tls"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>--rule<span class="o">=</span><span class="s2">"app.example.com/health=health-svc:80"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>--dry-run<span class="o">=</span>client<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w"> </span>&gt;<span class="w"> </span>web-ing.yaml
+</span></code></pre></div>
+<p>生成后检查 <code>apiVersion: networking.k8s.io/v1</code>、<code>spec.ingressClassName: traefik</code>、<code>spec.tls[].secretName: app-tls</code> 及 <code>pathType</code> 是否准确，确认无误再 <code>kubectl apply -f web-ing.yaml</code>（配套 <a href="../../manual/10-gateway-ingress-networkpolicy/">实验 10</a> 与 §25.7.3 卡 8）。</p>
+<h2 id="26-cks-20262027">第 26 章 CKS 安全专家考试指南与攻防速查（2026/2027 新版大纲）<a class="headerlink" href="#26-cks-20262027" title="Permanent link">&para;</a></h2>
+<p><strong>1. 【考场规则】2026 年 6 月 18 日起，Linux Foundation 的 CARE 政策为 CKS 持证者带来了什么变化？在 CKS 考试浏览器中，为什么不应直接手敲打开 <code>trivy.dev</code> 或 <code>apparmor.net</code>？</strong></p>
+<p>自 <strong>2026 年 6 月 18 日</strong>起，通过或续期 <strong>CKS</strong> 会通过 CARE 政策自动顺延/恢复历史已取得的 <strong>CKA</strong> 有效期（同时级联续期 KCSA 与 KCNA，但不追溯 2026-06-18 之前通过的 CKS）。在 PSI 远程桌面中，Trivy、AppArmor 等工具文档并未无条件列入全局基础白名单（全局基础清单为 <code>kubernetes.io/docs</code>、<code>kubernetes.io/blog</code>、<code>falco.org/docs</code>、<code>bom</code> CLI 文档、<code>etcd.io/docs</code>、<code>ingress-nginx</code> 遗留文档、<code>docs.cilium.io</code> 与 <code>istio.io/latest/docs</code>），<strong>只有在题面 Quick Reference 框内明确给出了链接才可访问</strong>，擅自打开未授权外链可能触发监考违规警告（§26.1.1、§26.1.2）。</p>
+<p><strong>2. 【etcd 加密】配置 <code>EncryptionConfiguration</code> 时，为什么 <code>identity: {}</code> 必须放在 <code>providers</code> 列表的最后一位？开启加密并重启 <code>kube-apiserver</code> 后，存量已创建的 Secret 会自动加密吗？</strong></p>
+<p>Kubernetes API Server 在<strong>写入</strong> Secret 时总是使用 <code>providers</code> 列表的<strong>第一位</strong>（即 <code>aescbc</code>）；在<strong>读取</strong> Secret 时则按列表顺序逐个尝试解密。把 <code>identity: {}</code> 放最后，既能保证新写入的数据全部加密，又能兜底读取尚未重新加密的历史明文 Secret；若误把 <code>identity: {}</code> 放第一位，所有新建 Secret 将继续以明文落盘。开启配置重启后<strong>存量 Secret 不会自动重新加密</strong>，必须执行 <code>kubectl get secrets -A -o json | kubectl replace -f -</code> 全量触发重写（§26.3 卡 7）。</p>
+<p><strong>3. 【静态 Pod 急救】你修改 <code>/etc/kubernetes/manifests/kube-apiserver.yaml</code> 加入 <code>ImagePolicyWebhook</code> 后，<code>kubectl get nodes</code> 立刻报错 <code>connection refused 6443</code>。写出你的 3 步急救命令，并说明为什么绝对不能把备份文件放在 <code>/etc/kubernetes/manifests/</code> 里。</strong></p>
+<p>急救 3 步：① <code>crictl ps -a | grep kube-apiserver</code> 找到最新退出的容器 ID；② <code>crictl logs --tail=40 &lt;CONTAINER_ID&gt;</code> 读取精确参数、YAML 缩进或挂载路径报错；③ 若 2 分钟内无法定位，立即 <code>cp /tmp/apiserver.yaml.bak /etc/kubernetes/manifests/kube-apiserver.yaml</code> 回滚恢复。不能把 <code>.bak</code> 备份留在 <code>/etc/kubernetes/manifests/</code> 的原因是 <strong>kubelet 会扫描该目录下全部文件并试图创建同名冲突的第二个静态 Pod</strong>，引发持续重启或异常（§26.4.2）。</p>
+<p><strong>4. 【网络与元数据防护】写出两条独立场景的要点：① 如何通过 <code>NetworkPolicy</code> 仅阻断 <code>prod</code> 命名空间内所有 Pod 访问云元数据端点 <code>169.254.169.254/32</code>，同时放行其他出站流量？② 如何验证某个容器确实跑在 gVisor <code>runsc</code> 沙箱中？</strong></p>
+<p>① 在 <code>prod</code> 命名空间创建 <code>NetworkPolicy</code>，<code>spec.podSelector: {}</code>、<code>policyTypes: ["Egress"]</code>，在 <code>egress[].to[].ipBlock</code> 中设置 <code>cidr: 0.0.0.0/0</code> 并通过 <code>except: ["169.254.169.254/32"]</code> 精确排除元数据地址（§26.3 卡 2）。② 在 Pod 上指定 <code>spec.runtimeClassName: gvisor</code> 后，执行 <code>kubectl exec &lt;pod&gt; -- dmesg</code>（应出现 <code>Starting gVisor</code> 字样）或检查 <code>uname -r</code> 返回的内核标识不同于宿主机内核（§26.3 卡 6）。</p>
+<p><strong>5. 【供应链与准入】在 <code>ImagePolicyWebhook</code> 的 <code>admission_config.yaml</code> 中，若题面要求“当外部镜像扫描后端不可达时必须拒绝创建 Pod”，应如何设置？此外还必须在 <code>kube-apiserver.yaml</code> 中同步哪三处配置？</strong></p>
+<p>必须在 <code>admission_config.yaml</code> 中将 <code>defaultAllow</code> 显式设为 <strong><code>false</code></strong>（fail-closed 模式，后端超时或异常时默认拒绝）。在 <code>kube-apiserver.yaml</code> 中须同步三处：① <code>--enable-admission-plugins</code> 追加 <code>ImagePolicyWebhook</code>（保留 <code>NodeRestriction</code>）；② 新增 <code>--admission-control-config-file=/etc/kubernetes/epconfig/admission_config.yaml</code>；③ 新增 <code>volumes</code> 与 <code>volumeMounts</code> 将宿主机配置目录（含 <code>admission_config.yaml</code>、<code>kubeconfig.yaml</code> 及证书文件）只读挂载至容器内相同路径（§26.3 卡 9）。</p>
+<p><strong>6. 【运行时取证与审计】在 <code>Audit Policy</code> 中，为什么对 <code>secrets</code> 资源通常只配置 <code>level: Metadata</code> 而禁止设为 <code>RequestResponse</code>？发现节点上某个容器行为异常后，请说出从 <code>crictl</code> 定位到系统调用分析的 4 步取证链路。</strong></p>
+<p><code>RequestResponse</code> 会将 HTTP 请求体与响应体完整写入 <code>audit.log</code>，对 <code>secrets</code> 开启此级别会导致明文/Base64 凭据直接暴露在日志系统和下游采集链路中，违背最小暴露原则；因此应使用 <code>Metadata</code> 仅记录“谁、何时、对哪个 Secret 执行了什么动词”（§26.3 卡 10）。4 步取证链路：① <code>crictl ps</code> 定位可疑容器 ID 并用 <code>crictl inspect &lt;id&gt; | jq '.info.pid'</code> 获取宿主机 PID；② 查 <code>/proc/&lt;PID&gt;/exe</code>、<code>/proc/&lt;PID&gt;/cmdline</code> 与 <code>/proc/&lt;PID&gt;/environ</code> 排查伪装进程；③ 用 <code>lsof -p &lt;PID&gt;</code> 查看打开的文件与 Socket 外联；④ 用 <code>strace -f -p &lt;PID&gt; -e trace=openat,connect</code> 抓实时系统调用，固定证据后再删 Pod 或缩容 Deployment 止损。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../GLOSSARY/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 全书术语表">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                全书术语表
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 · CC BY-NC-ND 4.0 · Kubernetes 容器云原生实战课程
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/cloudzun/k8s-course" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.instant.progress", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.path", "navigation.footer", "navigation.top", "navigation.sections", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@11/dist/mermaid.min.js"></script>
+      
+        <script src="../../assets/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

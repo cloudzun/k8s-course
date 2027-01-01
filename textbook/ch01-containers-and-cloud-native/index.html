@@ -1,0 +1,5382 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="v4.0 · 26 章教材 + 23 组实验 + 一源双出课件 · CKA + CKAD + CKS 三证合一 · 适配 Kubernetes v1.38 / Gateway API / Traefik / Helm v4">
+      
+      
+      
+        <link rel="canonical" href="https://k8s.huaqloud.com/textbook/ch01-containers-and-cloud-native/">
+      
+      
+        <link rel="prev" href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/">
+      
+      
+        <link rel="next" href="../ch02-kubernetes-overview-and-architecture/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>第 1 章 容器与云原生基础 - Kubernetes 容器云原生实战课程</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-header__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kubernetes 容器云原生实战课程
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第 1 章 容器与云原生基础
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo"  aria-label="切换深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="light-blue"  aria-label="切换浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  课程大纲
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  教材
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-tabs__link">
+          
+  
+  
+  实验手册
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../slides/ch01/" class="md-tabs__link">
+          
+  
+  
+  网页课件
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../COURSE-OUTLINE/" class="md-tabs__link">
+          
+  
+  
+  速查与备考
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-nav__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    Kubernetes 容器云原生实战课程
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    课程大纲
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    教材
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一、基础与容器构建
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    一、基础与容器构建
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 容器技术原理
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1 容器技术原理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.1 从物理机、虚拟机到容器
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#112-namespaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.2 命名空间（Namespaces）：隔离“看得见”
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#113-cgroups-v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.3 cgroups v2：限制“能用多少”
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1.3 cgroups v2：限制“能用多少”">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cgroups-v1-v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgroups v1 的历史包袱与 v2 的统一革新
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cgroups-v2-k8s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgroups v2 核心控制文件速查（对照 K8s 资源模型）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#114-overlayfs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.4 镜像分层与 OverlayFS（写时复制）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#115-oci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.5 OCI 标准与完整运行时调用链路 ⭐
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-oci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 OCI 镜像构建、优化与工具链
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.2 OCI 镜像构建、优化与工具链">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#121" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.1 三大核心概念
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#122-nerdctl-buildkitd-docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.2 独立守护进程构建路线：nerdctl + buildkitd 与 docker 对照
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#123-cli-docker-nerdctl-crictl-ctr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.3 运行时 CLI 工具对照：docker / nerdctl / crictl / ctr
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#124-dockerfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.4 Dockerfile 核心编写要点与指令缓存优化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#125-root-cks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.5 多阶段构建与非 root 极简镜像原则（CKS 瘦身核心）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#126-oci-tar-containerd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.6 OCI 镜像归档导出（tar）与离线导入 containerd
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 容器化的价值与单机痛点
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.3 容器化的价值与单机痛点">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#131" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3.1 为什么现代研发普遍采用容器化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#132" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3.2 单机容器的七大生产痛点（编排器为何诞生）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-cloud-native" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 云原生（Cloud Native）与现代生态全景
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.4 云原生（Cloud Native）与现代生态全景">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#141" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4.1 云原生的定义与五大支柱
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#142-cncf-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4.2 现代 CNCF 云原生全景图（2026 课程对齐版）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 容器编排器选型对比：为什么 Kubernetes 胜出
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch02-kubernetes-overview-and-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch03-cluster-installation-and-configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    二、工作负载与配置
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    二、工作负载与配置
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch04-pod-and-containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch06-scheduling-and-pod-placement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch07-autoscaling-and-resource-governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch08-configuration-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    三、网络与存储
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    三、网络与存储
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch09-internal-networking-service-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch10-gateway-ingress-and-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    四、安全基础
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    四、安全基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    五、CKS 安全专家进阶
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    五、CKS 安全专家进阶
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch14-cluster-security-hardening-and-cis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch15-os-kernel-sandbox-and-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch17-runtime-security-and-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    六、集群运维与排障
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    六、集群运维与排障
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch18-cluster-maintenance-and-api-migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch19-observability-monitoring-logging-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch20-troubleshooting-and-reliability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    七、交付与平台扩展
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    七、交付与平台扩展
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch22-crd-operator-and-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    八、综合、AI 与三证冲刺
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    八、综合、AI 与三证冲刺
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch23-comprehensive-practical-wordpress/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch24-ai-workloads-dra-and-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch25-cka-ckad-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch26-cks-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验手册
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    实验手册
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验镜像清单
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/01-container-image-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 01 容器镜像构建与 OCI 归档
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/03-cluster-installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 03 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/04-pod/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 04 Pod 与多容器协作
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 05 工作负载控制器与原生发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/06-resource-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 06 集群资源调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/07-autoscaling-and-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 07 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/08-configmap-and-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 08 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/09-service-and-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 09 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/10-gateway-ingress-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 11 持久化存储
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 12 认证、授权与 Headlamp 可视化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 13 准入控制（PSA / CEL）与容器安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/14-cluster-security-hardening/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 14 集群安全加固、静态加密与审计日志
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/15-os-kernel-sandbox-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 15 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 16 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/17-runtime-security-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 17 运行时威胁检测与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/18-cluster-maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 18 集群维护、升级与 API 迁移
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/19-observability-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 19 生产可观测性（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/20-troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 20 故障排查与可靠性演练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 21 Helm v4 与 Kustomize 交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/22-crd-operator-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 22 平台扩展（CRD / Operator）与 GitOps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/23-wordpress-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 23 综合演练：WordPress 应用发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/24-ai-dra-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 24 AI 算力与异构调度（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    网页课件
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    网页课件
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch09/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch15/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch16/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch17/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch18/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch19/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch21/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    速查与备考
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    速查与备考
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COURSE-OUTLINE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材↔实验映射
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GLOSSARY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    全书术语表
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../%E6%80%9D%E8%80%83%E9%A2%98%E5%8F%82%E8%80%83%E7%AD%94%E6%A1%88/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    思考题参考答案
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 容器技术原理
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1 容器技术原理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.1 从物理机、虚拟机到容器
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#112-namespaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.2 命名空间（Namespaces）：隔离“看得见”
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#113-cgroups-v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.3 cgroups v2：限制“能用多少”
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1.3 cgroups v2：限制“能用多少”">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cgroups-v1-v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgroups v1 的历史包袱与 v2 的统一革新
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cgroups-v2-k8s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgroups v2 核心控制文件速查（对照 K8s 资源模型）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#114-overlayfs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.4 镜像分层与 OverlayFS（写时复制）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#115-oci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1.5 OCI 标准与完整运行时调用链路 ⭐
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-oci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 OCI 镜像构建、优化与工具链
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.2 OCI 镜像构建、优化与工具链">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#121" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.1 三大核心概念
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#122-nerdctl-buildkitd-docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.2 独立守护进程构建路线：nerdctl + buildkitd 与 docker 对照
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#123-cli-docker-nerdctl-crictl-ctr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.3 运行时 CLI 工具对照：docker / nerdctl / crictl / ctr
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#124-dockerfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.4 Dockerfile 核心编写要点与指令缓存优化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#125-root-cks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.5 多阶段构建与非 root 极简镜像原则（CKS 瘦身核心）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#126-oci-tar-containerd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2.6 OCI 镜像归档导出（tar）与离线导入 containerd
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 容器化的价值与单机痛点
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.3 容器化的价值与单机痛点">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#131" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3.1 为什么现代研发普遍采用容器化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#132" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3.2 单机容器的七大生产痛点（编排器为何诞生）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-cloud-native" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 云原生（Cloud Native）与现代生态全景
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.4 云原生（Cloud Native）与现代生态全景">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#141" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4.1 云原生的定义与五大支柱
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#142-cncf-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4.2 现代 CNCF 云原生全景图（2026 课程对齐版）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-kubernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 容器编排器选型对比：为什么 Kubernetes 胜出
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="导航栏" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    首页
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    教材
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    一、基础与容器构建
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="1">第 1 章 容器与云原生基础<a class="headerlink" href="#1" title="Permanent link">&para;</a></h1>
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">OCI v1.1 · cgroup v2 · containerd 2.4.x</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value k8s-meta-badges"><span class="k8s-cert-badge k8s-cert-badge--core">Core</span><span class="k8s-cert-badge k8s-cert-badge--ckad">CKAD</span><span class="k8s-cert-badge k8s-cert-badge--cks">CKS</span></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">4 学时（理论 2.5h + 镜像构建实验 1.5h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value">无（课程起点，建议熟悉 Linux 基础命令）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/01-container-image-build/">实验 01 容器镜像构建与 OCI 归档实战</a>（衔接 <a href="../../manual/03-cluster-installation/">实验 03</a>）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKAD 域 1（20%）/ CKS 域 5（最小化镜像）· CKA 前置底座</span></div>
+</div>
+
+<blockquote>
+<p>本章是整门课程的技术地基：在进入 Kubernetes（第 2 章）之前，先把“容器到底是什么、它靠 Linux 内核哪些机制隔离与限额、OCI 运行时链路如何分层解耦、如何按生产与安全标准构建极简 OCI 镜像、为什么单机容器扛不住生产规模、以及云原生生态为何收敛到 Kubernetes”一次讲透。全文统一对齐现代 Linux <strong>cgroup v2</strong>、<strong>containerd 2.4.x</strong> 与 <strong>Kubernetes v1.38</strong> 基线。</p>
+</blockquote>
+<h2 id="_1">学习目标<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>学完本章，你应该能够：</p>
+<ol>
+<li>准确说明虚拟机与容器的本质差异，并解释 Linux <strong>Namespaces（隔离）</strong> 与 <strong>cgroups v2（限额）</strong> 的底层协作原理</li>
+<li>解释镜像分层与 <strong>OverlayFS（写时复制）</strong> 机制，说清“容器为什么默认无持久化”及指令分层缓存优化原则</li>
+<li>完整画出 <strong>OCI 运行时调用链路</strong>（<code>kubelet</code> → CRI → <code>containerd</code> → <code>containerd-shim-runc-v2</code> → <code>runc</code> → Linux 内核），并说明每一层的解耦价值</li>
+<li>掌握 <strong>独立守护进程构建路线</strong>（<code>nerdctl</code> + <code>buildkitd</code> 为主线，<code>docker</code> / <code>dockerd</code> 等价对照），并能清晰区分 <code>docker</code> / <code>nerdctl</code> / <code>crictl</code> / <code>ctr</code> 的职责与命名空间边界</li>
+<li>按 <strong>CKAD 域 1</strong> 与 <strong>CKS 域 5</strong> 要求编写与优化 Dockerfile：利用指令缓存与 <code>.dockerignore</code>、实施<strong>多阶段构建（Multi-stage Build）</strong>、坚持<strong>非 root 数字 UID 运行</strong>与 <strong>Distroless / Alpine 极简镜像</strong>原则，并完成 OCI 镜像归档导出（tar）与导入 <code>containerd</code>（<code>k8s.io</code> 命名空间）</li>
+<li>分析容器化应用在<strong>单机场景</strong>下的七大生产痛点，说明“为什么必须引入编排器”</li>
+<li>阐述云原生定义、现代 CNCF 全景核心层次，并对比 Kubernetes / Docker Swarm / Apache Mesos / HashiCorp Nomad，给出编排器选型逻辑</li>
+</ol>
+<hr />
+<h2 id="11">1.1 容器技术原理<a class="headerlink" href="#11" title="Permanent link">&para;</a></h2>
+<h3 id="111">1.1.1 从物理机、虚拟机到容器<a class="headerlink" href="#111" title="Permanent link">&para;</a></h3>
+<p>应用部署形态演进了三代：<strong>物理机部署</strong>（资源浪费、环境耦合）→ <strong>虚拟机部署（VM）</strong>（Hypervisor 虚拟整套硬件与 Guest OS，隔离强但沉重）→ <strong>容器部署</strong>（共享宿主机内核，轻量高效）。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">维度</th>
+<th style="text-align: left;">虚拟机（VM）</th>
+<th style="text-align: left;">容器（Container）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">隔离级别</td>
+<td style="text-align: left;">硬件级（Hypervisor 虚拟 CPU/内存/网卡）</td>
+<td style="text-align: left;">操作系统级（共享宿主机 Linux 内核）</td>
+</tr>
+<tr>
+<td style="text-align: left;">每个实例体积</td>
+<td style="text-align: left;">完整 Guest OS + 应用（GB 级）</td>
+<td style="text-align: left;">仅应用 + 运行时依赖（MB 级）</td>
+</tr>
+<tr>
+<td style="text-align: left;">启动速度</td>
+<td style="text-align: left;">分钟级（需引导 OS 内核）</td>
+<td style="text-align: left;">毫秒至秒级（本质是启动一个进程）</td>
+</tr>
+<tr>
+<td style="text-align: left;">部署密度</td>
+<td style="text-align: left;">低（单台物理机通常几十个）</td>
+<td style="text-align: left;">高（单台物理机可达数百个）</td>
+</tr>
+<tr>
+<td style="text-align: left;">性能损耗</td>
+<td style="text-align: left;">存在虚拟化 I/O 与调度开销</td>
+<td style="text-align: left;">接近宿主机原生性能</td>
+</tr>
+<tr>
+<td style="text-align: left;">安全边界</td>
+<td style="text-align: left;">强（独立的内核与硬件抽象）</td>
+<td style="text-align: left;">相对较弱（共享内核，需叠加加固）</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>flowchart TB
+    subgraph VM_ARCH["虚拟机架构（每实例一套 Guest OS）"]
+        V_HW["物理硬件 Infrastructure"]
+        V_HYP["Hypervisor（KVM / VMware）"]
+        V_G1["Guest OS 1 + App A"]
+        V_G2["Guest OS 2 + App B"]
+        V_HW --&gt; V_HYP
+        V_HYP --&gt; V_G1
+        V_HYP --&gt; V_G2
+    end
+
+    subgraph CT_ARCH["容器架构（共享宿主机 Linux 内核）"]
+        C_HW["物理硬件 / 云主机"]
+        C_OS["宿主机 Linux 内核（Namespaces + cgroups v2）"]
+        C_RT["容器运行时（containerd + runc）"]
+        C_A["容器 A\nApp A + 依赖"]
+        C_B["容器 B\nApp B + 依赖"]
+        C_HW --&gt; C_OS --&gt; C_RT
+        C_RT --&gt; C_A
+        C_RT --&gt; C_B
+    end
+
+    style VM_ARCH fill:#F5F5F5,stroke:#666666,stroke-width:1.5px
+    style CT_ARCH fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style C_A fill:#E8F8E8,stroke:#5BA85B
+    style C_B fill:#E8F8E8,stroke:#5BA85B
+    style V_G1 fill:#FFF3E0,stroke:#E08A3C
+    style V_G2 fill:#FFF3E0,stroke:#E08A3C</code></pre>
+<blockquote>
+<p>读图要点：容器<strong>没有自己的内核</strong>，也不虚拟硬件——它只是宿主机上<strong>一组受 Linux 内核严格约束与隔离的普通进程</strong>。在宿主机上执行 <code>ps -ef</code>，你甚至能直接看到容器里正在运行的应用进程。</p>
+</blockquote>
+<div class="admonition abstract">
+<p class="admonition-title">核心认知</p>
+<p>容器不是“迷你虚拟机”。它之所以又轻又快，是因为把隔离交给了内核的 <strong>Namespaces</strong>、把限额交给了内核的 <strong>cgroups v2</strong>、把打包交给了<strong>镜像分层（OverlayFS）</strong>——三者共同构成现代容器的“铁三角”。</p>
+</div>
+<h3 id="112-namespaces">1.1.2 命名空间（Namespaces）：隔离“看得见”<a class="headerlink" href="#112-namespaces" title="Permanent link">&para;</a></h3>
+<p>Linux <strong>Namespaces（命名空间）</strong> 决定了一个进程<strong>能看到哪些系统资源</strong>。创建容器时，内核为它建立独立的命名空间视图，使容器内的进程“误以为”自己独占了一台完整的 Linux 服务器：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">命名空间</th>
+<th style="text-align: center;">内核标志</th>
+<th style="text-align: left;">隔离内容</th>
+<th style="text-align: left;">容器内的视角</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>PID</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWPID</code></td>
+<td style="text-align: left;">进程编号树</td>
+<td style="text-align: left;">应用进程自己是 PID 1，看不到宿主机及其他容器进程</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Mount</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWNS</code></td>
+<td style="text-align: left;">文件系统挂载点</td>
+<td style="text-align: left;">只看到镜像构造的独立根文件系统 <code>/</code>（配合 <code>pivot_root</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Network</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWNET</code></td>
+<td style="text-align: left;">网络栈（网卡/IP/路由/端口）</td>
+<td style="text-align: left;">拥有独立的 <code>eth0</code>、IP 地址、iptables 规则与端口空间</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>UTS</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWUTS</code></td>
+<td style="text-align: left;">主机名与域名</td>
+<td style="text-align: left;">拥有独立的 <code>hostname</code>（K8s 中默认为 Pod 名）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>IPC</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWIPC</code></td>
+<td style="text-align: left;">进程间通信</td>
+<td style="text-align: left;">独立的共享内存、信号量与消息队列</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>User</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWUSER</code></td>
+<td style="text-align: left;">用户与用户组 ID 映射</td>
+<td style="text-align: left;">支持将容器内 UID 0（root）映射为宿主机普通非特权 UID</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Cgroup</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWCGROUP</code></td>
+<td style="text-align: left;">cgroup 根视图</td>
+<td style="text-align: left;">进程看到的 <code>/proc/self/cgroup</code> 被限定在自身子树内</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Time</strong></td>
+<td style="text-align: center;"><code>CLONE_NEWTIME</code></td>
+<td style="text-align: left;">单调时钟/启动时间（内核 5.6+）</td>
+<td style="text-align: left;">独立的系统运行时钟偏移</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>关键洞察</strong>：第 2 章与第 4 章要讲的 <strong>Pod</strong>，本质上是让多个容器<strong>共享</strong>同一个 Network / IPC / UTS 命名空间（以及可选的 PID 命名空间），从而既保持独立镜像与文件系统（Mount NS），又能通过 <code>localhost</code> 零开销协同。</p>
+</blockquote>
+<h3 id="113-cgroups-v2">1.1.3 cgroups v2：限制“能用多少”<a class="headerlink" href="#113-cgroups-v2" title="Permanent link">&para;</a></h3>
+<p>如果说 Namespaces 解决了“相互看不见”，<strong>cgroups（Control Groups，控制组）</strong> 则解决“相互不抢资源”。它把进程分组管理，精确限制每组进程对 CPU、内存、I/O 与进程数的消耗。</p>
+<h4 id="cgroups-v1-v2">cgroups v1 的历史包袱与 v2 的统一革新<a class="headerlink" href="#cgroups-v1-v2" title="Permanent link">&para;</a></h4>
+<p>早期 Linux（如 CentOS 7）使用 <strong>cgroups v1</strong>，每种资源（cpu、memory、blkio 等）各建一棵独立的层级树。这导致一个进程可能同时位于多棵结构不一致的树中，不仅<strong>跨资源协同极其困难</strong>（例如写回脏页的磁盘 I/O 无法准确归账到对应的内存 cgroup），而且 <code>cpu</code> 与 <code>cpuacct</code> 等控制器职责重叠，运维排障痛点频出。</p>
+<p>现代 Linux 发行版（Ubuntu 22.04/24.04、Debian 12、RHEL 9+）及 <strong>Kubernetes v1.38</strong> 已全面采用 <strong>cgroups v2</strong>（v1 在 K8s v1.35+ 逐步进入弃用/淘汰通道，生产新集群应统一强制 cgroups v2）：</p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph V1["cgroups v1（多棵独立层级树 · 已过时）"]
+        V1_CPU["cpu 树\n（独立分层）"]
+        V1_MEM["memory 树\n（独立分层）"]
+        V1_IO["blkio 树\n（难以与 memory 关联）"]
+    end
+
+    subgraph V2["cgroups v2（单一统一层级树 Unified Hierarchy）"]
+        ROOT["/sys/fs/cgroup"]
+        SYS["system.slice\n（kubelet / containerd）"]
+        KUBE["kubepods.slice\n（统一管理 cpu / memory / io / pids）"]
+        POD1["kubepods-burstable.slice\n└─ Pod A（cgroup 属性同目录声明）"]
+        POD2["kubepods-guaranteed.slice\n└─ Pod B（独立 OOM 组与权重）"]
+        ROOT --&gt; SYS
+        ROOT --&gt; KUBE
+        KUBE --&gt; POD1
+        KUBE --&gt; POD2
+    end
+
+    style V1 fill:#FDECEA,stroke:#D94F4F
+    style V2 fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style ROOT fill:#E8F4FD,stroke:#4A90D9
+    style KUBE fill:#E8F4FD,stroke:#4A90D9</code></pre>
+<blockquote>
+<p>读图要点：在 cgroups v2 中，一个进程<strong>只属于统一树里的唯一节点</strong>，该节点下同时通过 <code>cgroup.controllers</code> 开启 <code>cpu</code>、<code>memory</code>、<code>io</code>、<code>pids</code> 控制，并由 <strong><code>systemd</code></strong>（Kubernetes 推荐的 <code>SystemdCgroup = true</code> 驱动）统一编排整棵树，彻底消除双头管理冲突。</p>
+</blockquote>
+<h4 id="cgroups-v2-k8s">cgroups v2 核心控制文件速查（对照 K8s 资源模型）<a class="headerlink" href="#cgroups-v2-k8s" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">控制文件（v2）</th>
+<th style="text-align: left;">对应 K8s 语义</th>
+<th style="text-align: left;">机制与作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>cpu.weight</code>（1–10000，默认 100）</td>
+<td style="text-align: left;"><code>resources.requests.cpu</code></td>
+<td style="text-align: left;">按权重比例分配空闲 CPU（替代 v1 的 <code>cpu.shares</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cpu.max</code>（<code>&lt;quota&gt; &lt;period&gt;</code>）</td>
+<td style="text-align: left;"><code>resources.limits.cpu</code></td>
+<td style="text-align: left;">硬性限制时间窗内的 CPU 最大配额；超限会被<strong>节流（throttling）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>memory.min</code> / <code>memory.low</code></td>
+<td style="text-align: left;"><code>requests.memory</code> / QoS 保护</td>
+<td style="text-align: left;">保护低水位内存不被回收或优先保护高优先级 Pod</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>memory.high</code></td>
+<td style="text-align: left;">软限流（v2 新增）</td>
+<td style="text-align: left;">触发温和内存回收与节流，减缓突增冲击</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>memory.max</code></td>
+<td style="text-align: left;"><code>resources.limits.memory</code></td>
+<td style="text-align: left;">硬性内存上限；超限触发内核 <strong>OOM Killer（SIGKILL，退出码 137）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>io.max</code></td>
+<td style="text-align: left;">存储 I/O 限速</td>
+<td style="text-align: left;">准确限制缓冲写回与直接 I/O 的吞吐/IOPS</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pids.max</code></td>
+<td style="text-align: left;">进程数上限</td>
+<td style="text-align: left;">防止容器内 fork 炸弹耗尽宿主机 PID 表</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>*.pressure</code>（PSI）</td>
+<td style="text-align: left;">可观测性（压力失速信息）</td>
+<td style="text-align: left;">实时统计因 CPU/内存/I/O 争抢导致的阻塞百分比，支撑更精准的驱逐与调度</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>教学记忆法</strong>：<strong>Namespaces 管“看不见”（隔离视图），cgroups v2 管“用多少”（资源配额与 PSI 观测）</strong>——在宿主机上查看 <code>/sys/fs/cgroup/</code>，执行 <code>stat -fc %T /sys/fs/cgroup/</code> 若输出 <code>cgroup2fs</code>，即确认系统已运行在 cgroups v2 模式下。</p>
+</blockquote>
+<h3 id="114-overlayfs">1.1.4 镜像分层与 OverlayFS（写时复制）<a class="headerlink" href="#114-overlayfs" title="Permanent link">&para;</a></h3>
+<p>容器镜像不是一个臃肿的整包磁盘文件，而是由多层<strong>只读文件系统层（Read-Only Layers）</strong>叠加而成的增量栈。Linux 内核通过联合文件系统 <strong>OverlayFS</strong> 将这些只读层与顶部的<strong>可写层（Container Layer）</strong>合并为一个统一的根文件系统视图：</p>
+<pre class="mermaid"><code>flowchart TB
+    MERGED["merged（容器内看到的统一根目录 / ）"]
+    UPPER["upperdir（容器可写层 · tmp/日志/运行写入）\n删除容器时随容器一并销毁！"]
+    WORK["workdir（OverlayFS 内核原子操作目录）"]
+    L3["lowerdir 层 3：应用二进制与配置（只读）"]
+    L2["lowerdir 层 2：依赖库与运行环境（只读）"]
+    L1["lowerdir 层 1：基础 OS 层（如 Debian / Alpine，只读）"]
+
+    UPPER --&gt; MERGED
+    WORK -. "内核辅助" .-&gt; MERGED
+    L3 --&gt; MERGED
+    L2 --&gt; L3
+    L1 --&gt; L2
+
+    style MERGED fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style UPPER fill:#FFF3E0,stroke:#E08A3C,stroke-width:1.5px
+    style WORK fill:#F5F5F5,stroke:#666666
+    style L3 fill:#E8F8E8,stroke:#5BA85B
+    style L2 fill:#E8F8E8,stroke:#5BA85B
+    style L1 fill:#E8F8E8,stroke:#5BA85B</code></pre>
+<blockquote>
+<p>读图要点：<strong>多个容器可零拷贝共享相同的只读 <code>lowerdir</code></strong>，大幅节省磁盘并加快启动速度；只有容器真正修改某个文件时，OverlayFS 才触发<strong>写时复制（Copy-on-Write，CoW）</strong>——先把该文件从只读层复制到 <code>upperdir</code> 可写层再修改。</p>
+</blockquote>
+<p><strong>镜像分层的三大工程推论</strong>：</p>
+<ol>
+<li><strong>为什么容器“默认无持久化”</strong>：运行期的所有新增/修改都落在最顶层的 <code>upperdir</code> 可写层；容器删除即可写层销毁，底层只读镜像层纹丝不动。因此数据库、日志等需要持久的数据必须挂载外部存储卷（第 4、10 章）。</li>
+<li><strong>为什么推荐多阶段构建（Multi-stage Build）与极简基础镜像</strong>：构建期编译器与源码留在构建阶段，最终产物只拷贝二进制到 <code>alpine</code> 或 <code>distroless</code> 运行镜像中——镜像从几百 MB 缩至十几 MB，既加快节点冷启动拉取速度，又大幅缩小安全漏洞攻击面。</li>
+<li><strong>为什么避免在镜像层中写入大临时文件后又删除</strong>：如果在 <code>RUN</code> 层 1 下载了 500MB 压缩包、在 <code>RUN</code> 层 2 执行 <code>rm</code> 删除，<strong>总镜像体积依然包含层 1 的 500MB</strong>（OverlayFS 只是在层 2 写入了一个 whiteout 标记遮蔽该文件）。正确做法是在同一条 <code>RUN</code> 指令内完成下载、解压与清理。</li>
+</ol>
+<h3 id="115-oci">1.1.5 OCI 标准与完整运行时调用链路 ⭐<a class="headerlink" href="#115-oci" title="Permanent link">&para;</a></h3>
+<p>如果 Docker 定义了一套私有格式、其他厂商各搞一套，容器生态很快就会四分五裂。为此，Docker、CoreOS、Google 等公司于 2015 年共同发起 <strong>OCI（Open Container Initiative，开放容器倡议）</strong>，现由 Linux 基金会托管。它包含三大开放规范：</p>
+<ul>
+<li><strong>Image Spec（镜像规范）</strong>：定义镜像的 tar 分层、配置文件 JSON 与 manifest 结构——<strong>任何工具构建的镜像都能被任何运行时拉取</strong>。</li>
+<li><strong>Runtime Spec（运行时规范）</strong>：定义容器运行配置（<code>config.json</code>）、Namespaces / cgroups 设定及生命周期钩子——<strong>规定了容器怎么在 Linux 上被创建和运行</strong>。</li>
+<li><strong>Distribution Spec（分发规范）</strong>：标准化镜像仓库（Registry）的 HTTP API（<code>pull</code> / <code>push</code> / 鉴权），让 Harbor、Docker Hub、GHCR、阿里云 ACR 等完全互通。</li>
+</ul>
+<p>在 Kubernetes 集群中，从 <code>kubelet</code> 下达“启动一个容器”到 Linux 内核真正跑起进程，并非直接调用 <code>docker</code>，而是经过一条职责清晰、逐层解耦的 <strong>CRI + OCI 调用链路</strong>：</p>
+<pre class="mermaid"><code>flowchart LR
+    KL["kubelet\n（节点代理）"] --&gt;|"CRI（gRPC）\nRunPodSandbox\nCreateContainer"| CTD["containerd 2.4.x\n（高层运行时\n管理镜像/存储/快照）"]
+    CTD --&gt;|"fork/exec\n每 Pod 一个"| SHIM["containerd-shim-runc-v2\n（垫片守护进程\n托管容器生命期）"]
+    SHIM --&gt;|"调用 OCI Runtime Spec\n（config.json）"| RUNC["runc\n（低层 OCI 运行时\n用完即退）"]
+    RUNC --&gt;|"clone / pivot_root\n写入 cgroup v2"| KERN["Linux 内核\n（容器进程 PID 1）"]
+
+    style KL fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style CTD fill:#E8F4FD,stroke:#4A90D9
+    style SHIM fill:#FFF3E0,stroke:#E08A3C
+    style RUNC fill:#E8F8E8,stroke:#5BA85B
+    style KERN fill:#F5F5F5,stroke:#666666</code></pre>
+<blockquote>
+<p>读图要点：<strong>链路每一层只干一件事，故障域彼此隔离</strong>——<code>kubelet</code> 只需讲标准的 CRI 协议，完全不绑定具体运行时实现。</p>
+</blockquote>
+<p><strong>为什么链路中间必须有 <code>containerd-shim-runc-v2</code> 垫片进程？</strong></p>
+<ol>
+<li><strong>避免“重启运行时 = 杀光业务容器”</strong>：<code>runc</code> 是一个一次性 CLI 工具，把容器进程拉起来后自己就退出了；如果让 <code>containerd</code> 守护进程直接托管所有容器进程，一旦升级或重启 <code>containerd</code>，整台节点上的容器都会失去父进程或中断 I/O。有了 <code>shim</code> 作为每个 Pod 独立的轻量父进程，<strong>升级/重启 <code>containerd</code> 时业务容器零中断继续运行</strong>。</li>
+<li><strong>托管 stdio 与退出码</strong>：<code>shim</code> 始终保持打开容器的标准输入输出管道（支撑 <code>kubectl logs</code> / <code>exec</code>），并在容器退出时可靠收集 Exit Code 上报给 <code>containerd</code> 与 <code>kubelet</code>。</li>
+<li><strong>无守护进程化切换</strong>：因为 <code>shim</code> 遵循标准接口，替换低层运行时非常容易——例如多租户安全场景下，只需把 <code>runc</code> 替换为 <code>kata-runtime</code>（轻量 VM）或 <code>runsc</code>（gVisor 用户态内核），上层 <code>kubelet</code> 和 <code>containerd</code> 几乎无需改造（第 3 章 §3.3 展开运行时选型）。</li>
+</ol>
+<div class="admonition abstract">
+<p class="admonition-title">核心认知</p>
+<p><strong>OCI 是“容器界的 USB 接口”</strong>。无论你用 <code>docker build</code>、<code>buildah</code>、<code>podman</code> 还是 <code>nerdctl</code> 构建镜像，只要遵守 OCI 规范，Kubernetes 中的 <code>containerd</code> / <code>CRI-O</code> 都能无缝拉取并运行。这也是第 3 章 Kubernetes v1.24 移除 <code>dockershim</code>、全面转向 <code>containerd</code> 的技术根源。</p>
+</div>
+<div class="admonition failure">
+<p class="admonition-title">真实生产排障微案例：容器疯狂写日志塞满可写层，触发整节点驱逐</p>
+<p><strong>现象</strong>：某在线订单服务刚上线新版本，3 小时后 <code>node-2</code> 上多个本来正常的无关 Pod 突然被标记为 <code>Evicted</code>，<code>kubectl describe node node-2</code> 显示 <code>DiskPressure: True</code>。
+<strong>根因</strong>：新版本将业务调试日志误输出到本地 <code>/var/log/app.log</code>（而非 <code>stdout</code>/<code>stderr</code>），文件持续写入容器 OverlayFS 的 <code>upperdir</code> 可写层，很快撑爆了宿主机 <code>/var/lib/containerd</code> 所在分区，触发 <code>kubelet</code> 磁盘压力驱逐机制。
+<strong>修复</strong>：① 清理异常 Pod 释放磁盘空间；② 按云原生规范将日志改为输出至 <code>stdout</code>/<code>stderr</code>（由节点级日志采集 Agent 统一收集并自动轮转）；③ 在 Pod 上配置 <code>ephemeral-storage</code> 的 <code>requests</code>/<code>limits</code>，限制单个容器滥用可写层容量。</p>
+</div>
+<hr />
+<h2 id="12-oci">1.2 OCI 镜像构建、优化与工具链<a class="headerlink" href="#12-oci" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p>本节直接对应 <strong>CKAD 域 1（Define, build and modify container images，权重 20%）</strong> 与 <strong>CKS 域 5（Minimize base image footprint，最小化镜像攻击面）</strong>。本课程生产与实验环境统一使用 <code>containerd 2.4.x</code> 作为 Kubernetes 运行时；在镜像构建路线上，采用<strong>“独立守护进程”模式</strong>：以 <strong><code>nerdctl</code> + <code>buildkitd</code></strong> 为主线，并同步给出 <strong><code>docker</code>（<code>dockerd</code>）</strong> 100% 等价命令对照。</p>
+</blockquote>
+<h3 id="121">1.2.1 三大核心概念<a class="headerlink" href="#121" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">概念</th>
+<th style="text-align: left;">形象类比</th>
+<th style="text-align: left;">技术本质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>镜像（Image）</strong></td>
+<td style="text-align: left;">只读安装包 / 软件模板</td>
+<td style="text-align: left;">符合 OCI Image Spec 的只读分层产物（应用 + 依赖 + 启动配置）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>容器（Container）</strong></td>
+<td style="text-align: left;">运行中的应用程序实例</td>
+<td style="text-align: left;">镜像叠加可写层 + Namespaces + cgroups v2 启动后的受控进程组</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>仓库（Registry）</strong></td>
+<td style="text-align: left;">企业应用商店</td>
+<td style="text-align: left;">符合 OCI Distribution Spec 的镜像存储与分发服务（Docker Hub / Harbor / ACR 等）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="122-nerdctl-buildkitd-docker">1.2.2 独立守护进程构建路线：<code>nerdctl + buildkitd</code> 与 <code>docker</code> 对照<a class="headerlink" href="#122-nerdctl-buildkitd-docker" title="Permanent link">&para;</a></h3>
+<p>在已经部署了 <code>containerd 2.4.x</code> 的 Kubernetes 节点上构建镜像，存在三种常见架构选型：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">构建方案</th>
+<th style="text-align: left;">守护进程与存储</th>
+<th style="text-align: left;">特点与适用场景</th>
+<th style="text-align: left;">选型决策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>nerdctl</code> + <code>buildkitd</code>（<code>containerd</code> worker）</strong></td>
+<td style="text-align: left;">独立 <code>buildkitd</code> 进程，直接复用节点 <code>containerd 2.4.x</code> 存储</td>
+<td style="text-align: left;">无需再装第二套重型 <code>dockerd</code>，与 Docker CLI 高度兼容，支持完整 BuildKit 缓存与多阶段构建</td>
+<td style="text-align: left;"><strong>本课程 K8s 节点主线推荐</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>docker</code> + <code>dockerd</code></strong></td>
+<td style="text-align: left;">独立 <code>dockerd</code> 守护进程（内置 BuildKit/Buildx），自管镜像存储</td>
+<td style="text-align: left;">开发者笔记本/独立 CI 机体验最成熟，但与节点 <code>containerd</code> 镜像库互不可见</td>
+<td style="text-align: left;"><strong>开发机 100% 等价对照</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>buildkitd</code>（<code>oci</code> worker）</strong></td>
+<td style="text-align: left;">独立 <code>buildkitd</code> 进程，自管 OCI 快照与 <code>runc</code></td>
+<td style="text-align: left;">不依赖 <code>containerd</code>，但无法复用节点本地已有 <code>containerd</code> 镜像作为 <code>FROM</code> 基础层</td>
+<td style="text-align: left;">仅适用于无 <code>containerd</code> 的纯构建容器</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么选择“独立守护进程”而非把构建器塞进业务节点运行时？</strong></p>
+<ol>
+<li><strong>职责解耦与安全边界</strong>：<code>containerd</code> 只专注按 CRI 拉取镜像与托管 Pod；<code>buildkitd</code>（或独立构建机上的 <code>dockerd</code>）以独立 systemd 守护进程按需启停，构建阶段的高 CPU/磁盘 I/O 与临时缓存可通过 <code>gckeepstorage</code> 单独限额回收。</li>
+<li><strong>命名空间隔离</strong>：通过将 <code>buildkitd</code> 的 <code>containerd</code> worker 配置在 <code>default</code> 命名空间，构建过程产生的中间层与临时 tag 不会污染 Kubernetes 专用的 <code>k8s.io</code> 命名空间；只有显式导出/导入（§1.2.6）或推送仓库后，集群才会消费该镜像。</li>
+</ol>
+<p>下表给出 <strong><code>nerdctl</code>（+ <code>buildkitd</code>）与 <code>docker</code>（<code>dockerd</code>）100% 等价命令速查</strong>：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">操作意图</th>
+<th style="text-align: left;">主线：<code>nerdctl</code> + <code>buildkitd</code></th>
+<th style="text-align: left;">等价对照：<code>docker</code>（<code>dockerd</code>）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">构建镜像（指定文件/tag）</td>
+<td style="text-align: left;"><code>nerdctl build -t myapp:v1.0 -f Dockerfile .</code></td>
+<td style="text-align: left;"><code>docker build -t myapp:v1.0 -f Dockerfile .</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">不走缓存强制重构建</td>
+<td style="text-align: left;"><code>nerdctl build --no-cache -t myapp:v1.0 .</code></td>
+<td style="text-align: left;"><code>docker build --no-cache -t myapp:v1.0 .</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">查看本地镜像列表</td>
+<td style="text-align: left;"><code>nerdctl images</code></td>
+<td style="text-align: left;"><code>docker images</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">重打版本标签</td>
+<td style="text-align: left;"><code>nerdctl tag myapp:v1.0 reg.local/myapp:v1.0</code></td>
+<td style="text-align: left;"><code>docker tag myapp:v1.0 reg.local/myapp:v1.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">审计镜像分层与构建指令</td>
+<td style="text-align: left;"><code>nerdctl history myapp:v1.0</code></td>
+<td style="text-align: left;"><code>docker history myapp:v1.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">检查镜像元数据（<code>User</code>/<code>Env</code>）</td>
+<td style="text-align: left;"><code>nerdctl image inspect myapp:v1.0</code></td>
+<td style="text-align: left;"><code>docker image inspect myapp:v1.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">拉取 / 推送镜像</td>
+<td style="text-align: left;"><code>nerdctl pull nginx:1.27</code> / <code>nerdctl push ...</code></td>
+<td style="text-align: left;"><code>docker pull nginx:1.27</code> / <code>docker push ...</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">后台运行容器</td>
+<td style="text-align: left;"><code>nerdctl run -d -p 8080:80 nginx:1.27</code></td>
+<td style="text-align: left;"><code>docker run -d -p 8080:80 nginx:1.27</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">查看运行中容器 / 日志</td>
+<td style="text-align: left;"><code>nerdctl ps</code> / <code>nerdctl logs -f &lt;容器&gt;</code></td>
+<td style="text-align: left;"><code>docker ps</code> / <code>docker logs -f &lt;容器&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">进入容器交互调试</td>
+<td style="text-align: left;"><code>nerdctl exec -it &lt;容器&gt; /bin/sh</code></td>
+<td style="text-align: left;"><code>docker exec -it &lt;容器&gt; /bin/sh</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">强制删除容器 / 删除镜像</td>
+<td style="text-align: left;"><code>nerdctl rm -f &lt;容器&gt;</code> / <code>nerdctl rmi &lt;镜像&gt;</code></td>
+<td style="text-align: left;"><code>docker rm -f &lt;容器&gt;</code> / <code>docker rmi &lt;镜像&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">导出 OCI tar 归档</td>
+<td style="text-align: left;"><code>nerdctl save -o myapp.tar myapp:v1.0</code></td>
+<td style="text-align: left;"><code>docker save -o myapp.tar myapp:v1.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">从 tar 归档加载镜像</td>
+<td style="text-align: left;"><code>nerdctl load -i myapp.tar</code></td>
+<td style="text-align: left;"><code>docker load -i myapp.tar</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>命名空间提示</strong>：在 Kubernetes 节点上，<code>nerdctl</code> 默认操作 <code>default</code> 命名空间；若要查看或加载到 Kubernetes 使用的镜像库，必须显式加上 <code>-n k8s.io</code>（例如 <code>nerdctl -n k8s.io images</code>）。</p>
+</blockquote>
+<h3 id="123-cli-docker-nerdctl-crictl-ctr">1.2.3 运行时 CLI 工具对照：<code>docker</code> / <code>nerdctl</code> / <code>crictl</code> / <code>ctr</code><a class="headerlink" href="#123-cli-docker-nerdctl-crictl-ctr" title="Permanent link">&para;</a></h3>
+<p>在 Kubernetes <code>containerd</code> 节点上，经常会遇到多个看似都能“管容器”的命令行工具，混淆它们的命名空间与定位是排障新手的头号误区：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">工具</th>
+<th style="text-align: left;">定位与协议</th>
+<th style="text-align: center;">是否兼容 Docker 参数</th>
+<th style="text-align: center;">可见 K8s 容器（<code>k8s.io</code> 命名空间）</th>
+<th style="text-align: left;">典型适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>docker</code></strong></td>
+<td style="text-align: left;">Docker Engine 专属 CLI</td>
+<td style="text-align: center;">原生</td>
+<td style="text-align: center;"><strong>否</strong>（走 <code>dockerd</code> 独立管理）</td>
+<td style="text-align: left;">开发机/CI 构建机本地构建镜像与调试</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>crictl</code></strong></td>
+<td style="text-align: left;"><strong>Kubernetes CRI 官方调试 CLI</strong></td>
+<td style="text-align: center;">接近 Docker</td>
+<td style="text-align: center;"><strong>是</strong>（原生面向 Pod/容器排障）</td>
+<td style="text-align: left;"><strong>K8s 节点排障首选</strong>（控制面失联时查日志/沙箱）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>nerdctl</code></strong></td>
+<td style="text-align: left;"><code>containerd</code> 社区全功能 CLI</td>
+<td style="text-align: center;">高度兼容</td>
+<td style="text-align: center;">需加 <code>-n k8s.io</code></td>
+<td style="text-align: left;">配合 <code>buildkitd</code> 在 <code>containerd</code> 节点构建/运行/导入镜像</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>ctr</code></strong></td>
+<td style="text-align: left;"><code>containerd</code> 内置底层测试 CLI</td>
+<td style="text-align: center;">差异较大</td>
+<td style="text-align: center;">需加 <code>-n k8s.io</code></td>
+<td style="text-align: left;">底层镜像 <code>tag</code>、离线导入 <code>images import</code>（如注入 <code>pause</code> 或离线镜像包）</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition info">
+<p class="admonition-title">排障关联</p>
+<p>当 <code>kube-apiserver</code> 宕机导致 <code>kubectl logs</code> 完全不可用时，登录问题节点执行 <code>crictl ps -a</code> 与 <code>crictl logs &lt;容器ID&gt;</code>，是定位控制面静态 Pod 启动失败的<strong>保命命令</strong>（第 3、16 章深化）。</p>
+</div>
+<h3 id="124-dockerfile">1.2.4 Dockerfile 核心编写要点与指令缓存优化<a class="headerlink" href="#124-dockerfile" title="Permanent link">&para;</a></h3>
+<p>Dockerfile 是构建 OCI 镜像的声明式蓝图。写好一份<strong>快、小、稳、安全</strong>的 Dockerfile，核心在于理解每条指令对镜像层、缓存与进程信号的影响：</p>
+<p><strong>1. 关键指令设计要点</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">指令</th>
+<th style="text-align: left;">核心语义与最佳实践</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>FROM</code></td>
+<td style="text-align: left;">选定基础镜像；<strong>生产严禁裸用 <code>:latest</code></strong>，应锁定主/次版本甚至 <code>@sha256:...</code> 摘要，保证构建可复现</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>WORKDIR</code></td>
+<td style="text-align: left;">声明工作目录（不存在会自动创建），替代易出错的 <code>RUN cd /app</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>COPY</code> vs <code>ADD</code></td>
+<td style="text-align: left;"><strong>默认首选 <code>COPY</code></strong>（语义透明、仅做本地拷贝）；<code>ADD</code> 会自动解压 tar 甚至拉取远程 URL，易引入不可预期风险</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>RUN</code></td>
+<td style="text-align: left;">在镜像层内执行命令；同一逻辑（如 <code>apt-get update &amp;&amp; apt-get install -y ... &amp;&amp; rm -rf /var/lib/apt/lists/*</code>）须<strong>合并为单条 <code>RUN</code></strong>，防止删除文件却仍占体积</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ENV</code> vs <code>ARG</code></td>
+<td style="text-align: left;"><code>ARG</code> 仅在<strong>构建期</strong>有效，<code>ENV</code> 会持久化进容器<strong>运行期</strong>环境变量；两者<strong>均严禁存放密码/Token</strong>（会被写入镜像元数据与 <code>history</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>EXPOSE</code></td>
+<td style="text-align: left;">仅是<strong>文档化声明</strong>容器预期监听的端口，并不会自动发布到宿主机，也不强制限制应用实际绑定端口</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>USER</code></td>
+<td style="text-align: left;">切换构建或运行身份；生产最终镜像应显式指定<strong>非 root 数字 UID/GID</strong>（如 <code>USER 65532:65532</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ENTRYPOINT</code> / <code>CMD</code></td>
+<td style="text-align: left;"><strong>强制使用 exec JSON 数组形式</strong>（如 <code>ENTRYPOINT ["/app"]</code>），避免 shell 形式（<code>/bin/sh -c /app</code>）导致 PID 1 变成 Shell、吞掉 Kubernetes 的 <code>SIGTERM</code> 优雅停机信号</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2. 指令缓存与分层排序黄金法则</strong></p>
+<p>BuildKit 自顶向下逐条计算指令缓存键：一旦某一层的文件内容或指令参数发生变化，<strong>该层及其之后的所有层缓存全部失效</strong>。因此应严格遵循“<strong>变更频率从低到高</strong>”的排序原则：</p>
+<ul>
+<li><strong>最底层（极少变）</strong>：<code>FROM</code> 基础镜像、系统级依赖包安装。</li>
+<li><strong>中间层（偶尔变）</strong>：仅拷贝依赖清单文件（如 <code>go.mod</code>/<code>go.sum</code>、<code>package.json</code>/<code>package-lock.json</code>、<code>requirements.txt</code>），随后执行依赖下载/安装。</li>
+<li><strong>最顶层（高频变）</strong>：最后才执行 <code>COPY . .</code> 拷贝业务源码并编译打包——这样改一行代码时，耗时的依赖下载层会直接命中 <strong><code>CACHED</code></strong>。</li>
+<li><strong><code>.dockerignore</code> 必备</strong>：将 <code>.git</code>、测试产物、文档、本地 <code>.env</code> 与 <code>*.tar</code> 写入 <code>.dockerignore</code>，大幅减少发送给 <code>buildkitd</code> 的构建上下文体积，同时杜绝敏感凭据被误打入镜像层。</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">生产避坑</p>
+<p><strong>三个高频 Dockerfile 踩坑点</strong>：
+1. <strong>凭据泄露</strong>：通过 <code>ARG TOKEN=xxx</code> 或 <code>ENV API_KEY=xxx</code> 传入构建密钥，任何人都可用 <code>nerdctl image inspect</code> / <code>docker history --no-trunc</code> 一眼看穿；需要私有仓库鉴权时，应使用 BuildKit 的 <strong><code>RUN --mount=type=secret,id=token ...</code></strong>（密钥不会落入任何镜像层）。
+2. <strong>Shell 形式吞信号</strong>：写成 <code>CMD /app</code> 会由 <code>/bin/sh -c</code> 托管子进程，Pod 滚动更新时收不到 <code>SIGTERM</code>，被迫卡满 <code>terminationGracePeriodSeconds</code>（默认 30s）后被 <code>SIGKILL</code> 强杀。
+3. <strong>单行 <code>COPY . .</code> 放太前</strong>：只要改了一个 README 或注释，依赖下载缓存就会全盘失效，CI 构建耗时暴涨数倍。</p>
+</div>
+<h3 id="125-root-cks">1.2.5 多阶段构建与非 root 极简镜像原则（CKS 瘦身核心）<a class="headerlink" href="#125-root-cks" title="Permanent link">&para;</a></h3>
+<p>结合 §1.1.4 的 OverlayFS 分层原理，生产镜像必须严守“<strong>构建环境与运行环境彻底分离</strong>”的原则。下图展示典型多阶段构建如何把数百 MB 的构建工具链与源码留在中间阶段，仅将静态产物交付给极简运行镜像：</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph SRC["构建上下文（.dockerignore 过滤）"]
+        CODE["业务源码 + go.mod\n（不含 .git / .env）"]
+    end
+
+    subgraph S1["阶段 1：builder 构建阶段（丢弃不入库）"]
+        BASE1["golang:1.24-alpine\n（编译器 / 头文件 / 依赖缓存）"]
+        BIN["静态编译产物 /out/server\n（CGO_ENABLED=0 -ldflags=-s -w）"]
+        BASE1 --&gt; BIN
+    end
+
+    subgraph S2["阶段 2：最终运行阶段（交付 K8s）"]
+        BASE2["distroless/static:nonroot\n（无 sh / 无 apt / 无 curl）"]
+        APP["/server（UID 65532:65532）\n约 8–15 MB · 极小攻击面"]
+        BASE2 --&gt; APP
+    end
+
+    CODE --&gt; BASE1
+    BIN --&gt;|"COPY --from=builder\n--chown=65532:65532"| APP
+
+    style SRC fill:#FFF3E0,stroke:#E08A3C,stroke-width:1.5px
+    style S1 fill:#FDECEA,stroke:#D94F4F,stroke-width:1.5px
+    style S2 fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style BASE1 fill:#F5F5F5,stroke:#666666
+    style BIN fill:#FFF3E0,stroke:#E08A3C
+    style BASE2 fill:#E8F4FD,stroke:#4A90D9
+    style APP fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px</code></pre>
+<blockquote>
+<p>读图要点：<strong>虚线/阶段边界隔开了“编译期”与“运行期”</strong>——红色的 <code>builder</code> 阶段虽然包含完整 Go 工具链（250–350 MB），但它<strong>不会进入最终镜像</strong>；真正交付到 Kubernetes 节点的只有右侧绿色阶段（仅保留静态二进制与 CA 证书/时区数据，体积缩至约 10 MB 级别），且强制以非 root 数字 UID <code>65532:65532</code> 启动。</p>
+</blockquote>
+<p>以下 Go 应用多阶段 Dockerfile 是云原生生产的参考范式：</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c"># 第一阶段：构建阶段（含完整编译器与源码，仅用于产出静态二进制）</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">FROM</span><span class="w"> </span><span class="s">golang:1.24-alpine</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="s">builder</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">WORKDIR</span><span class="w"> </span><span class="s">/src</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">COPY</span><span class="w"> </span>go.mod<span class="w"> </span>go.sum<span class="w"> </span>./
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">RUN</span><span class="w"> </span>go<span class="w"> </span>mod<span class="w"> </span>download
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">COPY</span><span class="w"> </span>.<span class="w"> </span>.
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">RUN</span><span class="w"> </span><span class="nv">CGO_ENABLED</span><span class="o">=</span><span class="m">0</span><span class="w"> </span><span class="nv">GOOS</span><span class="o">=</span>linux<span class="w"> </span>go<span class="w"> </span>build<span class="w"> </span>-ldflags<span class="o">=</span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>/out/app<span class="w"> </span>./cmd/server
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c"># 第二阶段：最终运行阶段（仅拷贝静态二进制 + 非 root 数字 UID 运行）</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">FROM</span><span class="w"> </span><span class="s">gcr.io/distroless/static-debian12:nonroot</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>builder<span class="w"> </span>--chown<span class="o">=</span><span class="m">65532</span>:65532<span class="w"> </span>/out/app<span class="w"> </span>/app
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">USER</span><span class="w"> </span><span class="s">65532:65532</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">EXPOSE</span><span class="w"> </span><span class="s">8080</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">"/app"</span><span class="p">]</span>
+</span></code></pre></div>
+<p><strong>极简基础镜像选型对比与决策</strong>：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">基础镜像</th>
+<th style="text-align: center;">典型体积</th>
+<th style="text-align: center;">Shell / 包管理器</th>
+<th style="text-align: center;">C 库</th>
+<th style="text-align: left;">适用场景与主要取舍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>ubuntu</code> / <code>debian</code></td>
+<td style="text-align: center;">80–120 MB</td>
+<td style="text-align: center;">完整（<code>bash</code> / <code>apt</code>）</td>
+<td style="text-align: center;"><code>glibc</code></td>
+<td style="text-align: left;">兼容面最广，但漏洞多、体积大，<strong>不推荐作为生产默认最终镜像</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>debian:bookworm-slim</code></td>
+<td style="text-align: center;">~30 MB</td>
+<td style="text-align: center;">有（精简 <code>sh</code> / <code>apt</code>）</td>
+<td style="text-align: center;"><code>glibc</code></td>
+<td style="text-align: left;">需要 <code>glibc</code> 兼容性或 Python/Java 等运行时依赖时的折中选择</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>alpine</code></td>
+<td style="text-align: center;">~5 MB</td>
+<td style="text-align: center;">有（<code>ash</code> / <code>apk</code>）</td>
+<td style="text-align: center;"><code>musl</code></td>
+<td style="text-align: left;">轻量通用，适合静态工具或简单 Web 服务；<strong>注意 <code>musl</code> 与 <code>glibc</code> 差异</strong>（DNS 解析、部分 C 扩展兼容性问题）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>distroless/static:nonroot</code></strong></td>
+<td style="text-align: center;">~2 MB</td>
+<td style="text-align: center;"><strong>无</strong>（无 <code>sh</code>/<code>apk</code>/<code>curl</code>）</td>
+<td style="text-align: center;">无（纯静态）</td>
+<td style="text-align: left;"><strong>CKS 强推</strong>：自带 CA 证书、tzdata 与 <code>nonroot</code>（65532）用户，漏洞与攻击面极小</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>scratch</code></td>
+<td style="text-align: center;">0 B</td>
+<td style="text-align: center;"><strong>无</strong></td>
+<td style="text-align: center;">无</td>
+<td style="text-align: left;">纯空镜像，仅适合纯静态二进制（需自行拷贝 CA 证书与 <code>/etc/passwd</code> 或仅用数字 UID）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>选型理由与一句话决策逻辑</strong>：如果应用可静态编译（如 Go / Rust），<strong>默认优先选 <code>distroless/static:nonroot</code></strong>（离线/无外网环境可用 <code>scratch</code> 替代）；如果依赖 <code>glibc</code> 或动态解释器（Python / Node.js / JVM），选对应语言的 <code>distroless</code> 或 <code>slim</code>；若需要容器内排障命令或构建工具链，才选 <code>alpine</code>，并在生产侧配合 <strong>Kubernetes 临时调试容器（<code>kubectl debug</code>，第 20 章）</strong> 解决“无 Shell 怎么排障”的顾虑。</p>
+<p><strong>非 root 数字 UID 原则</strong>：最终镜像中必须显式使用 <code>USER 65532:65532</code> 等<strong>数字 UID/GID</strong>，而不是 <code>USER appuser</code> 字符串名。原因是当 Kubernetes Pod 开启 <code>securityContext.runAsNonRoot: true</code> 时，<code>kubelet</code> 会在启动前静态校验镜像元数据里的 <code>USER</code> 字段：若为用户名而非数字 UID，<code>kubelet</code> 无法直接判断其是否等于 <code>0</code>，会直接拒绝启动并报 <strong><code>CreateContainerConfigError: container has runAsNonRoot and image has non-numeric user</code></strong>。</p>
+<div class="admonition tip">
+<p class="admonition-title">CKAD / CKS 考点标注</p>
+<ul>
+<li><strong>CKAD 域 1（Define, build and modify container images · 20%）</strong>：高频实操包括按要求修改既有 Dockerfile（切换基础镜像、新增 <code>ENV</code>、调整 <code>EXPOSE</code>、<code>USER</code>）、使用指定 tag 重新构建、导出归档（tar）或推送至目标仓库。</li>
+<li><strong>CKS 域 5（Minimize base image footprint · 供应链与加固）</strong>：核心要求是通过<strong>多阶段构建</strong>剥离构建工具、将基础镜像替换为 <strong><code>alpine</code> / <code>distroless</code> / <code>scratch</code></strong>、移除 <code>sh</code>/<code>curl</code>/<code>apt</code> 等高危工具，并以<strong>非 root 数字 UID</strong>配合 Pod 侧 <code>readOnlyRootFilesystem: true</code>、<code>allowPrivilegeEscalation: false</code>、<code>capabilities.drop: ["ALL"]</code> 形成纵深防御（衔接第 4 章 <code>SecurityContext</code> 与第 16 章供应链安全）。</li>
+</ul>
+</div>
+<h3 id="126-oci-tar-containerd">1.2.6 OCI 镜像归档导出（tar）与离线导入 <code>containerd</code><a class="headerlink" href="#126-oci-tar-containerd" title="Permanent link">&para;</a></h3>
+<p>在无外网环境（air-gapped）、考场本地节点或单节点快速验证场景下，构建好的镜像未必经过远程仓库，而是打包为 <strong>OCI 归档文件（<code>.tar</code>）</strong> 离线交付。标准链路如下：</p>
+<ol>
+<li><strong>导出 OCI tar 归档</strong>（从构建空间导出）：
+   - 主线（<code>nerdctl</code>）：<code>nerdctl save -o demo-go-slim.tar demo-go:slim</code>
+   - 等价（<code>docker</code>）：<code>docker save -o demo-go-slim.tar demo-go:slim</code>
+   - 解包列表可见符合 OCI Image Spec 的 <code>oci-layout</code>、<code>index.json</code> 与 <code>blobs/sha256/...</code> 目录。</li>
+<li><strong>导入目标节点 <code>containerd</code> 的 <code>k8s.io</code> 命名空间</strong>（打通 Kubernetes 可见性）：
+   - 方式 A（<code>ctr</code>）：<code>sudo ctr -n k8s.io images import demo-go-slim.tar</code>
+   - 方式 B（<code>nerdctl</code> 等价）：<code>sudo nerdctl -n k8s.io load -i demo-go-slim.tar</code>
+   - 导入完成后，通过 <code>crictl images | grep demo-go</code> 即可确认镜像已进入 Kubernetes 运行时视野。</li>
+<li><strong>Pod 侧消费策略</strong>：
+   - 在 Pod 清单中配置 <code>imagePullPolicy: Never</code>（强制仅使用节点本地缓存，绝不联网拉取）或 <code>IfNotPresent</code>。
+   - <strong>重要边界</strong>：离线导入的镜像<strong>仅存在于执行导入的那一台节点</strong>；在多节点生产集群中，必须对每个目标 Worker 节点分发导入，或统一推送至企业级 <strong>Registry（如 Harbor）</strong> —— 后者才是多节点持续交付的正道。</li>
+</ol>
+<hr />
+<h2 id="13">1.3 容器化的价值与单机痛点<a class="headerlink" href="#13" title="Permanent link">&para;</a></h2>
+<h3 id="131">1.3.1 为什么现代研发普遍采用容器化<a class="headerlink" href="#131" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>极致的跨环境一致性</strong>：连同运行库、环境变量与启动脚本一并打包进镜像，彻底终结“在我开发机上是好的，一上生产就报错”。</li>
+<li><strong>高资源利用率与秒级弹性</strong>：相比虚拟机节省了完整 Guest OS 的内存与磁盘开销，毫秒/秒级启动使流量高峰扩容成为现实。</li>
+<li><strong>不可变基础设施（Immutable Infrastructure）</strong>：新版本发布不是登录机器 <code>scp</code> 替换 jar 包，而是用全新镜像替换旧容器；出问题直接切回旧版本镜像，杜绝配置漂移。</li>
+<li><strong>标准化的 CI/CD 交付单元</strong>：镜像成为开发、测试、运维之间唯一的“交付契约”，流水线无需关心内部是 Java、Go、Python 还是 Node.js。</li>
+</ul>
+<h3 id="132">1.3.2 单机容器的七大生产痛点（编排器为何诞生）<a class="headerlink" href="#132" title="Permanent link">&para;</a></h3>
+<p>在笔记本上用 <code>docker run</code> 跑<strong>一个</strong>容器极度丝滑，但当业务需要在<strong>几十上百台服务器</strong>上长期稳定运行<strong>成千上万个容器</strong>时，单机工具立刻暴露出七大硬伤：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">单机痛点</th>
+<th style="text-align: left;">生产里的真实灾难</th>
+<th style="text-align: left;">Kubernetes 给出的原生解法（后续章节）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>单点故障与无人自愈</strong></td>
+<td style="text-align: left;">半夜进程崩溃或宿主机断电，容器不会自动迁移重启</td>
+<td style="text-align: left;">控制器维持期望副本数，自动原地重建或跨节点迁徙（第 2、5 章）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>扩缩容全靠人工</strong></td>
+<td style="text-align: left;">大促流量翻 10 倍，人工 SSH 到每台机器 <code>docker run</code>？</td>
+<td style="text-align: left;">一键 <code>scale</code> + HPA 基于 CPU/内存/自定义指标自动伸缩（第 7 章）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>服务发现失效</strong></td>
+<td style="text-align: left;">容器重建 IP 就会变，上游服务配置写死 IP 立刻报超时</td>
+<td style="text-align: left;"><strong>Service</strong> 固定虚拟 IP + <strong>CoreDNS</strong> 集群域名解析（第 9 章）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>缺少负载均衡</strong></td>
+<td style="text-align: left;">10 个后端副本之间如何按健康状态均匀分发流量？</td>
+<td style="text-align: left;">Service 四层内核转发（第 9 章）+ <strong>Gateway API</strong> 七层路由与权重切分（第 10 章）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>“活着”不等于“能用”</strong></td>
+<td style="text-align: left;">Java 进程没挂但线程池死锁，用户请求全部 504</td>
+<td style="text-align: left;"><code>startupProbe</code> / <code>readinessProbe</code> / <code>livenessProbe</code> 三探针协同（第 4 章）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>有状态存储丢失</strong></td>
+<td style="text-align: left;">容器删除即丢可写层，数据库与文件怎么跨节点保留？</td>
+<td style="text-align: left;">PV / PVC / StorageClass / CSI 持久化存储抽象（第 11 章）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>配置、密钥与多租户混乱</strong></td>
+<td style="text-align: left;">上百个容器的密码、证书、资源限额散落各处</td>
+<td style="text-align: left;">ConfigMap / Secret + RBAC + ResourceQuota + NetworkPolicy（第 7/8/11 章）</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition abstract">
+<p class="admonition-title">核心认知</p>
+<p><strong>单机 Docker 解决“如何把一个容器跑起来”，容器编排器（Kubernetes）解决“如何在集群规模下让一群容器长期、安全、弹性和自治地活着”。</strong></p>
+</div>
+<hr />
+<h2 id="14-cloud-native">1.4 云原生（Cloud Native）与现代生态全景<a class="headerlink" href="#14-cloud-native" title="Permanent link">&para;</a></h2>
+<h3 id="141">1.4.1 云原生的定义与五大支柱<a class="headerlink" href="#141" title="Permanent link">&para;</a></h3>
+<p><strong>CNCF（Cloud Native Computing Foundation，云原生计算基金会）</strong> 对云原生的权威定义是：</p>
+<blockquote>
+<p>云原生技术使组织能够在<strong>现代动态环境</strong>（公有云、私有云、混合云与边缘节点）中构建和运行可扩展的应用程序。容器、服务网格、微服务、不可变基础设施和声明式 API 是这一方法的典型特征。</p>
+</blockquote>
+<p>现代云原生体系浓缩为五大核心思想：</p>
+<ol>
+<li><strong>容器化封装</strong>：应用及依赖打包为标准 OCI 镜像，消除环境差异。</li>
+<li><strong>微服务架构</strong>：将庞大单体拆解为松耦合、可独立迭代与弹性伸缩的小服务。</li>
+<li><strong>动态编排与自愈</strong>：由编排平台按声明状态自动调度、扩容、滚动更新与故障自愈。</li>
+<li><strong>不可变基础设施与声明式 API</strong>：运维不再手工登录服务器改配置（命令式），而是把期望状态写成 YAML 提交给 Git 与 API Server（声明式），由控制循环持续守护。</li>
+<li><strong>自动化 DevOps / GitOps</strong>：以 Git 为唯一事实来源，CI 构建不可变镜像、CD 自动同步集群状态。</li>
+</ol>
+<h3 id="142-cncf-2026">1.4.2 现代 CNCF 云原生全景图（2026 课程对齐版）<a class="headerlink" href="#142-cncf-2026" title="Permanent link">&para;</a></h3>
+<p>CNCF 全景图包含上千个项目，初学者切忌“贪多求全”。下图按架构层级梳理出与生产和本课程强相关的代表项目：</p>
+<pre class="mermaid"><code>flowchart TB
+    L5["交付、GitOps 与平台工程\nHelm · Kustomize · Argo CD · Flux（第 21–22 章）"]
+    L4["可观测性与安全治理\nPrometheus · Grafana · OpenTelemetry · Kyverno · Falco · Trivy（第 12/13/15 章）"]
+    L3["流量入口、服务网格与发现\nCoreDNS（第 9 章）· Gateway API（第 10 章）· Istio mTLS（第 15 章）"]
+    L2["容器编排核心层\nKubernetes v1.38（控制面 / 调度 / 控制器 / 声明式 API）（全书主线）"]
+    L1["基础设施抽象接口层（可扩展插件）\nCRI：containerd / CRI-O  ｜  CNI：Calico / Cilium  ｜  CSI：Rook-Ceph / Longhorn（第 3/9/10 章）"]
+    L0["操作系统与硬件基座\nLinux 内核（Namespaces / cgroups v2 / eBPF / OverlayFS）· 物理机 / 公有云 / 混合云"]
+
+    L5 --&gt; L4 --&gt; L3 --&gt; L2 --&gt; L1 --&gt; L0
+
+    style L5 fill:#F5F5F5,stroke:#666666
+    style L4 fill:#FFF3E0,stroke:#E08A3C
+    style L3 fill:#E8F4FD,stroke:#4A90D9
+    style L2 fill:#E8F4FD,stroke:#4A90D9,stroke-width:2px
+    style L1 fill:#E8F8E8,stroke:#5BA85B
+    style L0 fill:#F5F5F5,stroke:#666666</code></pre>
+<blockquote>
+<p>读图要点：Kubernetes 之所以能成为云原生“操作系统”，关键在于 <strong>L1 层的三大开放插件接口（CRI 运行时 / CNI 网络 / CSI 存储）</strong> 与 <strong>CRD/Operator 扩展机制</strong>——它自己不造轮子，而是定义统一标准，让全球最优秀的网络、存储、安全与 AI 推理项目像插拔外设一样接入集群。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">层次</th>
+<th style="text-align: left;">典型 CNCF / 行业代表项目</th>
+<th style="text-align: left;">核心职责</th>
+<th style="text-align: center;">本课程对应章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>容器运行时（CRI）</strong></td>
+<td style="text-align: left;"><code>containerd</code> 2.4.x、<code>CRI-O</code>、Kata Containers</td>
+<td style="text-align: left;">拉取镜像、创建沙箱并驱动 <code>runc</code>/轻量 VM</td>
+<td style="text-align: center;">第 1、3 章</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>编排核心</strong></td>
+<td style="text-align: left;"><strong>Kubernetes v1.38</strong></td>
+<td style="text-align: left;">调度、自愈、扩缩容、声明式控制循环</td>
+<td style="text-align: center;">全书主线</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>网络与网关（CNI / L7）</strong></td>
+<td style="text-align: left;">Calico v3.32+、Cilium、<strong>Envoy Gateway</strong>（Gateway API）</td>
+<td style="text-align: left;">Pod 扁平网络、微隔离策略、七层路由与灰度</td>
+<td style="text-align: center;">第 3、9 章</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>持久化存储（CSI）</strong></td>
+<td style="text-align: left;">local-path、NFS、Rook-Ceph、Longhorn</td>
+<td style="text-align: left;">动态卷供应、快照与多副本共享</td>
+<td style="text-align: center;">第 11 章</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>可观测性</strong></td>
+<td style="text-align: left;">Prometheus、Grafana、OpenTelemetry、Loki</td>
+<td style="text-align: left;">指标（Metrics）、日志（Logs）、链路（Traces）</td>
+<td style="text-align: center;">第 19 章</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>交付与 GitOps</strong></td>
+<td style="text-align: left;">Helm、Kustomize、Argo CD</td>
+<td style="text-align: left;">应用模板化打包、多环境配置复用与声明式发布</td>
+<td style="text-align: center;">第 21–22 章</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>安全与供应链</strong></td>
+<td style="text-align: left;">Trivy、Cosign、Falco、Kyverno</td>
+<td style="text-align: left;">镜像漏洞扫描、签名校验、运行时异常检测与策略治理</td>
+<td style="text-align: center;">第 12、13 章</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="15-kubernetes">1.5 容器编排器选型对比：为什么 Kubernetes 胜出<a class="headerlink" href="#15-kubernetes" title="Permanent link">&para;</a></h2>
+<p>历史上并非只有 Kubernetes 一个编排器。了解几大竞品的兴衰，能更深刻地看清 Kubernetes 的设计优势与适用边界：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">Docker Swarm</th>
+<th style="text-align: left;">Apache Mesos</th>
+<th style="text-align: left;">HashiCorp Nomad</th>
+<th style="text-align: left;"><strong>Kubernetes</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>定位</strong></td>
+<td style="text-align: left;">Docker 内置轻量集群</td>
+<td style="text-align: left;">早期大数据与容器混合资源调度</td>
+<td style="text-align: left;">极简单一二进制多工作负载调度器</td>
+<td style="text-align: left;"><strong>云原生容器编排与平台底座事实标准</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>运维复杂度</strong></td>
+<td style="text-align: left;">极低（几条命令建集群）</td>
+<td style="text-align: left;">很高（强依赖 ZooKeeper + 框架）</td>
+<td style="text-align: left;">低（单二进制，运维极轻）</td>
+<td style="text-align: left;">中等（组件多但 <code>kubeadm</code>/托管已高度成熟）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>服务发现与流量</strong></td>
+<td style="text-align: left;">基础内置 DNS/轮询</td>
+<td style="text-align: left;">需 Marathon-LB 等外挂</td>
+<td style="text-align: left;">需配合 Consul / Fabio</td>
+<td style="text-align: left;"><strong>原生 Service + CoreDNS + Gateway API</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>扩展能力</strong></td>
+<td style="text-align: left;">封闭、插件极少</td>
+<td style="text-align: left;">写专用 Framework 成本高</td>
+<td style="text-align: left;">模块化但生态远小于 K8s</td>
+<td style="text-align: left;"><strong>CRD + Operator + CRI/CNI/CSI 繁荣生态</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>自愈与伸缩</strong></td>
+<td style="text-align: left;">基础副本重启</td>
+<td style="text-align: left;">依赖上层框架实现</td>
+<td style="text-align: left;">支持基础调度与弹性</td>
+<td style="text-align: left;"><strong>Deployment/StatefulSet/HPA/VPA/PDB 完备体系</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>生态与行业现状</strong></td>
+<td style="text-align: left;">社区基本停滞（仅边缘/小测试）</td>
+<td style="text-align: left;">已退役进入 Apache Attic（2021）</td>
+<td style="text-align: left;">仍有小众忠实生产用户</td>
+<td style="text-align: left;"><strong>CNCF 最大毕业项目，全公有云托管标配</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么 Kubernetes 最终赢下了行业战争（四大核心理由）</strong>：</p>
+<ol>
+<li><strong>极其优雅的架构哲学——声明式 API + 控制循环</strong>：相比把“怎么部署”写成命令式脚本，Kubernetes 只保存“期望状态”并由独立控制器持续调和，天然具备幂等、自愈与高容错性（第 2 章核心）。</li>
+<li><strong>面向未来十年的可扩展性</strong>：通过 CRI、CNI、CSI、CRD 与 Operator 机制，Kubernetes 不仅能编排 Web 微服务，还能优雅管理数据库（MySQL/Postgres Operator）、消息队列（Kafka）以及现代 GPU / AI 大模型训练与推理负载。</li>
+<li><strong>全球云厂商的一致背书</strong>：AWS（EKS）、GCP（GKE）、Azure（AKS）、阿里云（ACK）、腾讯云（TKE）、华为云（CCE）全部将其作为核心基础设施产品，实现了真正意义的“跨云可移植”。</li>
+<li><strong>成熟的人才与认证标准</strong>：围绕 CKA（管理员）、CKAD（开发者）、CKS（安全专家）构建的全球认证体系，使技能与组织流程高度标准化。</li>
+</ol>
+<blockquote>
+<p><strong>编排器选型决策逻辑</strong>：如果你只需要在 1–2 台小机器上跑几个内部小工具，<strong>Docker Compose</strong>（甚至单二进制 Nomad）更轻量划算；一旦业务涉及<strong>多节点高可用、微服务治理、自动化弹性、有状态编排或跨云部署</strong>，<strong>Kubernetes 是唯一且最具长期投资价值的默认答案</strong>。</p>
+</blockquote>
+<hr />
+<h2 id="_2">实验演练指引<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>本章配套完整专项实验 <strong><a href="../../manual/01-container-image-build/">实验 01“容器镜像构建与 OCI 归档实战”</a></strong>（覆盖 CKAD 域 1 与 CKS 域 5 核心实操）：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">实验</th>
+<th style="text-align: center;">对应本章节</th>
+<th style="text-align: center;">级别</th>
+<th style="text-align: left;">核心验证点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Lab 1 安装并启动独立 buildkitd 守护进程与 nerdctl</td>
+<td style="text-align: center;">§1.2.2</td>
+<td style="text-align: center;">必做</td>
+<td style="text-align: left;">复用 <code>containerd 2.4.x</code> 搭建独立构建引擎，附 <code>dockerd</code> 等价对照</td>
+</tr>
+<tr>
+<td style="text-align: left;">Lab 2 编写 Dockerfile 构建并修改自定义应用镜像</td>
+<td style="text-align: center;">§1.2.4</td>
+<td style="text-align: center;">必做</td>
+<td style="text-align: left;"><code>.dockerignore</code>、升级基础镜像/<code>ENV</code>/<code>EXPOSE</code>、缓存命中与打 tag</td>
+</tr>
+<tr>
+<td style="text-align: left;">Lab 3 多阶段构建与非 root 极简镜像瘦身</td>
+<td style="text-align: center;">§1.2.5</td>
+<td style="text-align: center;">必做</td>
+<td style="text-align: left;">单阶段 vs <code>distroless:nonroot</code> 体积、数字 UID <code>65532</code> 与 Shell 攻击面对比</td>
+</tr>
+<tr>
+<td style="text-align: left;">Lab 4 导出 OCI 镜像归档并导入 containerd 运行 Pod（推荐）</td>
+<td style="text-align: center;">§1.2.6</td>
+<td style="text-align: center;">推荐</td>
+<td style="text-align: left;"><code>save</code> → <code>k8s.io</code> 导入 + <code>imagePullPolicy: Never</code> 与加固 <code>securityContext</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>快速热身（3 分钟直观体验）</strong>：若只想在搭建集群之前快速感受“容器 = 受控隔离进程”，可在装有 <code>nerdctl</code> 或 <code>docker</code> 的 Linux 机器上执行以下最小验证（下面以 <code>docker</code> 为例，将 <code>docker</code> 替换为 <code>sudo nerdctl</code> 即可 100% 等价执行）：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># 1. 启动一个隔离的 nginx 容器（使用明确版本 tag）</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>demo<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:80<span class="w"> </span>nginx:1.27
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># 2. 进入容器内部观察隔离视图（PID 命名空间与 UTS 命名空间）</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>demo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s2">"hostname &amp;&amp; ps -ef | head -5"</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># 3. 观察可写层特性：写入临时文件后删除容器，文件随可写层销毁</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>demo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s2">"echo temp &gt; /tmp/test.txt &amp;&amp; ls -l /tmp/test.txt"</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>docker<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>demo
+</span></code></pre></div>
+<blockquote>
+<p><strong>观察点</strong>：容器内 <code>nginx</code> 的 PID 是 <code>1</code>、<code>hostname</code> 是容器 ID，但在宿主机执行 <code>ps -ef | grep nginx</code> 能看到它的真实宿主机 PID；删除容器后 <code>/tmp/test.txt</code> 消失，但本地 <code>nginx:1.27</code> 只读镜像仍在。正式集群搭建与 <code>crictl</code> 实操衔接 <a href="../../manual/03-cluster-installation/">实验 03“集群安装与配置”</a>。</p>
+</blockquote>
+<hr />
+<h2 id="_3">本章小结<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>容器本质</strong>：共享宿主机 Linux 内核的一组受控进程；<strong>Namespaces</strong> 负责“隔离视图”，<strong>cgroups v2</strong>（统一层级树 + PSI 观测）负责“资源限额与防争抢”。</li>
+<li><strong>镜像分层与 OverlayFS</strong>：只读层（<code>lowerdir</code>）共享复用 + 顶部可写层（<code>upperdir</code>）写时复制；删除容器即可写层销毁，这是容器默认无状态的底层根源。</li>
+<li><strong>OCI 三规范与运行时链路</strong>：Image / Runtime / Distribution 三规范打通生态；Kubernetes 沿 <code>kubelet → CRI → containerd → shim → runc → 内核</code> 分层解耦，其中 <code>shim</code> 保障了升级运行时不中断业务容器。</li>
+<li><strong>镜像构建、优化与安全瘦身（CKAD / CKS）</strong>：节点侧推荐采用独立守护进程 <strong><code>nerdctl</code> + <code>buildkitd</code></strong>（复用 <code>containerd 2.4.x</code>，与 <code>docker</code>/<code>dockerd</code> 命令 100% 等价）；通过 <code>.dockerignore</code>、按变更频率分层缓存、<code>COPY</code> 优先、exec 形式 <code>ENTRYPOINT</code>/<code>CMD</code>、<strong>多阶段构建</strong>及 <strong><code>distroless</code> + 非 root 数字 UID（<code>65532:65532</code>）</strong> 最小化攻击面；离线场景通过 <code>save</code> 导出 OCI tar 并导入 <code>k8s.io</code> 命名空间。</li>
+<li><strong>编排需求来源</strong>：单机容器难以解决自愈、扩缩容、服务发现、负载均衡、健康探测、持久化存储与安全隔离等七大生产痛点。</li>
+<li><strong>云原生与编排选型</strong>：云原生以容器、微服务、声明式 API 与自动化交付为核心；Kubernetes 凭声明式控制循环、CRI/CNI/CSI 可扩展架构与完整云厂商生态成为绝对事实标准。</li>
+</ul>
+<p><strong>衔接下一章</strong>：第 2 章正式走进 <strong>Kubernetes 概述与架构</strong>——把本章引出的“声明式 API 与控制循环”彻底拆解开，看清控制面与数据面组件如何以 <code>kube-apiserver</code> 为中心协同运转。</p>
+<h2 id="_4">思考题<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p>容器与虚拟机不同，它共享宿主机内核——那在普通非特权容器内执行 <code>reboot</code> 会发生什么？为什么不会重启宿主机？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>不会重启宿主机，通常直接报错 <code>Operation not permitted</code>（缺乏 <code>CAP_SYS_BOOT</code> 能力），至多导致容器内 PID 1 进程终止、容器退出。因为容器共享宿主机内核，只是宿主机上的一组受约束进程（§1.1.1），没有独立内核可供重启；PID 命名空间里的“PID 1”只是容器视图下的第一个进程，宿主机和其他容器均不受影响。</p>
+</details>
+</li>
+<li>
+<p>为什么说“容器没有持久化”？结合 OverlayFS 的分层结构说明数据丢失发生在哪一层，以及为什么在 Dockerfile 中拆成两个 <code>RUN</code>（先下载后 <code>rm</code>）无法减小镜像体积？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>因为容器运行期的所有写入都落在最顶层的<strong>可写层（<code>upperdir</code>）</strong>（§1.1.4）；容器被删除时，<code>upperdir</code> 随容器一并销毁，而底层只读镜像层（<code>lowerdir</code>）保持不变，数据因此丢失。至于两个 <code>RUN</code>：镜像每条指令生成一个新的只读增量层，第二层执行 <code>rm</code> 只是在该层写入一个 whiteout 遮蔽标记，第一层下载的文件依然完整保留在镜像历史层里，总拉取体积丝毫不会减小。</p>
+</details>
+</li>
+<li>
+<p>在 Kubernetes 节点上，<code>containerd</code> 与 <code>runc</code> 之间为什么要专门插入一个 <code>containerd-shim-runc-v2</code> 垫片进程？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p><code>runc</code> 是一次性工具，按 OCI Runtime Spec 创建并启动容器进程后自身即退出；若让 <code>containerd</code> 守护进程直接作为容器父进程，重启或升级 <code>containerd</code> 会中断甚至杀死整台节点上的所有容器。<code>shim</code> 作为每个 Pod 独立的轻量托管进程，实现了“<strong>运行时守护进程重启与业务容器生命周期解耦</strong>”，同时长期维护容器 stdio 流（支撑 <code>logs</code>/<code>exec</code>）并可靠上报退出码（§1.1.5）。</p>
+</details>
+</li>
+<li>
+<p>相比 cgroups v1，现代 Kubernetes（v1.38）全面拥抱的 cgroups v2 解决了哪些核心痛点？为什么要求容器运行时与 <code>kubelet</code> 对齐使用 <code>systemd</code> 驱动？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>cgroups v1 为 cpu、memory、blkio 等资源分别维护多棵独立层级树，导致同一进程归属混乱、写回 I/O 难以精准归账到对应内存组；cgroups v2 改为<strong>单一统一层级树（Unified Hierarchy）</strong>，在同一节点下协同管控 <code>cpu</code>/<code>memory</code>/<code>io</code>/<code>pids</code> 并提供 PSI 压力失速观测指标（§1.1.3）。对齐 <code>systemd</code> 驱动是因为 Ubuntu 等现代 Linux 由 <code>systemd</code> 接管整棵 cgroup v2 树，若 <code>containerd</code> 与 <code>kubelet</code> 使用不同驱动，会造成双头冲突导致 Pod 资源限制失准（第 3 章深化）。</p>
+</details>
+</li>
+<li>
+<p>单机 Docker 的七大痛点中，你认为哪一个对生产可用性影响最大？Kubernetes 用什么核心机制解决它？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>开放题，示例：<strong>单点故障与无人自愈</strong>影响最大——进程崩溃无人重启、节点宕机无人迁移，直接导致服务中断。Kubernetes 通过“<strong>声明式 API + 控制循环</strong>”解决：Deployment 经由 ReplicaSet 持续维持期望副本数，任何 Pod 异常或节点失联均自动重建补齐；配合探针、HPA 扩缩容与 Service/Gateway API 实现高可用（第 2、4、5、7、9 章）。</p>
+</details>
+</li>
+<li>
+<p>云原生的“声明式”与传统“命令式”运维有什么本质区别？请举一个生活中的类比。</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p><strong>命令式</strong>是逐条下达“做什么、怎么一步步做”的操作指令，系统不记忆最终意图；<strong>声明式</strong>只向系统提交一份“期望状态（Desired State）”，由控制循环持续对比当前状态并自动消除偏差（§1.4.1）。类比：命令式如同手动按遥控器“开机、制冷、调到 26℃、开中风”；声明式如同对恒温空调设定“室内保持 26℃”，不管开关窗还是昼夜温差，系统都会自动调节维持目标。</p>
+</details>
+</li>
+<li>
+<p>在 Dockerfile 中，如果把 <code>COPY . .</code> 写在 <code>RUN go mod download</code>（或 <code>npm ci</code>）之前，会带来什么后果？另外为什么 <code>ENTRYPOINT</code> / <code>CMD</code> 推荐使用 exec JSON 数组形式而不是 shell 形式？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>BuildKit 按顺序逐层校验缓存键：只要工作目录里任意一个源码文件（甚至 README）发生改动，<code>COPY . .</code> 这一层的缓存就会失效，连带导致其后的依赖下载层每次都必须重新联网拉取，大幅拖慢构建速度（§1.2.4）。正确做法是先单独 <code>COPY</code> 依赖清单并执行下载，最后再 <code>COPY . .</code> 编译。至于 <code>ENTRYPOINT</code> / <code>CMD</code>：shell 形式（如 <code>CMD /app</code>）实际以 <code>/bin/sh -c /app</code> 启动容器，PID 1 变成 Shell 而非应用进程，无法将 Kubernetes 的 <code>SIGTERM</code> 信号正确转发给业务进程，容易引发滚动更新超时并被 <code>SIGKILL</code> 强杀。</p>
+</details>
+</li>
+<li>
+<p>从 CKS 域 5（最小化基础镜像）与 Kubernetes <code>runAsNonRoot: true</code> 的角度看，为什么多阶段 <code>distroless</code> 镜像中应该写 <code>USER 65532:65532</code>（数字 UID）而不是 <code>USER appuser</code>？同时，离线 <code>nerdctl save</code> 导出后，为什么必须导入 <code>k8s.io</code> 命名空间而不是直接放在 <code>default</code>？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>第一，当 Pod 配置 <code>securityContext.runAsNonRoot: true</code> 时，<code>kubelet</code> 会在启动前直接校验镜像的 <code>USER</code> 元数据；如果写的是用户名（非数字），<code>kubelet</code> 无法直接判断该用户对应的 UID 是否为 <code>0</code>，会直接拒绝启动并报错 <code>container has runAsNonRoot and image has non-numeric user</code>（§1.2.5）。写数字 UID <code>65532:65532</code> 既免去解析 <code>/etc/passwd</code>，也天然适配极简 <code>distroless</code> / <code>scratch</code> 镜像。第二，<code>containerd</code> 通过命名空间隔离不同租户的镜像与容器：构建工具 <code>nerdctl</code> / <code>buildkitd</code> 默认操作 <code>default</code> 命名空间，而 Kubernetes（<code>kubelet</code> 与 <code>crictl</code>）仅消费 <code>k8s.io</code> 命名空间（§1.2.6），因此必须通过 <code>ctr -n k8s.io images import</code> 或 <code>nerdctl -n k8s.io load</code> 显式导入目标命名空间。</p>
+</details>
+</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">CKA / CKAD / CKS 考点标注</p>
+<ul>
+<li><strong>CKAD 域 1（Application Design and Build · 20%）</strong>：直接考核 <strong>Define, build and modify container images</strong>——编写或修改 Dockerfile（基础镜像、<code>ENV</code>、<code>EXPOSE</code>、<code>USER</code>）、构建打 tag、导出 OCI tar 归档或推送仓库（配套 <a href="../../manual/01-container-image-build/">实验 01</a>）。</li>
+<li><strong>CKS 域 5（Supply Chain Security · Minimize base image footprint）</strong>：直接考核<strong>多阶段构建瘦身</strong>、移除 Shell/包管理器（<code>distroless</code> / <code>alpine</code> / <code>scratch</code>）、非 root 数字 UID 运行与纵深防御。</li>
+<li><strong>CKA 前置底座</strong>：虽无直接独立考题，但 cgroup v2 与 <code>SystemdCgroup</code> 对齐、OverlayFS 可写层撑爆触发 <code>DiskPressure</code> 驱逐、内存超 <code>memory.max</code> 触发 OOM（退出码 <code>137</code>）与 <code>crictl</code> 节点排障是<strong>域 1（25%）</strong>与<strong>域 5（30%）</strong>的底层钥匙。</li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 课程大纲">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                课程大纲
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ch02-kubernetes-overview-and-architecture/" class="md-footer__link md-footer__link--next" aria-label="下一页: 第 2 章 Kubernetes 概述与架构">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                第 2 章 Kubernetes 概述与架构
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 · CC BY-NC-ND 4.0 · Kubernetes 容器云原生实战课程
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/cloudzun/k8s-course" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.instant.progress", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.path", "navigation.footer", "navigation.top", "navigation.sections", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@11/dist/mermaid.min.js"></script>
+      
+        <script src="../../assets/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,5042 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="v4.0 · 26 章教材 + 23 组实验 + 一源双出课件 · CKA + CKAD + CKS 三证合一 · 适配 Kubernetes v1.38 / Gateway API / Traefik / Helm v4">
+      
+      
+      
+        <link rel="canonical" href="https://k8s.huaqloud.com/textbook/ch12-authentication-and-authorization/">
+      
+      
+        <link rel="prev" href="../ch11-storage/">
+      
+      
+        <link rel="next" href="../ch13-admission-and-container-security/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限 - Kubernetes 容器云原生实战课程</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#12-rbac-serviceaccount" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-header__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kubernetes 容器云原生实战课程
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo"  aria-label="切换深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="light-blue"  aria-label="切换浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  课程大纲
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../ch01-containers-and-cloud-native/" class="md-tabs__link">
+          
+  
+  
+  教材
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-tabs__link">
+          
+  
+  
+  实验手册
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../slides/ch01/" class="md-tabs__link">
+          
+  
+  
+  网页课件
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../COURSE-OUTLINE/" class="md-tabs__link">
+          
+  
+  
+  速查与备考
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-nav__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    Kubernetes 容器云原生实战课程
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    课程大纲
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    教材
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一、基础与容器构建
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    一、基础与容器构建
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch01-containers-and-cloud-native/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch02-kubernetes-overview-and-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch03-cluster-installation-and-configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    二、工作负载与配置
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    二、工作负载与配置
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch04-pod-and-containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch06-scheduling-and-pod-placement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch07-autoscaling-and-resource-governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch08-configuration-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    三、网络与存储
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    三、网络与存储
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch09-internal-networking-service-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch10-gateway-ingress-and-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    四、安全基础
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    四、安全基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#121-api-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.1 安全模型总览：API Server 的三道门
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#122-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2 认证：你是谁（Authentication）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.2 认证：你是谁（Authentication）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1221" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.1 两种身份主体与用户组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.2 三大主流认证链路全景
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1223-ax509-csr-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.3 路径 A：X.509 客户端证书认证与 CSR API
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1224-boidc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.4 路径 B：OIDC 企业单点登录（生产人员认证事实标准）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1225-cbound-serviceaccount-tokentokenrequest-apiv124" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.5 路径 C：Bound ServiceAccount Token（TokenRequest API，v1.24+ 标准）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1226-kubeconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.6 kubeconfig 多上下文切换
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#123-rbac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3 授权：你能干什么（RBAC） ⭐
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.3 授权：你能干什么（RBAC） ⭐">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1231-rbac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.1 RBAC 四对象关系与核心原则
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1232" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.2 交叉组合生效范围矩阵（必背）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1233-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.3 Group 用户组与内置特殊组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1234-rules-clusterrole" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.4 rules 三要素写法与 ClusterRole 聚合
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1235" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.5 内置高频角色速查
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1236" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.6 认证 ≠ 授权（核心辨析）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#124-kubectl-auth-can-i" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4 最小权限设计矩阵与 kubectl auth can-i 排障
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.4 最小权限设计矩阵与 kubectl auth can-i 排障">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1241-least-privilege" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.1 最小权限设计矩阵（Least Privilege）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1242-kubectl-auth-can-i" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.2 权限验证利器：kubectl auth can-i
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1243-serviceaccount-rbac-cks-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.3 ServiceAccount 最小化与 RBAC 逆向权限审计收紧（CKS 域 2）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.4.3 ServiceAccount 最小化与 RBAC 逆向权限审计收紧（CKS 域 2）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-serviceaccount" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 谨慎使用 ServiceAccount 的三条硬基线
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-rbac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. RBAC 逆向权限审计与收紧闭环
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1244" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.4 真实生产排障微案例
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.4.4 真实生产排障微案例">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        常见权限故障速查表
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#125" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.5 实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    五、CKS 安全专家进阶
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    五、CKS 安全专家进阶
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch14-cluster-security-hardening-and-cis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch15-os-kernel-sandbox-and-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch17-runtime-security-and-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    六、集群运维与排障
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    六、集群运维与排障
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch18-cluster-maintenance-and-api-migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch19-observability-monitoring-logging-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch20-troubleshooting-and-reliability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    七、交付与平台扩展
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    七、交付与平台扩展
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch22-crd-operator-and-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    八、综合、AI 与三证冲刺
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    八、综合、AI 与三证冲刺
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch23-comprehensive-practical-wordpress/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch24-ai-workloads-dra-and-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch25-cka-ckad-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch26-cks-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验手册
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    实验手册
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验镜像清单
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/01-container-image-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 01 容器镜像构建与 OCI 归档
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/03-cluster-installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 03 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/04-pod/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 04 Pod 与多容器协作
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 05 工作负载控制器与原生发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/06-resource-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 06 集群资源调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/07-autoscaling-and-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 07 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/08-configmap-and-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 08 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/09-service-and-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 09 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/10-gateway-ingress-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 11 持久化存储
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 12 认证、授权与 Headlamp 可视化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 13 准入控制（PSA / CEL）与容器安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/14-cluster-security-hardening/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 14 集群安全加固、静态加密与审计日志
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/15-os-kernel-sandbox-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 15 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 16 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/17-runtime-security-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 17 运行时威胁检测与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/18-cluster-maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 18 集群维护、升级与 API 迁移
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/19-observability-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 19 生产可观测性（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/20-troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 20 故障排查与可靠性演练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 21 Helm v4 与 Kustomize 交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/22-crd-operator-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 22 平台扩展（CRD / Operator）与 GitOps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/23-wordpress-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 23 综合演练：WordPress 应用发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/24-ai-dra-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 24 AI 算力与异构调度（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    网页课件
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    网页课件
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch09/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch15/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch16/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch17/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch18/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch19/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch21/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    速查与备考
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    速查与备考
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COURSE-OUTLINE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材↔实验映射
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GLOSSARY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    全书术语表
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../%E6%80%9D%E8%80%83%E9%A2%98%E5%8F%82%E8%80%83%E7%AD%94%E6%A1%88/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    思考题参考答案
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#121-api-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.1 安全模型总览：API Server 的三道门
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#122-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2 认证：你是谁（Authentication）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.2 认证：你是谁（Authentication）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1221" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.1 两种身份主体与用户组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.2 三大主流认证链路全景
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1223-ax509-csr-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.3 路径 A：X.509 客户端证书认证与 CSR API
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1224-boidc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.4 路径 B：OIDC 企业单点登录（生产人员认证事实标准）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1225-cbound-serviceaccount-tokentokenrequest-apiv124" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.5 路径 C：Bound ServiceAccount Token（TokenRequest API，v1.24+ 标准）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1226-kubeconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2.6 kubeconfig 多上下文切换
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#123-rbac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3 授权：你能干什么（RBAC） ⭐
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.3 授权：你能干什么（RBAC） ⭐">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1231-rbac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.1 RBAC 四对象关系与核心原则
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1232" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.2 交叉组合生效范围矩阵（必背）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1233-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.3 Group 用户组与内置特殊组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1234-rules-clusterrole" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.4 rules 三要素写法与 ClusterRole 聚合
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1235" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.5 内置高频角色速查
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1236" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.3.6 认证 ≠ 授权（核心辨析）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#124-kubectl-auth-can-i" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4 最小权限设计矩阵与 kubectl auth can-i 排障
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.4 最小权限设计矩阵与 kubectl auth can-i 排障">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1241-least-privilege" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.1 最小权限设计矩阵（Least Privilege）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1242-kubectl-auth-can-i" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.2 权限验证利器：kubectl auth can-i
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1243-serviceaccount-rbac-cks-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.3 ServiceAccount 最小化与 RBAC 逆向权限审计收紧（CKS 域 2）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.4.3 ServiceAccount 最小化与 RBAC 逆向权限审计收紧（CKS 域 2）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-serviceaccount" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 谨慎使用 ServiceAccount 的三条硬基线
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-rbac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. RBAC 逆向权限审计与收紧闭环
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1244" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.4.4 真实生产排障微案例
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12.4.4 真实生产排障微案例">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        常见权限故障速查表
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#125" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.5 实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="导航栏" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    首页
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../ch01-containers-and-cloud-native/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    教材
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    四、安全基础
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="12-rbac-serviceaccount">第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限<a class="headerlink" href="#12-rbac-serviceaccount" title="Permanent link">&para;</a></h1>
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（RBAC v1 · TokenRequest）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value k8s-meta-badges"><span class="k8s-cert-badge k8s-cert-badge--core">Core</span><span class="k8s-cert-badge k8s-cert-badge--cka">CKA</span><span class="k8s-cert-badge k8s-cert-badge--ckad">CKAD</span><span class="k8s-cert-badge k8s-cert-badge--cks">CKS</span></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2h + 实验 3h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch11-storage/">第 11 章 持久化存储与 CSI</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/12-authentication-and-authorization/">实验 12 认证、授权与 Headlamp 可视化</a>（Lab 1–8）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 1 / CKAD 域 4 / CKS 域 1–2（认证、RBAC 与最小权限）</span></div>
+</div>
+
+<blockquote>
+<p>本章讲解 Kubernetes 安全模型的<strong>前两道门</strong>：<strong>认证（你是谁）</strong> 与 <strong>授权（你能干什么）</strong>——打通它们，就彻底理解了“为什么证书有效、能连上集群，却被提示 <code>Forbidden</code> 不让操作”这一核心现象。配套 <a href="../../manual/12-authentication-and-authorization/">实验 12“认证、授权与 Headlamp 可视化”</a>（Lab 1–8）；第三道门（准入控制与容器加固）将在第 13 章展开。全章基于 <strong>Kubernetes v1.38</strong>。</p>
+</blockquote>
+<h2 id="_1">学习目标<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>学完本章，你应该能够：</p>
+<ol>
+<li>准确画出 API Server 的“三道门”请求安全链路（认证 → 授权 → 准入），辨析 <code>401</code> 与 <code>403</code> 的根因差异</li>
+<li>区分两种身份主体（<code>User</code> 面向人、<code>ServiceAccount</code> 面向程序）以及三种主流认证链路（X.509 双向认证、OIDC 企业 SSO、Bound SA Token）</li>
+<li>解释为什么 v1.24+ 取消自动生成长期静态 Secret Token，掌握 <code>TokenRequest</code> API（<code>kubectl create token</code> 与 <code>projected</code> 卷）机制</li>
+<li>完整掌握 RBAC 四对象（<code>Role</code> / <code>ClusterRole</code> / <code>RoleBinding</code> / <code>ClusterRoleBinding</code>）及其交叉组合的生效范围规则</li>
+<li>熟练编写自定义 <code>rules</code>（<code>apiGroups</code> / <code>resources</code> / <code>verbs</code>），熟练规避核心组误写 <code>core</code>/<code>v1</code> 等常见错误</li>
+<li>基于最小权限原则（Least Privilege）为开发、运维、CI/CD 与应用 Pod 设计 RBAC 授权矩阵</li>
+<li>熟练使用 <code>kubectl auth can-i</code> 进行权限预演、审计与生产 <code>403 Forbidden</code> 排障</li>
+<li>掌握 <strong>CKS 域 2 ServiceAccount 最小化加固</strong>（禁用 <code>default</code> SA、关闭 <code>automountServiceAccountToken: false</code>）与 <strong>RBAC 逆向权限审计收紧流程</strong></li>
+</ol>
+<hr />
+<h2 id="121-api-server">12.1 安全模型总览：API Server 的三道门<a class="headerlink" href="#121-api-server" title="Permanent link">&para;</a></h2>
+<p>第 2 章 §2.4.1 讲过 <code>kube-apiserver</code> 是集群唯一的星型入口，所有 <code>kubectl</code> 命令、控制器调和与 Pod 内部调用都必须穿过它的安全关卡，展开后即为<strong>三道门</strong>：</p>
+<!-- 原 ASCII 图已转为 Mermaid -->
+
+<pre class="mermaid"><code>flowchart LR
+    req[/"客户端请求\n(kubectl / Pod / 控制器)"/] --&gt; auth["① 认证\nAuthentication\n你是谁？"]
+    auth --&gt; authz["② 授权\nAuthorization (RBAC)\n你能干什么？"]
+    authz --&gt; admit["③ 准入控制\nAdmission (第 13 章)\n请求内容合法吗？"]
+    admit --&gt; etcd[("持久化写入 etcd")]
+
+    auth -. "身份无效" .-&gt; d1["401 Unauthorized"]
+    authz -. "权限不足" .-&gt; d2["403 Forbidden"]
+    admit -. "策略拦截" .-&gt; d3["Forbidden / 策略不符"]
+
+    style auth fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style authz fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style admit fill:#FFF3E0,stroke:#E08A3C,stroke-width:1.5px
+    style etcd fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px
+    style d1 fill:#FDECEA,stroke:#D94F4F
+    style d2 fill:#FDECEA,stroke:#D94F4F
+    style d3 fill:#FDECEA,stroke:#D94F4F</code></pre>
+<blockquote>
+<p>读图要点：<strong>三道门严格串行、各有独立拒绝出口</strong>。请求只有连过三关才能落盘到 <code>etcd</code>。“能连上集群但报错不让操作”，就是第一道门（认证）通过了，但被第二道门（授权）或第三道门（准入）拦了下来。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">关卡</th>
+<th style="text-align: left;">核心问题</th>
+<th style="text-align: center;">失败状态码</th>
+<th style="text-align: left;">代表机制</th>
+<th style="text-align: left;">对应实验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">① 认证</td>
+<td style="text-align: left;">你是谁？</td>
+<td style="text-align: center;"><code>401 Unauthorized</code></td>
+<td style="text-align: left;">X.509 证书 / OIDC / SA Token</td>
+<td style="text-align: left;">实验 12 Lab 1–2</td>
+</tr>
+<tr>
+<td style="text-align: center;">② 授权</td>
+<td style="text-align: left;">你能干什么？</td>
+<td style="text-align: center;"><code>403 Forbidden</code></td>
+<td style="text-align: left;">RBAC / Node / Webhook</td>
+<td style="text-align: left;">实验 12 Lab 3–7</td>
+</tr>
+<tr>
+<td style="text-align: center;">③ 准入</td>
+<td style="text-align: left;">请求本身合法吗？</td>
+<td style="text-align: center;"><code>Forbidden</code> / 校验错误</td>
+<td style="text-align: left;">LimitRange / ResourceQuota / PSA / CEL 策略</td>
+<td style="text-align: left;">实验 13 Lab 1–4（第 13 章）</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition abstract">
+<p class="admonition-title">核心认知</p>
+<p>Kubernetes 权限排障的第一步，永远是先看错误发生在哪一道门：<code>Unauthorized</code> 查凭据与证书（认证）；<code>is forbidden: User ... cannot ...</code> 查 RBAC 绑定（授权）；<code>violates PodSecurity</code> / <code>exceeded quota</code> 查策略与配额（准入）。</p>
+</div>
+<hr />
+<h2 id="122-authentication">12.2 认证：你是谁（Authentication）<a class="headerlink" href="#122-authentication" title="Permanent link">&para;</a></h2>
+<h3 id="1221">12.2.1 两种身份主体与用户组<a class="headerlink" href="#1221" title="Permanent link">&para;</a></h3>
+<p>Kubernetes 将访问者清晰划分为两类主体：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">身份类型</th>
+<th style="text-align: left;">面向对象</th>
+<th style="text-align: center;">是否存在 K8s 资源对象</th>
+<th style="text-align: left;">典型凭据</th>
+<th style="text-align: left;">内部用户名格式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>User</code>（普通用户）</strong></td>
+<td style="text-align: left;">人类（管理员、开发者）</td>
+<td style="text-align: center;"><strong>否</strong>（无 <code>User</code> 对象，属外部概念）</td>
+<td style="text-align: left;">X.509 客户端证书 / OIDC JWT</td>
+<td style="text-align: left;">证书 <code>CN</code> 或 Token <code>sub</code>（如 <code>train</code>、<code>alice</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>ServiceAccount</code>（SA）</strong></td>
+<td style="text-align: left;">程序（Pod 内进程、CI/CD）</td>
+<td style="text-align: center;"><strong>是</strong>（命名空间级对象）</td>
+<td style="text-align: left;">短期签发 Bearer JWT Token</td>
+<td style="text-align: left;"><code>system:serviceaccount:&lt;ns&gt;:&lt;sa名&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>关键认知</strong>：不要试图去执行 <code>kubectl get users</code>——Kubernetes 压根不维护内部用户数据库！集群只认“可信签发方颁发的凭据”。</p>
+</blockquote>
+<h3 id="1222">12.2.2 三大主流认证链路全景<a class="headerlink" href="#1222" title="Permanent link">&para;</a></h3>
+<p>生产集群中最常协同工作的三条认证路径（X.509 双向认证、OIDC 企业 SSO、Bound SA Token）汇总如下：</p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph P1["路径 A：X.509 双向 TLS（管理员 / 系统组件）"]
+        u1[/"kubectl / kubelet"/] --&gt; c1["出示客户端证书\nCN=用户名, O=用户组"]
+        c1 --&gt; v1["API Server 用集群 CA 校验签名"]
+    end
+
+    subgraph P2["路径 B：OIDC 企业单点登录（生产大量人员首选）"]
+        u2[/"企业员工"/] --&gt; sso["Keycloak / Dex / Okta\nMFA 登录换 ID Token (JWT)"]
+        sso --&gt; v2["API Server OIDC 认证器\nJWKS 验签 + 提取 username/groups"]
+    end
+
+    subgraph P3["路径 C：Bound SA Token（Pod 内程序 / v1.24+ 标准）"]
+        pod[/"业务 Pod"/] --&gt; tr["kubelet 调 TokenRequest API\n按 audience 与有效期动态签发 JWT"]
+        tr --&gt; v3["API Server 用 sa.pub 验签\n绑定 Pod UID 生命周期"]
+    end
+
+    v1 &amp; v2 &amp; v3 --&gt; out(["统一输出 UserInfo:\nusername + groups\n移交 RBAC 授权模块"])
+
+    style P1 fill:#E8F4FD,stroke:#4A90D9
+    style P2 fill:#FFF3E0,stroke:#E08A3C
+    style P3 fill:#E8F8E8,stroke:#5BA85B
+    style out fill:#F5F5F5,stroke:#666666,stroke-width:1.5px</code></pre>
+<blockquote>
+<p>读图要点：<strong>无论走哪条认证路径，终点都是提取出统一的 <code>UserInfo</code>（用户名 + 用户组 + 扩展属性）</strong>，然后无缝交给下一关（RBAC 授权模块）。RBAC 根本不关心你是用证书登录还是用 OIDC 登录的。</p>
+</blockquote>
+<h3 id="1223-ax509-csr-api">12.2.3 路径 A：X.509 客户端证书认证与 CSR API<a class="headerlink" href="#1223-ax509-csr-api" title="Permanent link">&para;</a></h3>
+<p>第 3 章 <code>kubeadm init</code> 时生成了集群根 CA（<code>/etc/kubernetes/pki/ca.crt</code> 与 <code>ca.key</code>）。管理员签发用户证书的核心逻辑：</p>
+<ol>
+<li><strong>生成私钥与签名请求（CSR）</strong>：将证书主题中的 <strong><code>CN</code>（Common Name）设为用户名</strong>（如 <code>CN=train</code>），<strong><code>O</code>（Organization）设为用户组</strong>（如 <code>O=devs</code>，可多个）。</li>
+<li><strong>用集群 CA 签发</strong>：签发方式有两种——离线直接用 <code>openssl</code> 调 <code>ca.key</code>（实验 12 Lab 2），或生产推荐的 <strong>Kubernetes <code>CertificateSigningRequest</code>（CSR）API</strong>（实验 12 Lab 2 补充：由管理员执行 <code>kubectl certificate approve</code> 在控制面安全签发，无需到处拷贝高危的 <code>ca.key</code>）。</li>
+<li><strong>写入 kubeconfig</strong>：将客户端证书/私钥与 CA 公钥、API Server 地址组装为 <code>cluster</code> + <code>user</code> + <code>context</code>。</li>
+<li><strong>认证生效</strong>：<code>kubectl</code> 发起 HTTPS 双向 TLS 连接，<code>kube-apiserver</code> 用 <code>ca.crt</code> 验证签名合法且未过期后，即直接将 <code>CN</code> 视为当前用户名、<code>O</code> 视为所属组。</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">生产避坑：证书无法“单张吊销”</p>
+<p>Kubernetes 默认<strong>不检查证书吊销列表（CRL / OCSP）</strong>！一旦用 <code>ca.key</code> 给员工签发了一张 1 年有效期的个人证书（尤其是挂了 <code>O=system:masters</code> 的证书），员工离职时你几乎无法单独让这张证书失效，除非轮换整个集群根 CA。因此：<strong>X.509 证书只适合极少数系统组件与应急 Break-Glass 管理员，绝不要给日常大批员工签发长期证书！</strong></p>
+</div>
+<p><strong>标准 <code>CertificateSigningRequest</code>（CSR API）审批示例（实验 12 Lab 2 补充）</strong>：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">certificates.k8s.io/v1</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CertificateSigningRequest</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">train-csr</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">request</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;base64 编码的 .csr 文件内容&gt;</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">signerName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kubernetes.io/kube-apiserver-client</span><span class="w">   </span><span class="c1"># 签发供 API Server 客户端认证的证书</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nt">expirationSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">86400</span><span class="w">                          </span><span class="c1"># 可控短期有效期（例如 1 天）</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">usages</span><span class="p">:</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">client auth</span>
+</span></code></pre></div>
+<p>提交后由具备权限的管理员审批：<code>kubectl certificate approve train-csr</code>，再从 <code>.status.certificate</code> 解码提取已签发证书。这种方式全程<strong>无需接触高危的 <code>ca.key</code> 私钥文件</strong>。</p>
+<h3 id="1224-boidc">12.2.4 路径 B：OIDC 企业单点登录（生产人员认证事实标准）<a class="headerlink" href="#1224-boidc" title="Permanent link">&para;</a></h3>
+<p>在真实企业中，人员认证几乎 100% 对接 <strong>OIDC（OpenID Connect）</strong>（如 Keycloak、Dex、Okta、Azure AD / Entra ID）：</p>
+<ul>
+<li><strong>传统配置参数</strong>：在 <code>kube-apiserver</code> 上配置 <code>--oidc-issuer-url</code>、<code>--oidc-client-id</code>、<code>--oidc-username-claim</code>（如 <code>email</code> 或 <code>preferred_username</code>）与 <code>--oidc-groups-claim</code>（如 <code>groups</code>）。</li>
+<li><strong>现代增强：结构化认证配置（<code>StructuredAuthenticationConfiguration</code>，v1.34+ GA）</strong>：通过 <code>--authentication-config</code> 加载 YAML 文件，原生支持<strong>同时对接多个 OIDC 身份源</strong>，还能使用 <strong>CEL 表达式</strong>对 Token 声明做校验、过滤与用户名映射（支持热加载变更，无需重启 API Server）：</li>
+</ul>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apiserver.config.k8s.io/v1</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AuthenticationConfiguration</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">jwt</span><span class="p">:</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">issuer</span><span class="p">:</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://sso.company.internal/realms/k8s</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">audiences</span><span class="p">:</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kubernetes-prod</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="nt">claimMappings</span><span class="p">:</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="nt">username</span><span class="p">:</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">      </span><span class="nt">expression</span><span class="p">:</span><span class="w"> </span><span class="s">"'oidc:'</span><span class="nv"> </span><span class="s">+</span><span class="nv"> </span><span class="s">claims.email"</span><span class="w">          </span><span class="c1"># 统一加前缀，防止与系统内置账号重名冲突</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">groups</span><span class="p">:</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">      </span><span class="nt">expression</span><span class="p">:</span><span class="w"> </span><span class="s">"claims.groups.map(g,</span><span class="nv"> </span><span class="s">'corp:'</span><span class="nv"> </span><span class="s">+</span><span class="nv"> </span><span class="s">g)"</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="nt">claimValidationRules</span><span class="p">:</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">expression</span><span class="p">:</span><span class="w"> </span><span class="s">"claims.email_verified</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">true"</span><span class="w">     </span><span class="c1"># 拒绝未验证邮箱的账号登录集群</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">"SSO</span><span class="nv"> </span><span class="s">邮箱必须完成验证"</span>
+</span></code></pre></div>
+<ul>
+<li><strong>核心优势</strong>：员工入职/离职/转岗只需在企业 SSO 中心修改组归属，<strong>零接触 K8s 证书与 RBAC</strong>，天然支持 MFA 双因素认证与短期 Token 自动刷新（客户端配合 <code>kubectl oidc-login</code> / <code>kubelogin</code> 插件）。</li>
+</ul>
+<h3 id="1225-cbound-serviceaccount-tokentokenrequest-apiv124">12.2.5 路径 C：Bound ServiceAccount Token（TokenRequest API，v1.24+ 标准）<a class="headerlink" href="#1225-cbound-serviceaccount-tokentokenrequest-apiv124" title="Permanent link">&para;</a></h3>
+<p><strong>ServiceAccount（SA）</strong> 是运行在集群内的 Pod 与 CI/CD 流水线的专属身份。自 <strong>Kubernetes v1.24 起</strong>，SA Token 机制发生了里程碑式的安全升级（在 <strong>v1.38</strong> 中已是绝对默认）：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">旧机制（v1.24 之前，已淘汰）</th>
+<th style="text-align: left;">新机制（TokenRequest API / Bound Token，v1.24+）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">是否自动建 Secret</td>
+<td style="text-align: left;">自动创建一个 <code>kubernetes.io/service-account-token</code> Secret</td>
+<td style="text-align: left;"><strong>不再自动创建长期静态 Secret</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Token 有效期</td>
+<td style="text-align: left;"><strong>永不过期</strong>（泄露即永久沦陷）</td>
+<td style="text-align: left;"><strong>有时限</strong>（<code>kubectl create token</code> 默认 <strong>1 小时</strong>；Pod 挂卷默认 1 小时并自动轮换）</td>
+</tr>
+<tr>
+<td style="text-align: left;">绑定范围（Binding）</td>
+<td style="text-align: left;">仅绑定 SA，可被拿到任意环境重放</td>
+<td style="text-align: left;"><strong>绑定目标 Pod 对象与 UID + 指定 <code>audience</code></strong>（Pod 一删，Token 立即失效！）</td>
+</tr>
+<tr>
+<td style="text-align: left;">获取/挂载方式</td>
+<td style="text-align: left;"><code>kubectl describe secret</code> 拷贝明文 Token</td>
+<td style="text-align: left;">命令行用 <code>kubectl create token &lt;sa&gt;</code>；Pod 内通过 <code>projected</code> 卷自动注入</td>
+</tr>
+</tbody>
+</table>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># 动态签发一个有效期为 1 小时的短期 JWT Token（v1.38 标准用法）</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>kubectl<span class="w"> </span>create<span class="w"> </span>token<span class="w"> </span>chengzh<span class="w"> </span>--namespace<span class="o">=</span>default<span class="w"> </span>--duration<span class="o">=</span>1h
+</span></code></pre></div>
+<p>在 Pod 清单中显式配置 <strong>Bound Projected Token</strong>（最小化权限暴露）：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pod</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">api-client</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nt">serviceAccountName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order-sa</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="nt">automountServiceAccountToken</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># 安全最佳实践：关闭默认自动挂载，改为按需显式声明</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">app</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">registry.company.internal/order:v1.2</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">    </span><span class="nt">volumeMounts</span><span class="p">:</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kube-token</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/run/secrets/tokens</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">      </span><span class="nt">readOnly</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">  </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kube-token</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">    </span><span class="nt">projected</span><span class="p">:</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">      </span><span class="nt">sources</span><span class="p">:</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">serviceAccountToken</span><span class="p">:</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">          </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">token</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">          </span><span class="nt">expirationSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3600</span><span class="w">       </span><span class="c1"># 1 小时过期，kubelet 会自动无感轮换</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">          </span><span class="nt">audience</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://kubernetes.default.svc.cluster.local</span>
+</span></code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">安全基线提醒</p>
+<p>绝大多数普通业务 Pod（如 Nginx、前端、纯数据库）<strong>根本不需要调用 <code>kube-apiserver</code></strong>！建议在 <code>ServiceAccount</code> 上设置 <code>automountServiceAccountToken: false</code>（实验与生产安全扫描常查此项），避免容器被入侵后攻击者顺手偷走 SA Token 发起横向探测。</p>
+</div>
+<h3 id="1226-kubeconfig">12.2.6 <code>kubeconfig</code> 多上下文切换<a class="headerlink" href="#1226-kubeconfig" title="Permanent link">&para;</a></h3>
+<p>同一个 <code>~/.kube/config</code> 文件可同时保管多个集群（<code>clusters</code>）、多个身份（<code>users</code>）与组合视角（<code>contexts</code>）：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>kubectl<span class="w"> </span>config<span class="w"> </span>get-contexts<span class="w">                     </span><span class="c1"># 列出全部上下文（带 * 为当前生效）</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>kubectl<span class="w"> </span>config<span class="w"> </span>use-context<span class="w"> </span>train@kubernetes<span class="w">     </span><span class="c1"># 切换为普通用户 train 的视角</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>kubectl<span class="w"> </span>config<span class="w"> </span>set-context<span class="w"> </span>--current<span class="w"> </span>--namespace<span class="o">=</span>prod<span class="w">   </span><span class="c1"># 快速固定当前默认命名空间</span>
+</span></code></pre></div>
+<hr />
+<h2 id="123-rbac">12.3 授权：你能干什么（RBAC） ⭐<a class="headerlink" href="#123-rbac" title="Permanent link">&para;</a></h2>
+<h3 id="1231-rbac">12.3.1 RBAC 四对象关系与核心原则<a class="headerlink" href="#1231-rbac" title="Permanent link">&para;</a></h3>
+<p><strong>RBAC（Role-Based Access Control，基于角色的访问控制）</strong> 是 Kubernetes 默认且唯一的生产标准授权模型。其核心由“权限定义 + 绑定关系 + 主体对象”组成：</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph SUB["Subject（谁？）"]
+        U["User\n例如 train"]
+        G["Group\n例如 devs"]
+        SA["ServiceAccount\nsystem:serviceaccount:dev:ci"]
+    end
+
+    subgraph BIND["Binding（怎么绑？决定生效范围！）"]
+        RB["RoleBinding\n（仅在所属 Namespace 生效）"]
+        CRB["ClusterRoleBinding\n（全集群生效）"]
+    end
+
+    subgraph ROLE["Role（能干什么？定义 rules）"]
+        R["Role\n（命名空间级资源）"]
+        CR["ClusterRole\n（全集群 / 集群级资源\n如 Node / PV / Namespace）"]
+    end
+
+    U &amp; G &amp; SA --&gt; RB &amp; CRB
+    RB --&gt;|"允许绑定"| R
+    RB --&gt;|"允许绑定\n（权限被收窄到本 ns！）"| CR
+    CRB --&gt;|"允许绑定"| CR
+    CRB -. "❌ 禁止绑定（报错）" .-&gt; R
+
+    style SUB fill:#FFF3E0,stroke:#E08A3C
+    style BIND fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style ROLE fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px</code></pre>
+<blockquote>
+<p>读图要点：<strong><code>Role</code> / <code>ClusterRole</code> 定义“权限清单”，<code>RoleBinding</code> / <code>ClusterRoleBinding</code> 决定“生效范围”</strong>。最常考也最实用的技巧是 <strong><code>RoleBinding</code> 引用 <code>ClusterRole</code></strong>——例如全公司共用一个内置的只读 <code>ClusterRole: view</code>，但分别在 <code>team-a</code> 命名空间用 <code>RoleBinding</code> 绑给 A 团队，权限就只落在 <code>team-a</code> 内！</p>
+</blockquote>
+<h3 id="1232">12.3.2 交叉组合生效范围矩阵（必背）<a class="headerlink" href="#1232" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">角色类型 \ 绑定类型</th>
+<th style="text-align: left;"><code>RoleBinding</code>（命名空间级）</th>
+<th style="text-align: left;"><code>ClusterRoleBinding</code>（集群级）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>Role</code></strong>（命名空间级）</td>
+<td style="text-align: left;">✅ 仅在该 <code>RoleBinding</code> 所在命名空间生效</td>
+<td style="text-align: left;">❌ <strong>非法组合</strong>（API Server 直接拒绝创建）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>ClusterRole</code></strong>（集群级）</td>
+<td style="text-align: left;">✅ <strong>被收窄到该 <code>RoleBinding</code> 所在命名空间生效</strong>（不含集群级资源）</td>
+<td style="text-align: left;">✅ <strong>全集群生效</strong>（全部命名空间 + <code>Node</code>/<code>PV</code>/<code>Namespace</code> 等）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>实战模板：<code>RoleBinding</code> 引用 <code>ClusterRole</code>（跨团队隔离与复用最佳实践）</strong>：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rbac.authorization.k8s.io/v1</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RoleBinding</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod-readonly-and-ci-ref</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod</span><span class="w">                              </span><span class="c1"># 权限仅在本命名空间生效（关键！）</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nt">subjects</span><span class="p">:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Group</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">corp:devs</span><span class="w">                              </span><span class="c1"># OIDC 映射的企业研发组</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="nt">apiGroup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rbac.authorization.k8s.io</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ServiceAccount</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">deployer</span><span class="w">                               </span><span class="c1"># 跨命名空间引用 ci 命名空间的 SA</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ci</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="nt">roleRef</span><span class="p">:</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">  </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ClusterRole</span><span class="w">                            </span><span class="c1"># 复用集群级只读角色，但范围被 RoleBinding 锁死在 prod</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">view</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">  </span><span class="nt">apiGroup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rbac.authorization.k8s.io</span>
+</span></code></pre></div>
+<blockquote>
+<p><strong>易错提示</strong>：给 <code>ServiceAccount</code> 授权时，<code>subjects[].namespace</code> 指的是 <strong>SA 所在的命名空间</strong>（如 <code>ci</code>），而 <code>metadata.namespace</code> 指的是<strong>权限生效的目标命名空间</strong>（如 <code>prod</code>）——实验 12 与真实 CI/CD 排障中最常搞混的就是这两个 <code>namespace</code>！</p>
+</blockquote>
+<h3 id="1233-group">12.3.3 <code>Group</code> 用户组与内置特殊组<a class="headerlink" href="#1233-group" title="Permanent link">&para;</a></h3>
+<p>生产中很少把权限逐个绑给个人，而是绑定给 <strong>Group（组）</strong>：</p>
+<ul>
+<li><strong>来源</strong>：X.509 证书中的 <code>O</code> 字段（如 <code>CN=train, O=devs</code>），或 OIDC JWT 中的 <code>groups</code> 声明。</li>
+<li><strong>高频内置特殊组</strong>：<ul>
+<li><code>system:masters</code>：无条件拥有 <code>cluster-admin</code> 超级权限的最高组（<code>kubeadm</code> 生成的 <code>admin.conf</code> 即属此组；<strong>注意：该组直接绕过 RBAC 鉴权，绝不滥用！</strong>）。</li>
+<li><code>system:serviceaccounts:&lt;ns&gt;</code>：代表某个命名空间里的所有 <code>ServiceAccount</code>。</li>
+<li><code>system:authenticated</code>：所有通过认证的合法用户。</li>
+<li><code>system:unauthenticated</code>：未认证匿名用户。</li>
+</ul>
+</li>
+</ul>
+<h3 id="1234-rules-clusterrole">12.3.4 <code>rules</code> 三要素写法与 <code>ClusterRole</code> 聚合<a class="headerlink" href="#1234-rules-clusterrole" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rbac.authorization.k8s.io/v1</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Role</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dev-pod-reader</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dev</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nt">rules</span><span class="p">:</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">apiGroups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">""</span><span class="p p-Indicator">]</span><span class="w">                           </span><span class="c1"># 核心组（Pod / Service / ConfigMap / Secret 等）必须写空字符串 ""！</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"pods"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"pods/log"</span><span class="p p-Indicator">]</span><span class="w">           </span><span class="c1"># 资源名一律复数；子资源用斜杠（如 pods/log、pods/exec）</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="nt">verbs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"get"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"list"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"watch"</span><span class="p p-Indicator">]</span><span class="w">           </span><span class="c1"># 动作动词（仅读）</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">apiGroups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"apps"</span><span class="p p-Indicator">]</span><span class="w">                       </span><span class="c1"># Deployment / StatefulSet / DaemonSet 所在组</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"deployments"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"deployments/scale"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">  </span><span class="nt">verbs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"get"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"list"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"watch"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"patch"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"update"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">apiGroups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"batch"</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># Job / CronJob 所在组</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">  </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"jobs"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">  </span><span class="nt">verbs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"get"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"list"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"watch"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"create"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"delete"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">  </span><span class="nt">resourceNames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"nightly-report"</span><span class="p p-Indicator">]</span><span class="w">         </span><span class="c1"># 可选：进一步精细限定到某个具体对象名</span>
+</span></code></pre></div>
+<ul>
+<li><strong><code>apiGroups</code>（最易错）</strong>：核心 API 组用 <strong><code>""</code>（空字符串）</strong>，其他常用组有 <code>"apps"</code>、<code>"batch"</code>、<code>"networking.k8s.io"</code>、<code>"storage.k8s.io"</code>、<code>"gateway.networking.k8s.io"</code>。不确定时<strong>永远先查 <code>kubectl api-resources</code> 的 <code>APIGROUP</code> 列</strong>！</li>
+<li><strong><code>resources</code></strong>：必须用<strong>复数小写</strong>，常见子资源有 <code>pods/log</code>（查日志）、<code>pods/exec</code>（进容器）、<code>pods/portforward</code>（端口转发）。</li>
+<li><strong><code>verbs</code></strong>：常见动词为 <code>get</code>、<code>list</code>、<code>watch</code>、<code>create</code>、<code>update</code>、<code>patch</code>、<code>delete</code>、<code>deletecollection</code>（慎用 <code>*</code> 通配符）。</li>
+</ul>
+<blockquote>
+<p><strong>进阶机制：<code>ClusterRole</code> 聚合（AggregationRule）</strong>：内置的 <code>admin</code>、<code>edit</code>、<code>view</code> 角色本身使用了 <code>aggregationRule</code> 标签选择器。当你安装新 CRD（如 Envoy Gateway 的 <code>HTTPRoute</code>）时，控制器自带的子 <code>ClusterRole</code> 只要打上 <code>rbac.authorization.k8s.io/aggregate-to-view: "true"</code> 标签，其权限就会自动汇总进集群 <code>view</code> 角色，无需人工改内置角色！</p>
+</blockquote>
+<h3 id="1235">12.3.5 内置高频角色速查<a class="headerlink" href="#1235" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">内置 ClusterRole</th>
+<th style="text-align: left;">典型能力</th>
+<th style="text-align: left;">生产使用建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>cluster-admin</code></td>
+<td style="text-align: left;">全集群无限制超级权限（含 RBAC 与 CRD）</td>
+<td style="text-align: left;"><strong>严格限制</strong>：仅限集群平台管理员或应急运维</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>admin</code></td>
+<td style="text-align: left;">某命名空间内几乎全权（含创建 <code>Role</code>/<code>RoleBinding</code>）</td>
+<td style="text-align: left;">配合 <code>RoleBinding</code> 授予业务团队 Namespace 负责人</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>edit</code></td>
+<td style="text-align: left;">命名空间内读写业务资源（含 <strong>Secrets</strong>，但不可改 RBAC）</td>
+<td style="text-align: left;">配合 <code>RoleBinding</code> 授予受信任开发者（注意 Secret 读取风险）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>view</code></td>
+<td style="text-align: left;">命名空间内只读（<strong>默认不含 Secrets</strong> 读取权限）</td>
+<td style="text-align: left;">配合 <code>RoleBinding</code> 授予日常开发者/只读排查账号首选</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1236">12.3.6 认证 ≠ 授权（核心辨析）<a class="headerlink" href="#1236" title="Permanent link">&para;</a></h3>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>证书合法 / Token 有效（认证通过） ≠ 允许执行操作（授权通过）
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>典型场景（实验 12 Lab 2 / Lab 3）：
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  ① 为 train 签发合法证书并切好 context → 能连通 kube-apiserver（401 已消除）
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  ② 执行 kubectl get pods → 报错：
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>     Error from server (Forbidden): pods is forbidden: User "train" cannot list resource "pods" in API group "" in the namespace "default"
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>     （原因：train 身上没有任何 Role/ClusterRole 绑定）
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  ③ 创建 RoleBinding 或 ClusterRoleBinding → 权限毫秒级即时生效，无需重启任何组件！
+</span></code></pre></div>
+<hr />
+<h2 id="124-kubectl-auth-can-i">12.4 最小权限设计矩阵与 <code>kubectl auth can-i</code> 排障<a class="headerlink" href="#124-kubectl-auth-can-i" title="Permanent link">&para;</a></h2>
+<h3 id="1241-least-privilege">12.4.1 最小权限设计矩阵（Least Privilege）<a class="headerlink" href="#1241-least-privilege" title="Permanent link">&para;</a></h3>
+<p>RBAC 遵循<strong>纯白名单、无显式 Deny（拒绝）规则</strong>的哲学——你赋予的每一条 <code>rules</code> 都会做并集叠加，无法用“另一条规则收回”。生产推荐设计矩阵如下：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">角色 / 场景</th>
+<th style="text-align: left;">绑定方式</th>
+<th style="text-align: left;">推荐角色 / 核心权限</th>
+<th style="text-align: left;">明确禁止的高危权限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">普通研发（日常排查）</td>
+<td style="text-align: left;"><code>RoleBinding</code>（业务 ns）</td>
+<td style="text-align: left;">内置 <code>view</code> + 必要时追加 <code>pods/log</code></td>
+<td style="text-align: left;">禁读 <code>secrets</code>、禁 <code>pods/exec</code>、禁改生产配置</td>
+</tr>
+<tr>
+<td style="text-align: left;">值班 SRE（应急排障）</td>
+<td style="text-align: left;"><code>RoleBinding</code>（按需）</td>
+<td style="text-align: left;"><code>edit</code>（剔除或审计 <code>secrets</code>）+ <code>pods/exec</code></td>
+<td style="text-align: left;">避免长期常驻 <code>cluster-admin</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">业务团队 Namespace 管理员</td>
+<td style="text-align: left;"><code>RoleBinding</code>（团队 ns）</td>
+<td style="text-align: left;">内置 <code>admin</code></td>
+<td style="text-align: left;">无权修改 <code>ClusterRole</code>、<code>Node</code>、<code>PV</code>、<code>Namespace</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">CI/CD 流水线 SA</td>
+<td style="text-align: left;"><code>RoleBinding</code>（目标 ns）</td>
+<td style="text-align: left;">自定义 <code>Deployer</code>（仅 <code>deployments</code>/<code>services</code>/<code>httproutes</code> 的 CRUD）</td>
+<td style="text-align: left;">禁 <code>cluster-admin</code>、禁操作 <code>kube-system</code>、禁 <code>impersonate</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">监控采集 SA（Prometheus）</td>
+<td style="text-align: left;"><code>ClusterRoleBinding</code></td>
+<td style="text-align: left;">自定义只读（<code>nodes</code>/<code>services</code>/<code>endpointslices</code>/<code>pods</code> 的 <code>get/list/watch</code>）</td>
+<td style="text-align: left;">禁一切写操作、禁读 <code>secrets</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">普通业务 Pod SA</td>
+<td style="text-align: left;">不绑定任何角色</td>
+<td style="text-align: left;"><strong><code>automountServiceAccountToken: false</code></strong></td>
+<td style="text-align: left;">默认零 API 权限</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">隐藏提权风险（CKA / 安全审计必看）</p>
+<p>授出以下任意权限都等价于间接交出集群超级控制权，生产务必严审：① <code>bind</code> / <code>escalate</code> 权限（可给自己绑 <code>cluster-admin</code>）；② <code>impersonate</code> 权限（可冒充任何用户）；③ 写 <code>secrets</code> / <code>pods</code> 的权限（若能建特权 Pod 挂宿主机根路径或 <code>kube-system</code> 命名空间，即可夺取控制面）；④ <code>certificatesigningrequests/approval</code>（可自签 <code>system:masters</code> 证书）。</p>
+</div>
+<h3 id="1242-kubectl-auth-can-i">12.4.2 权限验证利器：<code>kubectl auth can-i</code><a class="headerlink" href="#1242-kubectl-auth-can-i" title="Permanent link">&para;</a></h3>
+<p>不用切换 kubeconfig、也不必真的冒险执行危险删除，即可直接向 <code>SubjectAccessReview</code> 接口询问权限：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># 1. 检查当前身份能否在 prod 命名空间创建 Deployment</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>kubectl<span class="w"> </span>auth<span class="w"> </span>can-i<span class="w"> </span>create<span class="w"> </span>deployments<span class="w"> </span>-n<span class="w"> </span>prod
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># 2. 模拟普通用户或用户组（--as / --as-group）</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>kubectl<span class="w"> </span>auth<span class="w"> </span>can-i<span class="w"> </span>get<span class="w"> </span>pods/log<span class="w"> </span>-n<span class="w"> </span>dev<span class="w"> </span>--as<span class="o">=</span>train<span class="w"> </span>--as-group<span class="o">=</span>devs
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># 3. 模拟某个 ServiceAccount（必须写全 system:serviceaccount:&lt;ns&gt;:&lt;name&gt;）</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>kubectl<span class="w"> </span>auth<span class="w"> </span>can-i<span class="w"> </span>list<span class="w"> </span>secrets<span class="w"> </span>-n<span class="w"> </span>prod<span class="w"> </span>--as<span class="o">=</span>system:serviceaccount:ci:deployer
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># 4. 一次性列出某个身份在指定命名空间的完整权限清单</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>kubectl<span class="w"> </span>auth<span class="w"> </span>can-i<span class="w"> </span>--list<span class="w"> </span>-n<span class="w"> </span>dev<span class="w"> </span>--as<span class="o">=</span>train
+</span></code></pre></div>
+<h3 id="1243-serviceaccount-rbac-cks-2">12.4.3 ServiceAccount 最小化与 RBAC 逆向权限审计收紧（CKS 域 2）<a class="headerlink" href="#1243-serviceaccount-rbac-cks-2" title="Permanent link">&para;</a></h3>
+<p>在 CKS 实战与真实安全巡检中，除了“从零配对权限”，更常见的是<strong>治理存量过度授权</strong>：随手使用 <code>default</code> SA、默认自动挂载 Token、以及图省事给应用绑了 <code>cluster-admin</code> 或通配符 <code>*</code> 权限。</p>
+<h4 id="1-serviceaccount">1. 谨慎使用 ServiceAccount 的三条硬基线<a class="headerlink" href="#1-serviceaccount" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>禁用 <code>default</code> SA 承载业务</strong>：每个命名空间都会自动生成一个 <code>default</code> SA，任何未显式指定 <code>serviceAccountName</code> 的 Pod 都会默认挂上它。<strong>严禁</strong>给 <code>default</code> SA 或 <code>system:serviceaccounts</code> 组绑定任何角色；否则该命名空间里任意一个被入侵的普通 Pod 都能借 <code>default</code> Token 发起提权。</li>
+<li><strong>关闭 <code>automountServiceAccountToken: false</code></strong>：绝大部分 Web/DB Pod 根本不需要调用 <code>kube-apiserver</code>。应在 <code>ServiceAccount</code> 级别默认设为 <code>false</code>（或在 Pod 级别显式覆盖）：
+   - <strong>生效时机提示</strong>：修改 SA 的 <code>automountServiceAccountToken: false</code> <strong>仅对后续新建的 Pod 生效</strong>，已运行的老 Pod 会继续保留原挂载目录 <code>/var/run/secrets/kubernetes.io/serviceaccount/</code>，直到重建滚动。
+   - <strong>优先级规则</strong>：若 SA 设为 <code>false</code>，而某个确实需要调 API 的 Pod 在 <code>spec.automountServiceAccountToken</code> 显式设为 <code>true</code>，则以 <strong>Pod 级别为准</strong>。</li>
+<li><strong>最小化新建专用 SA</strong>：每个需要访问 API Server 的工作负载独立创建一个语义清晰的 SA（如 <code>order-metrics-sa</code>），并按需配合 <code>projected</code> 卷（§12.2.5）签发短期、限定 <code>audience</code> 的 Token。</li>
+</ol>
+<h4 id="2-rbac">2. RBAC 逆向权限审计与收紧闭环<a class="headerlink" href="#2-rbac" title="Permanent link">&para;</a></h4>
+<p>面对历史遗留集群，应遵循“<strong>盘点高危绑定 → 核实真实权限 → 建最小新角色 → 验收后删旧绑定</strong>”四步闭环：</p>
+<pre class="mermaid"><code>flowchart LR
+    s1["① 逆向排查高危绑定\ncluster-admin / 通配符 *\nsecrets / impersonate / bind"] --&gt; s2["② 核验实际有效权限\nkubectl auth can-i --list\n--as=system:serviceaccount:ns:sa"]
+    s2 --&gt; s3["③ 新建最小权限 Role/Binding\n精确 apiGroups / resources / verbs"]
+    s3 --&gt; s4["④ 删除旧高危绑定并复验\n（切记 roleRef 不可变\n且 RBAC 按并集生效！）"]
+
+    style s1 fill:#FDECEA,stroke:#D94F4F
+    style s2 fill:#FFF3E0,stroke:#E08A3C
+    style s3 fill:#E8F4FD,stroke:#4A90D9,stroke-width:1.5px
+    style s4 fill:#E8F8E8,stroke:#5BA85B,stroke-width:1.5px</code></pre>
+<blockquote>
+<p>读图要点：<strong>RBAC 是纯并集（OR）授权，只要旧的高危 <code>ClusterRoleBinding</code> / <code>RoleBinding</code> 还留着一天，新建的最小权限角色就毫无收紧效果</strong>；同时 <code>roleRef</code> 为不可变字段，无法通过 <code>kubectl apply</code> 原地改成新角色，必须先建新绑定、确认可用后<strong>显式删除旧高危绑定</strong>。</p>
+</blockquote>
+<p>常用逆向审计排查命令（排除正常 <code>system:*</code> 控制面绑定后，重点审查业务 User 与 SA）：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># 1. 查找所有绑定了 cluster-admin 的高危 ClusterRoleBinding 与 RoleBinding</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>kubectl<span class="w"> </span>get<span class="w"> </span>clusterrolebindings<span class="w"> </span>-o<span class="w"> </span>json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s1">  .items[] | select(.roleRef.name=="cluster-admin")</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="s1">  | "\(.metadata.name)\t-&gt;\t\(.subjects // [] | map("\(.kind):\(.namespace // "-"):\(.name)") | join(","))"'</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="c1"># 2. 查找包含通配符 "*"（apiGroups / resources / verbs 任一为 "*"）的自定义 Role</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>kubectl<span class="w"> </span>get<span class="w"> </span>roles<span class="w"> </span>-A<span class="w"> </span>-o<span class="w"> </span>json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="s1">  .items[] | select(.rules[]? | ((.apiGroups // []) + (.resources // []) + (.verbs // [])) | index("*"))</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="s1">  | "\(.metadata.namespace)/\(.metadata.name)"'</span>
+</span></code></pre></div>
+<h3 id="1244">12.4.4 真实生产排障微案例<a class="headerlink" href="#1244" title="Permanent link">&para;</a></h3>
+<div class="admonition failure">
+<p class="admonition-title">真实生产排障微案例：CI/CD 流水线部署 <code>prod</code> 突然全线报 <code>403 Forbidden</code></p>
+<p><strong>现象</strong>：新接入 GitLab CI 的发布流水线使用 <code>ci</code> 命名空间的 <code>ServiceAccount: deployer</code>，执行 <code>kubectl apply -n prod -f deploy.yaml</code> 时报错：
+<code>Error from server (Forbidden): error when retrieving current configuration: deployments.apps "order-api" is forbidden: User "system:serviceaccount:ci:deployer" cannot get resource "deployments" in API group "apps" in the namespace "prod"</code></p>
+<p><strong>逐层排查流程</strong>（耗时 2 分钟）：</p>
+<ol>
+<li><strong>确认在哪道门</strong>：报错含 <code>Forbidden</code> 且精准打印了用户名 <code>system:serviceaccount:ci:deployer</code> → 认证已通过，问题锁定在 <strong>RBAC 授权</strong>。</li>
+<li><strong>精准复现验证</strong>：
+   <code>kubectl auth can-i get deployments.apps -n prod --as=system:serviceaccount:ci:deployer</code> → 输出 <code>no</code>。</li>
+<li><strong>核查绑定与规则</strong>：检查 <code>kubectl get rolebinding -n prod -o wide</code> 发现管理员误将 <code>RoleBinding</code> 创建在了 <code>ci</code> 命名空间而非 <code>prod</code> 命名空间；且自定义 <code>Role</code> 中把 <code>apiGroups</code> 错写成了 <code>["core"]</code>（未写 <code>["apps"]</code>）！</li>
+<li><strong>修复与复核</strong>：将 <code>RoleBinding</code> 建在目标 <strong><code>prod</code> 命名空间</strong>，<code>subjects</code> 中指定 <code>namespace: ci</code> + <code>name: deployer</code>；将 <code>Role</code> 里的 <code>deployments</code> 正确归入 <code>apiGroups: ["apps"]</code>。再次执行 <code>kubectl auth can-i</code> 返回 <code>yes</code>，CI 流水线立即恢复，<strong>全程无需重启任何 Pod 或组件</strong>。</li>
+</ol>
+</div>
+<h4 id="_2">常见权限故障速查表<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">报错现象 / 提示</th>
+<th style="text-align: center;">所属关卡</th>
+<th style="text-align: left;">高概率根因</th>
+<th style="text-align: left;">修复方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>error: You must be logged in to the server (Unauthorized)</code></td>
+<td style="text-align: center;">① 认证（<code>401</code>）</td>
+<td style="text-align: left;">证书/Token 过期、CA 不匹配、kubeconfig 指错用户</td>
+<td style="text-align: left;">检查 <code>kubeadm certs check-expiration</code>、重新签发或更新 OIDC Token</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pods is forbidden: User "system:anonymous" cannot ...</code></td>
+<td style="text-align: center;">① 认证未通过</td>
+<td style="text-align: left;">请求未携带任何有效凭据，落入匿名身份</td>
+<td style="text-align: left;">检查 kubeconfig <code>current-context</code> 或 <code>kubectl</code> 是否指定了错误配置文件</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>deployments.apps is forbidden: User "..." cannot get ...</code></td>
+<td style="text-align: center;">② 授权（<code>403</code>）</td>
+<td style="text-align: left;">未绑定角色、绑定建错命名空间或 <code>apiGroups</code> 漏写 <code>"apps"</code></td>
+<td style="text-align: left;">跑 <code>kubectl auth can-i --list --as=...</code> 核对绑定位置与 <code>rules</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cannot create resource "pods/exec" in API group ""</code></td>
+<td style="text-align: center;">② 授权（<code>403</code>）</td>
+<td style="text-align: left;">只给了 <code>pods</code> 权限，漏配子资源 <code>pods/exec</code> 或 <code>pods/log</code></td>
+<td style="text-align: left;">在 <code>resources</code> 中显式补充子资源（如 <code>"pods/log"</code>、<code>"pods/exec"</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>RoleBinding</code> 创建报错 <code>roleRef cannot be changed</code></td>
+<td style="text-align: center;">对象约束</td>
+<td style="text-align: left;"><code>roleRef</code> 为不可变字段，无法通过 <code>apply</code> 直接切换绑定角色</td>
+<td style="text-align: left;">删除旧 <code>RoleBinding</code> 后重新创建</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ClusterRoleBinding</code> 引用 <code>Role</code> 被拒</td>
+<td style="text-align: center;">对象约束</td>
+<td style="text-align: left;">集群级绑定禁止引用命名空间级 <code>Role</code></td>
+<td style="text-align: left;">改用 <code>RoleBinding</code>，或将角色升级为 <code>ClusterRole</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition info">
+<p class="admonition-title">延伸认知：<code>--authorization-mode=Node,RBAC</code> 中的 <code>Node</code> 授权器</p>
+<p>在 <code>kubeadm</code> 集群里，<code>kube-apiserver</code> 默认同时启用了 <code>Node</code> 与 <code>RBAC</code> 两种授权模式。<strong><code>Node</code> 授权器</strong>是专门服务于各工作节点 <code>kubelet</code> 的隔离防线：它只允许某台节点上的 <code>kubelet</code> 读取/更新<strong>调度到自己节点上的 Pod 所关联的 Secret、ConfigMap 与 PV</strong>——即使某一台工作节点被攻击者彻底攻破，他也无法借此 <code>kubelet</code> 证书偷窥集群中其他节点上的生产 Secret！</p>
+</div>
+<hr />
+<h2 id="125">12.5 实验演练指引<a class="headerlink" href="#125" title="Permanent link">&para;</a></h2>
+<p>本章对应 <a href="../../manual/12-authentication-and-authorization/">实验 12“认证、授权与 Headlamp 可视化”</a> Lab 1–8：</p>
+<ul>
+<li><strong>Lab 1（查看 Kubernetes 证书目录）</strong>：观察 <code>/etc/kubernetes/pki/</code> 根 CA、etcd 独立 PKI 与 <code>admin.conf</code> 信任结构</li>
+<li><strong>Lab 2（生成用户证书及配置文件）</strong>：签发 <code>train</code> 客户端证书并构建 kubeconfig，亲眼见证“认证通过但 <code>403 Forbidden</code>”（内附 CSR API 签发补充）</li>
+<li><strong>Lab 3（创建 ServiceAccount）</strong>：验证 v1.24+/v1.38 下无自动长期 Secret，掌握 <code>kubectl create token</code> 签发短期 JWT</li>
+<li><strong>Lab 4（给用户授权）</strong>：实践 <code>ClusterRoleBinding</code> 与自定义 <code>Role</code> 的 <code>rules</code> 三要素写法</li>
+<li><strong>Lab 5（给 ServiceAccount 授权）</strong>：对比 <code>RoleBinding</code> 跨命名空间拒绝与命名空间内作用域隔离</li>
+<li><strong>Lab 6（综合演练：安装 Headlamp 并用 SA/Token 登录）</strong>：用 Helm v4 部署 Headlamp，将 SA + RBAC + Token 串成完整登录鉴权闭环</li>
+<li><strong>Lab 7（<code>kubectl auth can-i</code> 权限验证，推荐）</strong>：授权前后无风险查询权限状态，巩固排障标准动作</li>
+<li><strong>Lab 8（ServiceAccount 最小化与 RBAC 过度权限审计收紧，推荐）</strong>：为 <code>default</code> SA 关闭 <code>automountServiceAccountToken: false</code> 并验证新建 Pod 挂载目录消失，再逆向排查并收紧误绑 <code>cluster-admin</code> 与通配符 <code>*</code> 的高危 SA</li>
+</ul>
+<blockquote>
+<p><strong>教学建议</strong>：务必亲手执行 Lab 2 的 <code>Forbidden</code> 报错与 Lab 5 的跨命名空间拒绝，并在每一步授权前后都敲一次 <code>kubectl auth can-i</code>（Lab 7）对照变化；备考 CKS 的学员务必重点演练 Lab 8。</p>
+</blockquote>
+<hr />
+<h2 id="_3">本章小结<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>三道门模型</strong>：认证（<code>401</code> 你是谁） → 授权（<code>403</code> 你能干啥） → 准入（策略是否合法），严格依次放行。</li>
+<li><strong>认证三链路</strong>：X.509 双向 TLS（适合少量管理员/组件，注意无 CRL 吊销）；OIDC 企业 SSO（生产人员认证事实标准，支持 <code>StructuredAuthenticationConfiguration</code>）；Bound SA Token（v1.24+ 默认短期 JWT、绑定 Pod UID，<code>kubectl create token</code> 动态签发）。</li>
+<li><strong>RBAC 四对象规则</strong>：<code>Role</code>/<code>ClusterRole</code> 定权限内容，<code>RoleBinding</code>/<code>ClusterRoleBinding</code> 定生效范围；<code>RoleBinding</code> 绑 <code>ClusterRole</code> 会被收窄到本命名空间；<code>ClusterRoleBinding</code> <strong>不能</strong>绑 <code>Role</code>。</li>
+<li><strong><code>rules</code> 三要素</strong>：核心组 <strong><code>apiGroups: [""]</code></strong>（非 <code>core</code>/<code>v1</code>）、复数 <code>resources</code>（支持子资源如 <code>pods/log</code>）、精确 <code>verbs</code>；编写前先查 <code>kubectl api-resources</code>。</li>
+<li><strong>最小权限与逆向收紧</strong>：白名单无 Deny；禁用 <code>default</code> SA 并关闭 <code>automountServiceAccountToken: false</code>（仅对新建 Pod 生效）；定期审计 <code>cluster-admin</code> 与通配符 <code>*</code> 绑定，新建最小角色并<strong>显式删除旧高危绑定</strong>。</li>
+</ul>
+<p><strong>衔接下一章</strong>：当一个用户通过了认证与授权，他提交的 YAML 就真的安全了吗？第 13 章走进安全模型的第三道门——<strong>准入控制（含 PSA v1.38 与原生 CEL <code>ValidatingAdmissionPolicy</code>）</strong> 与 <strong>容器安全上下文</strong>。</p>
+<h2 id="_4">思考题<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p>“签发一张用户证书”在 Kubernetes 里相当于“创建一个用户”——为什么？它给生产人员离职管理带来什么挑战？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>因为 Kubernetes 没有内部“用户注册表”或 <code>User</code> 对象，身份完全通过客户端证书的 <code>CN</code>（用户名）和 <code>O</code>（用户组）识别，信任链就是集群 CA 签名（§12.2.1、§12.2.3）。因此用 CA 签发一张证书就等于建立了该身份。但由于默认没有 CRL/OCSP 吊销机制，证书一旦签发就难以单独作废（除非轮换根 CA），所以企业生产给大量员工管理身份应优先对接 <strong>OIDC 企业 SSO</strong>，而非手工签发长期证书（§12.2.4）。</p>
+</details>
+</li>
+<li>
+<p>v1.24 之前 ServiceAccount 会自动创建长期静态 Token Secret，为什么被官方改掉？新机制有哪些安全优势？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>旧机制自动生成的 Secret Token 永不过期，且不绑定具体 Pod，一旦泄露就永远有效，危害极大（§12.2.5）。v1.24+（含 v1.38）改用 <strong>TokenRequest API / Bound Token</strong>：不再自动建长期 Secret，改由 <code>kubectl create token</code> 或 <code>projected</code> 卷动态签发短期 JWT（默认 1 小时并自动轮换），且 Token 绑定目标 Pod 对象/UID 与 <code>audience</code>——Pod 一旦销毁该 Token 立即失效，极大压缩了泄露窗口。</p>
+</details>
+</li>
+<li>
+<p><code>Role</code> 与 <code>ClusterRole</code>、<code>RoleBinding</code> 与 <code>ClusterRoleBinding</code> 的四种交叉组合，生效范围分别是什么？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>① <code>Role</code> + <code>RoleBinding</code>：仅在 <code>RoleBinding</code> 所在命名空间内生效；② <code>ClusterRole</code> + <code>RoleBinding</code>：权限范围<strong>被限制在该 <code>RoleBinding</code> 所在命名空间内</strong>（非常适合全公司共用 <code>view</code>/<code>edit</code> 模板分 ns 授权）；③ <code>ClusterRole</code> + <code>ClusterRoleBinding</code>：全集群生效（覆盖所有命名空间及 <code>Node</code>/<code>PV</code>/<code>Namespace</code> 等集群级资源）；④ <code>Role</code> + <code>ClusterRoleBinding</code>：<strong>非法组合</strong>，API Server 直接报错拒绝（§12.3.2）。</p>
+</details>
+</li>
+<li>
+<p>自定义 <code>Role</code> 里 <code>apiGroups: [""]</code> 是什么意思？如果误写成 <code>apiGroups: ["core"]</code> 或 <code>apiGroups: ["v1"]</code> 会怎样？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p><code>apiGroups: [""]</code> 表示<strong>核心 API 组</strong>（Core Group），涵盖 <code>pods</code>、<code>services</code>、<code>configmaps</code>、<code>secrets</code>、<code>persistentvolumeclaims</code> 等最基础的资源（§12.3.4）。如果误写成 <code>"core"</code> 或 <code>"v1"</code>，RBAC 引擎匹配不到任何实际 API 组，规则形同虚设，请求依然返回 <code>403 Forbidden</code>。编写前养成好习惯：先运行 <code>kubectl api-resources</code> 核对 <code>APIGROUP</code> 列。</p>
+</details>
+</li>
+<li>
+<p>用户 <code>train</code> 证书有效但执行 <code>kubectl get pods</code> 报 <code>Forbidden</code>——问题出在哪道门？怎么修复？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>问题出在第二道门——<strong>授权（RBAC）</strong>（§12.3.6）。证书有效说明第一道门（认证）已通过，但 <code>train</code> 尚未绑定任何 <code>Role</code>/<code>ClusterRole</code>，因此被拒绝。修复方法：按最小权限创建对应绑定（如 <code>kubectl create rolebinding train-view -n default --clusterrole=view --user=train</code>，或按需授予自定义 <code>Role</code>），权限即时生效无需重启任何组件，随后用 <code>kubectl auth can-i get pods --as=train -n default</code> 验证返回 <code>yes</code>。</p>
+</details>
+</li>
+<li>
+<p>给一个“只能看 <code>default</code> 命名空间 Pod 和日志”的账号，写出完整的 RBAC 方案（Role + Binding + 验证命令）。</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>使用命名空间级的 <code>Role</code> + <code>RoleBinding</code> 即可实现最小权限：</p>
+<ol>
+<li>创建角色：<code>kubectl create role pod-reader -n default --verb=get,list,watch --resource=pods,pods/log</code>（<code>pods/log</code> 是查看日志必需的子资源）；</li>
+<li>创建绑定：<code>kubectl create rolebinding pod-reader-binding -n default --role=pod-reader --user=train</code>（若对象是 SA，则换为 <code>--serviceaccount=default:my-sa</code>）；</li>
+<li>三向验证：<code>kubectl auth can-i get pods -n default --as=train</code>（应返回 <code>yes</code>）、<code>kubectl auth can-i get pods/log -n default --as=train</code>（<code>yes</code>）、<code>kubectl auth can-i get pods -n kube-system --as=train</code>（应返回 <code>no</code>，确认跨命名空间已隔离）。</li>
+</ol>
+</details>
+</li>
+<li>
+<p>执行 <code>kubectl patch sa default -p '{"automountServiceAccountToken": false}'</code> 后，为什么已经运行着的 Pod 里依然能看到 <code>/var/run/secrets/kubernetes.io/serviceaccount/token</code>？另外，为什么收紧一个误绑 <code>cluster-admin</code> 的 SA 时不能只新建一个最小 <code>RoleBinding</code>？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>① <strong>SA 自动挂载只影响新建 Pod</strong>：已运行的老 Pod 在启动阶段已完成 <code>projected</code> 卷挂载，必须滚动重建后 Token 目录才会消失（§12.4.3）；② <strong>RBAC 按纯并集（OR）授权且 <code>roleRef</code> 不可变</strong>：如果只新建最小 <code>RoleBinding</code> 而没有显式删除旧的 <code>cluster-admin</code> <code>ClusterRoleBinding</code>，该 SA 依然拥有全集群最高权限，收紧完全无效（§12.4.3）。</p>
+</details>
+</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">CKA / CKAD / CKS 考点标注（认证、授权与 RBAC 高频必考）</p>
+<ul>
+<li><strong>必考操作</strong>：<code>kubectl create role / clusterrole / rolebinding / clusterrolebinding</code>、<code>kubectl create token &lt;sa&gt;</code>、<code>kubectl auth can-i</code>（含 <code>--as</code> 与 <code>--as-group</code> 与 <code>--list</code>）、<code>kubectl config use-context</code></li>
+<li><strong>必考机制</strong>：三道门（<code>401</code> vs <code>403</code> vs 准入）、RBAC 四对象交叉生效规则、<code>rules</code> 三要素（核心组 <code>""</code>、子资源如 <code>pods/log</code>）、v1.24+ Bound SA Token 机制与 <code>automountServiceAccountToken: false</code></li>
+<li><strong>CKS 域 2 专项</strong>：禁用 <code>default</code> SA、关闭自动挂载 Token、逆向审计并删除 <code>cluster-admin</code> / 通配符 <code>*</code> / <code>impersonate</code> / <code>bind</code> / <code>escalate</code> 等过度授权绑定，按最小权限重建专用 SA 与 <code>Role</code></li>
+<li><strong>排障联动（域 5，30%）</strong>：看到 <code>is forbidden: User ... cannot ...</code> 第一时间跑 <code>kubectl auth can-i --list --as=...</code> 定位是绑定缺失、命名空间建错还是 <code>apiGroups</code> 拼错</li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../ch11-storage/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 第 11 章 持久化存储与 CSI">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                第 11 章 持久化存储与 CSI
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ch13-admission-and-container-security/" class="md-footer__link md-footer__link--next" aria-label="下一页: 第 13 章 准入控制（PSA / CEL）与容器安全上下文">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                第 13 章 准入控制（PSA / CEL）与容器安全上下文
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 · CC BY-NC-ND 4.0 · Kubernetes 容器云原生实战课程
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/cloudzun/k8s-course" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.instant.progress", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.path", "navigation.footer", "navigation.top", "navigation.sections", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@11/dist/mermaid.min.js"></script>
+      
+        <script src="../../assets/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

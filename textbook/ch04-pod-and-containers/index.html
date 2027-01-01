@@ -1,0 +1,5368 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="v4.0 · 26 章教材 + 23 组实验 + 一源双出课件 · CKA + CKAD + CKS 三证合一 · 适配 Kubernetes v1.38 / Gateway API / Traefik / Helm v4">
+      
+      
+      
+        <link rel="canonical" href="https://k8s.huaqloud.com/textbook/ch04-pod-and-containers/">
+      
+      
+        <link rel="prev" href="../ch03-cluster-installation-and-configuration/">
+      
+      
+        <link rel="next" href="../ch05-workload-controllers/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>第 4 章 Pod 与容器 - Kubernetes 容器云原生实战课程</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#4-pod" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-header__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kubernetes 容器云原生实战课程
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第 4 章 Pod 与容器
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo"  aria-label="切换深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="light-blue"  aria-label="切换浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  课程大纲
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../ch01-containers-and-cloud-native/" class="md-tabs__link">
+          
+  
+  
+  教材
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-tabs__link">
+          
+  
+  
+  实验手册
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../slides/ch01/" class="md-tabs__link">
+          
+  
+  
+  网页课件
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../COURSE-OUTLINE/" class="md-tabs__link">
+          
+  
+  
+  速查与备考
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Kubernetes 容器云原生实战课程" class="md-nav__button md-logo" aria-label="Kubernetes 容器云原生实战课程" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.95 13.5h-.23c-.18.11-.26.32-.18.5l.86 2.11c.83-.53 1.46-1.32 1.79-2.25l-2.23-.36zm-3.45.29a.415.415 0 0 0-.38-.29h-.08l-2.22.37c.33.92.96 1.7 1.79 2.23l.85-2.07V14c.04-.05.04-.14.04-.21m1.83.81a.38.38 0 0 0-.51-.15c-.07.05-.12.08-.15.15h-.01l-1.09 1.97c.78.26 1.62.31 2.43.12.14-.03.29-.07.43-.12l-1.09-1.97zm3.45-4.57L14.1 11.5l.01.03a.37.37 0 0 0-.04.53q.075.09.18.12l.01.01 2.17.62c.07-.97-.14-1.95-.65-2.78m-3.11.16c.01.21.18.37.39.36.08 0 .15-.02.21-.05h.01l1.83-1.31a4.45 4.45 0 0 0-2.57-1.24zm-1.94.31c.17.11.4.08.52-.09.05-.06.07-.13.08-.21h.01l.12-2.25c-.15.02-.3.05-.46.08-.8.18-1.54.58-2.12 1.16l1.84 1.31zm-.99 1.69c.2-.05.32-.26.26-.46 0-.08-.05-.14-.11-.19v-.01L8.21 10c-.52.86-.74 1.84-.63 2.82l2.16-.62zm1.64.66.62.3.62-.3.15-.67-.43-.53h-.69l-.43.53zm10.89 1.32L20.5 6.5c-.09-.42-.37-.76-.74-.94l-7.17-3.43c-.37-.17-.81-.17-1.19 0L4.24 5.56c-.37.18-.65.52-.74.94l-1.77 7.67c-.05.2-.05.4 0 .59.01.06.03.12.05.18.03.09.08.19.13.27.03.04.05.08.09.11l4.95 6.18c.02 0 .05.04.05.06.1.09.19.16.28.22.12.08.26.14.4.17.11.05.23.05.32.05h8.12c.07 0 .14-.03.2-.05.05-.01.1-.03.14-.04.04-.02.07-.03.11-.05.05-.02.1-.05.15-.08.12-.08.23-.18.33-.28l.15-.2 4.8-5.98c.1-.12.17-.25.22-.38.02-.06.04-.12.05-.18.05-.19.05-.4 0-.59m-7.43 2.99c.02.06.04.12.07.17-.04.08-.06.17-.03.26.12.24.23.46.38.68.08.11.16.23.24.34 0 .03.03.08.04.12.12.2.06.46-.15.59s-.47.05-.59-.15c-.01-.03-.02-.05-.03-.08-.02-.03-.04-.09-.06-.09-.05-.15-.09-.28-.12-.41-.09-.25-.17-.49-.3-.72a.38.38 0 0 0-.21-.14l-.08-.16c-1.29.48-2.7.48-3.97-.01l-.1.18c-.07.01-.14.04-.19.09-.14.24-.24.49-.33.77-.03.13-.07.26-.12.4-.02 0-.04.07-.06.1a.43.43 0 0 1-.81-.29c.01-.03.03-.05.04-.08.04-.03.04-.08.04-.11.09-.12.16-.23.24-.35.16-.21.29-.45.39-.69a.54.54 0 0 0-.03-.25l.07-.18a5.6 5.6 0 0 1-2.47-3.09l-.2.03a.4.4 0 0 0-.23-.09c-.27.05-.51.13-.77.22-.11.06-.24.11-.37.15-.03.01-.07.02-.13.03a.44.44 0 0 1-.54-.27c-.07-.23.04-.47.28-.55.02 0 .05-.01.08-.01v-.01h.01l.11-.02c.14-.04.28-.04.41-.04.26 0 .52-.06.77-.12.08-.05.14-.11.19-.19l.19-.05c-.21-1.36.1-2.73.86-3.87l-.14-.12c0-.09-.03-.18-.08-.25-.2-.17-.41-.32-.64-.45q-.18-.09-.36-.21c-.02-.02-.06-.05-.08-.07l-.01-.01c-.2-.16-.25-.42-.11-.63.09-.1.21-.15.35-.15q.165.015.3.12l.09.07c.1.09.19.2.28.3.18.19.37.37.58.52.08.04.17.05.26.03l.15.11c.75-.8 1.73-1.36 2.8-1.6.25-.06.52-.1.78-.12l.01-.18a.45.45 0 0 0 .14-.23c.01-.26-.01-.52-.05-.77-.03-.13-.05-.27-.06-.41V5.1c-.02-.24.15-.45.39-.48s.44.15.47.38v.22c-.01.14-.03.28-.06.41-.04.25-.06.51-.05.77.02.1.07.17.14.22l.01.19c1.36.12 2.62.73 3.56 1.72l.16-.12c.09.02.18.01.26-.03.21-.15.41-.33.58-.52.09-.1.18-.2.28-.3.03-.02.07-.06.1-.06.17-.18.44-.18.59 0 .19.16.18.43 0 .6 0 .02-.03.04-.06.06a2.495 2.495 0 0 1-.44.28c-.23.13-.45.28-.64.45-.06.07-.09.15-.08.24l-.16.14a5.44 5.44 0 0 1 .88 3.86l.19.05c.04.08.11.14.19.18.25.07.51.11.77.14h.41c.03.03.08.04.12.05.24.03.4.25.37.49-.05.23-.24.4-.48.37-.03-.01-.07-.01-.07-.02v-.01c-.06 0-.1-.01-.14-.02q-.195-.06-.36-.15c-.26-.1-.5-.17-.77-.21-.09 0-.17 0-.23.08-.07-.01-.13-.02-.19-.03-.41 1.31-1.31 2.41-2.47 3.11"/></svg>
+
+    </a>
+    Kubernetes 容器云原生实战课程
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cloudzun/k8s-course" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cloudzun/k8s-course
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    课程大纲
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    教材
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一、基础与容器构建
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    一、基础与容器构建
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch01-containers-and-cloud-native/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch02-kubernetes-overview-and-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch03-cluster-installation-and-configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    二、工作负载与配置
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    二、工作负载与配置
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#41-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Pod 的本质：为什么是“最小调度单元”
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.1 Pod 的本质：为什么是“最小调度单元”">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#411-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1.1 Pod 是一台“轻量级逻辑主机”
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#412-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1.2 Pod 内部的共享与隔离边界
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#413-sidecar-sidecaradapter-ambassador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1.3 多容器协作的四大模式：Sidecar、原生 Sidecar、Adapter 与 Ambassador
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.1.3 多容器协作的四大模式：Sidecar、原生 Sidecar、Adapter 与 Ambassador">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adapter（适配器模式）：异构输出标准化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ambassador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ambassador（大使/代理转发模式）：外部连接解耦
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四大多容器协作模式速查与选型
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 容器的核心配置要素
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.2 容器的核心配置要素">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#421-imagepullpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.1 镜像与拉取策略（imagePullPolicy）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#422-command-args" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.2 启动命令与参数（command / args）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#423" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.3 环境变量与外部配置边界
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#424-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.4 Pod 标签与注解
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#425-securitycontext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.5 安全基线：SecurityContext 概览
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#43-init-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Init 容器与原生 Sidecar 容器 ⭐
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.3 Init 容器与原生 Sidecar 容器 ⭐">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#431-init" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3.1 普通 Init 容器：启动前的“先决条件执行器”
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#432-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3.2 传统 Sidecar 的四大痛点
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#433-sidecar-initcontainersrestartpolicy-always-ga" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3.3 原生 Sidecar 容器（initContainers[].restartPolicy: Always · GA）⭐
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 容器生命周期管理、三探针与优雅终止
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.4 容器生命周期管理、三探针与优雅终止">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#441" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.1 容器的三种状态与高频退出码
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#442" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.2 三种探针：各司其职的协作流
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#443" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.3 四种探测方式选型
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#444" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.4 生命周期钩子与优雅终止（零停机发布的命脉）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#445-restartpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.5 重启策略（restartPolicy）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#45-requestslimits-pod-resourcesv138-ga" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 资源模型：requests、limits 与 Pod 级 resources（v1.38 GA）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.5 资源模型：requests、limits 与 Pod 级 resources（v1.38 GA）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#451-requests-vs-limits-vs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.1 requests vs limits：调度承诺 vs 运行时上限
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#452-qos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.2 QoS 服务质量等级（资源紧张时谁先被杀）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#453-pod-resourceskubernetes-v138-ga" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.3 Pod 级 resources（Kubernetes v1.38 GA）⭐
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#454-downward-api-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.4 Downward API：让 Pod “认识自己”
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#46-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.6 完整走查：一个 Pod 从诞生到消亡的状态机
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#47" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.7 实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch06-scheduling-and-pod-placement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch07-autoscaling-and-resource-governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch08-configuration-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    三、网络与存储
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    三、网络与存储
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch09-internal-networking-service-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch10-gateway-ingress-and-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    四、安全基础
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    四、安全基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    五、CKS 安全专家进阶
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    五、CKS 安全专家进阶
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch14-cluster-security-hardening-and-cis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch15-os-kernel-sandbox-and-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch17-runtime-security-and-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    六、集群运维与排障
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    六、集群运维与排障
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch18-cluster-maintenance-and-api-migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch19-observability-monitoring-logging-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch20-troubleshooting-and-reliability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    七、交付与平台扩展
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    七、交付与平台扩展
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch22-crd-operator-and-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    八、综合、AI 与三证冲刺
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    八、综合、AI 与三证冲刺
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch23-comprehensive-practical-wordpress/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch24-ai-workloads-dra-and-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch25-cka-ckad-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch26-cks-exam-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验手册
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    实验手册
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验镜像清单
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/01-container-image-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 01 容器镜像构建与 OCI 归档
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/03-cluster-installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 03 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/04-pod/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 04 Pod 与多容器协作
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/05-workload-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 05 工作负载控制器与原生发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/06-resource-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 06 集群资源调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/07-autoscaling-and-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 07 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/08-configmap-and-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 08 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/09-service-and-dns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 09 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/10-gateway-ingress-networkpolicy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 10 南北向流量（Gateway API & Ingress TLS）与微隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/11-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 11 持久化存储
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/12-authentication-and-authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 12 认证、授权与 Headlamp 可视化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/13-admission-and-container-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 13 准入控制（PSA / CEL）与容器安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/14-cluster-security-hardening/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 14 集群安全加固、静态加密与审计日志
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/15-os-kernel-sandbox-mtls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 15 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/16-supply-chain-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 16 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/17-runtime-security-forensics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 17 运行时威胁检测与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/18-cluster-maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 18 集群维护、升级与 API 迁移
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/19-observability-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 19 生产可观测性（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/20-troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 20 故障排查与可靠性演练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/21-helm-and-kustomize/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 21 Helm v4 与 Kustomize 交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/22-crd-operator-gitops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 22 平台扩展（CRD / Operator）与 GitOps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/23-wordpress-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 23 综合演练：WordPress 应用发布
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manual/24-ai-dra-optional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验 24 AI 算力与异构调度（可选·进阶）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    网页课件
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    网页课件
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 1 章 容器与云原生基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 2 章 Kubernetes 概述与架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 3 章 集群安装与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 4 章 Pod 与容器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 5 章 工作负载控制器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 6 章 调度器与高级调度策略
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 7 章 自动扩缩与资源治理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 8 章 配置管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch09/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 9 章 集群内部网络、Service 与 CoreDNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 10 章 南北向流量（Gateway API & Ingress TLS）与 NetworkPolicy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 11 章 持久化存储与 CSI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 12 章 认证、授权（RBAC）与 ServiceAccount 最小权限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 13 章 准入控制（PSA / CEL）与容器安全上下文
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 14 章 集群安全加固与 CIS 合规
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch15/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 15 章 操作系统、内核加固与微服务隔离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch16/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 16 章 容器与软件供应链安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch17/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 17 章 运行时威胁检测、审计溯源与应急取证
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch18/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 18 章 集群运维、升级、API 弃用迁移与灾备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch19/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 19 章 可观测性：监控、日志、追踪与事件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 20 章 故障排查与可靠性工程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch21/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 21 章 Helm v4 与 Kustomize
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 22 章 平台扩展（CRD / Operator）与 GitOps 持续交付
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch23/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 23 章 综合实战：安全合规的企业级应用发布全流程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 24 章 【选修】云原生 AI 算力与异构调度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 25 章 CKA & CKAD 双证考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../slides/ch26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第 26 章 CKS 安全专家考试指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    速查与备考
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    速查与备考
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COURSE-OUTLINE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教材↔实验映射
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GLOSSARY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    全书术语表
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../%E6%80%9D%E8%80%83%E9%A2%98%E5%8F%82%E8%80%83%E7%AD%94%E6%A1%88/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    思考题参考答案
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学习目标
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#41-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Pod 的本质：为什么是“最小调度单元”
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.1 Pod 的本质：为什么是“最小调度单元”">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#411-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1.1 Pod 是一台“轻量级逻辑主机”
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#412-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1.2 Pod 内部的共享与隔离边界
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#413-sidecar-sidecaradapter-ambassador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1.3 多容器协作的四大模式：Sidecar、原生 Sidecar、Adapter 与 Ambassador
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.1.3 多容器协作的四大模式：Sidecar、原生 Sidecar、Adapter 与 Ambassador">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adapter（适配器模式）：异构输出标准化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ambassador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ambassador（大使/代理转发模式）：外部连接解耦
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四大多容器协作模式速查与选型
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 容器的核心配置要素
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.2 容器的核心配置要素">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#421-imagepullpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.1 镜像与拉取策略（imagePullPolicy）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#422-command-args" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.2 启动命令与参数（command / args）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#423" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.3 环境变量与外部配置边界
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#424-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.4 Pod 标签与注解
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#425-securitycontext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2.5 安全基线：SecurityContext 概览
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#43-init-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Init 容器与原生 Sidecar 容器 ⭐
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.3 Init 容器与原生 Sidecar 容器 ⭐">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#431-init" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3.1 普通 Init 容器：启动前的“先决条件执行器”
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#432-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3.2 传统 Sidecar 的四大痛点
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#433-sidecar-initcontainersrestartpolicy-always-ga" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3.3 原生 Sidecar 容器（initContainers[].restartPolicy: Always · GA）⭐
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 容器生命周期管理、三探针与优雅终止
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.4 容器生命周期管理、三探针与优雅终止">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#441" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.1 容器的三种状态与高频退出码
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#442" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.2 三种探针：各司其职的协作流
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#443" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.3 四种探测方式选型
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#444" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.4 生命周期钩子与优雅终止（零停机发布的命脉）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#445-restartpolicy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4.5 重启策略（restartPolicy）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#45-requestslimits-pod-resourcesv138-ga" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 资源模型：requests、limits 与 Pod 级 resources（v1.38 GA）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.5 资源模型：requests、limits 与 Pod 级 resources（v1.38 GA）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#451-requests-vs-limits-vs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.1 requests vs limits：调度承诺 vs 运行时上限
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#452-qos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.2 QoS 服务质量等级（资源紧张时谁先被杀）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#453-pod-resourceskubernetes-v138-ga" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.3 Pod 级 resources（Kubernetes v1.38 GA）⭐
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#454-downward-api-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5.4 Downward API：让 Pod “认识自己”
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#46-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.6 完整走查：一个 Pod 从诞生到消亡的状态机
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#47" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.7 实验演练指引
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        本章小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        思考题
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="导航栏" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    首页
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../ch01-containers-and-cloud-native/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    教材
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    二、工作负载与配置
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="4-pod">第 4 章 Pod 与容器<a class="headerlink" href="#4-pod" title="Permanent link">&para;</a></h1>
+<div class="k8s-chapter-meta">
+  <div class="k8s-meta-item"><span class="k8s-meta-label">版本基线</span><span class="k8s-meta-value">Kubernetes v1.38（原生 Sidecar GA · Pod 级 resources GA）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">认证标签</span><span class="k8s-meta-value k8s-meta-badges"><span class="k8s-cert-badge k8s-cert-badge--core">Core</span><span class="k8s-cert-badge k8s-cert-badge--ckad">CKAD</span></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">建议学时</span><span class="k8s-meta-value">5 学时（理论 2.5h + 实验 2.5h）</span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">前置章节</span><span class="k8s-meta-value"><a href="../ch02-kubernetes-overview-and-architecture/">第 2 章</a> · <a href="../ch03-cluster-installation-and-configuration/">第 3 章</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">配套实验</span><span class="k8s-meta-value"><a href="../../manual/04-pod/">实验 04 解析 Pod 与多容器协作（14 个 Lab）</a></span></div>
+  <div class="k8s-meta-item"><span class="k8s-meta-label">考核域覆盖</span><span class="k8s-meta-value">CKA 域 2（15%）· 域 5（30%） / CKAD 域 1（20%）· 域 3（15%）</span></div>
+</div>
+
+<blockquote>
+<p>本章是“在集群上跑应用”的第一课，也是后续控制器（第 5 章）、调度（第 6 章）、资源治理（第 7 章）、配置与存储（第 8、11 章）的共同基石。在全面修复与补强传统核心机制之外，本章已对齐 <strong>Kubernetes v1.38</strong> 最新生产能力：完整讲透<strong>原生 Sidecar 容器（<code>initContainers[].restartPolicy: Always</code>）</strong> 与 <strong>Pod 级 <code>resources</code>（v1.38 GA）</strong>，并系统覆盖 CKAD 高频考察的 <strong>Sidecar / 原生 Sidecar / Adapter / Ambassador 四大多容器协作模式</strong>。</p>
+</blockquote>
+<h2 id="_1">学习目标<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>学完本章，你应该能够：</p>
+<ol>
+<li>解释“Pod 为什么是调度的最小单元”，说清 Pod 内多个容器共享与隔离的内核边界</li>
+<li>掌握多容器 Pod 的四大协作形态（传统 Sidecar / 原生 Sidecar / Adapter / Ambassador），说清各自架构边界、共享机制与典型场景</li>
+<li>解释 <code>imagePullPolicy</code> 三种取值行为，以及默认策略如何由镜像 tag 决定</li>
+<li>准确掌握 <code>command</code> / <code>args</code> 与 Dockerfile <code>ENTRYPOINT</code> / <code>CMD</code> 的覆盖规则</li>
+<li>完整说明 <strong>Init 容器</strong>与<strong>原生 Sidecar 容器（<code>initContainers[].restartPolicy: Always</code>）</strong> 的生命周期差异，以及原生 Sidecar 如何终结传统 Sidecar 的四大痛点</li>
+<li>掌握三种探针（<code>startupProbe</code> / <code>readinessProbe</code> / <code>livenessProbe</code>）的协作时序、探测方式选型（<code>httpGet</code> / <code>tcpSocket</code> / <code>exec</code> / <code>grpc</code>）及核心参数</li>
+<li>完整描述优雅终止全链路（异步摘流 → <code>preStop</code> → <code>SIGTERM</code> → 宽限期 → <code>SIGKILL</code>），并避开“零停机发布丢请求”的竞态陷阱</li>
+<li>区分 <code>requests</code> 与 <code>limits</code>、CPU 节流 vs 内存 OOM（Exit Code <code>137</code>）、QoS 三等级，并掌握 <strong>Pod 级 <code>resources</code>（v1.38 GA）</strong> 的共享预算机制</li>
+<li>解释 Downward API 的用途与局限，并能走查一个 Pod 从提交到终止的完整状态机</li>
+</ol>
+<hr />
+<h2 id="41-pod">4.1 Pod 的本质：为什么是“最小调度单元”<a class="headerlink" href="#41-pod" title="Permanent link">&para;</a></h2>
+<h3 id="411-pod">4.1.1 Pod 是一台“轻量级逻辑主机”<a class="headerlink" href="#411-pod" title="Permanent link">&para;</a></h3>
+<p>第 2 章建立过直观认识：<strong>Pod 是 Kubernetes 调度与管理的最小单元</strong>，而非单个容器。生产中常有多个进程必须<strong>紧密耦合、同机共存</strong>：</p>
+<ul>
+<li><strong>主业务 + 日志/指标采集器</strong>：采集器必须与主应用处于同一“主机”才能直接读取共享卷中的本地日志文件。</li>
+<li><strong>Web 应用 + 本地流量代理（如 Envoy / Istio Proxy）</strong>：代理必须寄生在主应用旁拦截其入站/出站流量。</li>
+<li><strong>主应用 + 配置/证书热刷新器</strong>：辅助进程定期从 Vault / 控制面拉取最新密钥写入共享内存卷。</li>
+</ul>
+<p>如果把它们强行拆成两个独立 Pod，调度器可能把它们散落到两台不同的机器上，不仅无法通过 <code>localhost</code> 互通、无法共享本地磁盘目录，生命周期也各自漂移。<strong>Pod 正是用一个显式的边界，把“必须同生共死、紧密协作”的进程绑定在一起。</strong></p>
+<h3 id="412-pod">4.1.2 Pod 内部的共享与隔离边界<a class="headerlink" href="#412-pod" title="Permanent link">&para;</a></h3>
+<p>每个 Pod 启动时，<code>kubelet</code> 会先创建一个极简基础设施容器 <strong><code>pause</code>（Pod 沙箱）</strong>，由它牢牢占住共享命名空间，随后 Init 容器与业务容器依次加入该沙箱：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">维度</th>
+<th style="text-align: center;">是否共享</th>
+<th style="text-align: left;">底层机制与工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Network 命名空间</strong></td>
+<td style="text-align: center;"><strong>共享</strong></td>
+<td style="text-align: left;">同一个 Pod IP 与端口空间；内部容器直接通过 <code>localhost:&lt;port&gt;</code> 通信（但两个容器不能同时监听相同端口）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>UTS 命名空间</strong></td>
+<td style="text-align: center;"><strong>共享</strong></td>
+<td style="text-align: left;">共享同一个主机名（默认为 Pod 名称）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>IPC 命名空间</strong></td>
+<td style="text-align: center;"><strong>共享</strong></td>
+<td style="text-align: left;">支持进程间共享内存（<code>/dev/shm</code>）、信号量与消息队列</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>存储卷（Volume）</strong></td>
+<td style="text-align: center;"><strong>共享</strong></td>
+<td style="text-align: left;">Pod 级声明的 <code>emptyDir</code> / <code>ConfigMap</code> / <code>PVC</code> 可同时挂载给多个容器，零网络开销共享文件</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>生命周期</strong></td>
+<td style="text-align: center;"><strong>共享</strong></td>
+<td style="text-align: left;">一起调度到同一节点、一起迁徙与销毁</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Mount 命名空间</strong></td>
+<td style="text-align: center;"><strong>不共享</strong></td>
+<td style="text-align: left;">每个容器拥有各自独立的镜像根文件系统 <code>/</code>（按需单独挂载卷）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>PID 命名空间</strong></td>
+<td style="text-align: center;"><strong>默认不共享</strong></td>
+<td style="text-align: left;">默认各自隔离（如需故障排查或进程互通，可显式设 <code>shareProcessNamespace: true</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>cgroups v2 限制</strong></td>
+<td style="text-align: center;"><strong>默认独立</strong></td>
+<td style="text-align: left;">默认按容器分别限额；v1.38 支持叠加 <strong>Pod 级 <code>resources</code></strong> 统一预算（§4.5.3）</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition abstract">
+<p class="admonition-title">核心认知</p>
+<p>因为 <strong>Pod IP 属于 <code>pause</code> 沙箱容器</strong>，所以只要 <code>pause</code> 沙箱还在，即使主业务容器崩溃重启十次，<strong>Pod IP 也纹丝不动</strong>；反过来，一旦删除整个 Pod，沙箱销毁，所有内部容器一并消亡。</p>
+</div>
+<h3 id="413-sidecar-sidecaradapter-ambassador">4.1.3 多容器协作的四大模式：Sidecar、原生 Sidecar、Adapter 与 Ambassador<a class="headerlink" href="#413-sidecar-sidecaradapter-ambassador" title="Permanent link">&para;</a></h3>
+<p>大多数情况下，<strong>一个 Pod 只放一个容器</strong>（运维最简单、扩缩容粒度最清晰）。仅当进程必须共享本地网络（<code>localhost</code>）或共享卷（如 <code>emptyDir</code>）且同生共死时，才采用多容器协作设计。围绕 <strong>CKAD 多容器设计模式</strong>与 <strong>Kubernetes v1.38 原生能力</strong>，常见形态分为四类：</p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph P1["模式一/二：Sidecar / 原生 Sidecar"]
+        direction LR
+        A1["主容器\nweb-app"] --&gt;|"写原始日志 / 共享卷"| S1["边车容器\nFluent Bit / Envoy"]
+        S1 --&gt;|"采集转发 / 流量拦截"| E1(["外部日志/网格平台"])
+    end
+
+    subgraph P2["模式三：Adapter（适配器）"]
+        direction LR
+        A2["主容器\n旧应用（私有格式）"] --&gt;|"写私有文本日志"| V2[("emptyDir\n共享卷")]
+        V2 --&gt;|"读取并转换格式"| S2["Adapter 容器\n转 JSON / Prometheus 指标"]
+        S2 --&gt;|"标准输出 / 统一接口"| E2(["平台采集器"])
+    end
+
+    subgraph P3["模式四：Ambassador（大使/代理）"]
+        direction LR
+        A3["主容器\napp（只连 localhost:8080）"] --&gt;|"127.0.0.1:8080"| S3["Ambassador 容器\n本地代理 / TLS / 分片"]
+        S3 --&gt;|"屏蔽拓扑/鉴权/主从"| E3(["后端 DB / 外部服务"])
+    end
+
+    style A1 fill:#E8F8E8,stroke:#5BA85B
+    style A2 fill:#E8F8E8,stroke:#5BA85B
+    style A3 fill:#E8F8E8,stroke:#5BA85B
+    style S1 fill:#E8F4FD,stroke:#4A90D9
+    style S2 fill:#FFF3E0,stroke:#E08A3C
+    style S3 fill:#E8F4FD,stroke:#4A90D9
+    style V2 fill:#F5F5F5,stroke:#666666
+    style E1 fill:#F5F5F5,stroke:#666666
+    style E2 fill:#F5F5F5,stroke:#666666
+    style E3 fill:#F5F5F5,stroke:#666666</code></pre>
+<blockquote>
+<p>读图要点：三类经典辅助容器都与主容器共处于同一个 Pod 沙箱内——<strong>Sidecar 侧重“能力增强”，Adapter 侧重“向外输出标准化”，Ambassador 侧重“对外连接透明代理”</strong>；而在 Kubernetes v1.38 中，上述三类常驻辅助容器都可以进一步声明为<strong>原生 Sidecar</strong>（<code>initContainers[].restartPolicy: Always</code>，见 §4.3.3），以获得确定的“先启后退”生命周期保障。</p>
+</blockquote>
+<ul>
+<li><strong>Sidecar（传统边车）</strong>：辅助主容器并增强其能力，如日志转发（Fluent Bit）、配置热刷新器、文件同步代理。通常写在 <code>spec.containers[]</code> 中，与主容器并发启停。</li>
+<li><strong>原生 Sidecar（Native Sidecar，v1.33+ GA）</strong>：将辅助容器移至 <code>spec.initContainers[]</code> 并显式声明 <code>restartPolicy: Always</code>。确保先于主容器启动并就绪、在 Job 场景主容器完成后自动退出、在 Pod 终止时最后关闭（§4.3.3 详述）。</li>
+</ul>
+<h4 id="adapter">Adapter（适配器模式）：异构输出标准化<a class="headerlink" href="#adapter" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong>架构原理</strong>：平台监控/日志系统通常要求统一接口（如 JSON 结构化日志或 Prometheus <code>/metrics</code> 格式），但遗留业务应用可能输出私有文本格式。Adapter 容器挂载同一个 <code>emptyDir</code> 共享卷（或访问 <code>localhost</code>），负责<strong>在 Pod 内部完成“格式翻译”</strong>，避免为了迎合平台规范而侵入式改造主业务代码。</li>
+<li><strong>典型场景</strong>：① 将旧应用管道符/空格分隔的原始日志实时转换为标准 JSON 写入 <code>stdout</code> 或新文件；② 读取业务内部私有状态接口并暴露标准 Prometheus exporter 端口（如 <code>mysqld-exporter</code>、<code>redis-exporter</code>）。</li>
+<li><strong>精简核心 YAML 片段</strong>：</li>
+</ul>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">legacy-app</span><span class="w">                         </span><span class="c1"># 主容器：仅输出原始非结构化日志</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"while</span><span class="nv"> </span><span class="s">true;</span><span class="nv"> </span><span class="s">do</span><span class="nv"> </span><span class="s">echo</span><span class="nv"> </span><span class="s">'INFO|order-api|ok'</span><span class="nv"> </span><span class="s">&gt;&gt;</span><span class="nv"> </span><span class="s">/var/log/app/raw.log;</span><span class="nv"> </span><span class="s">sleep</span><span class="nv"> </span><span class="s">5;</span><span class="nv"> </span><span class="s">done"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">volumeMounts</span><span class="p">:</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shared-logs</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/log/app</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">log-adapter</span><span class="w">                        </span><span class="c1"># Adapter 容器：实时将私有日志转为 JSON</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">command</span><span class="p">:</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sh</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-c</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">|</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">      </span><span class="no">tail -n +1 -F /var/log/app/raw.log 2&gt;/dev/null | while IFS='|' read -r lvl svc msg; do</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">        </span><span class="no">printf '{"level":"%s","service":"%s","msg":"%s"}\n' "$lvl" "$svc" "$msg"</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">      </span><span class="no">done</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="nt">volumeMounts</span><span class="p">:</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shared-logs</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">      </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/log/app</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shared-logs</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="nt">emptyDir</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+</span></code></pre></div>
+<h4 id="ambassador">Ambassador（大使/代理转发模式）：外部连接解耦<a class="headerlink" href="#ambassador" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong>架构原理</strong>：主容器<strong>永远只连接固定的 <code>127.0.0.1:&lt;本地端口&gt;</code></strong>，把复杂的外部拓扑感知、连接池复用、TLS/mTLS 终止、云厂商鉴权、主从读写分离或后端分片路由全部下沉给同 Pod 内的 Ambassador 代理容器处理。环境从开发（直连单机）切到生产（高可用集群/加密隧道）时，<strong>主应用镜像与代码零改动</strong>。</li>
+<li><strong>典型场景</strong>：① Cloud SQL Auth Proxy / Vault Agent（自动处理 mTLS 与短期凭据续期）；② PgBouncer / Twemproxy（本地数据库连接池与分片代理）；③ 轻量 Nginx/HAProxy/Envoy 作为本地反向代理，将 <code>127.0.0.1:8080</code> 转发至真实后端 Service。</li>
+<li><strong>精简核心 YAML 片段</strong>：</li>
+</ul>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">initContainers</span><span class="p">:</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ambassador-proxy</span><span class="w">                   </span><span class="c1"># 推荐以原生 Sidecar 部署，确保先于主容器监听端口</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">restartPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nt">startupProbe</span><span class="p">:</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="nt">tcpSocket</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="nv">8080</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">      </span><span class="nt">periodSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">volumeMounts</span><span class="p">:</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxy-conf</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">      </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/nginx/conf.d</span><span class="w">           </span><span class="c1"># 将 127.0.0.1:8080 代理转发至真实后端 Service</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web-app</span><span class="w">                            </span><span class="c1"># 主容器：仅需访问 http://127.0.0.1:8080</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"sleep</span><span class="nv"> </span><span class="s">3600"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxy-conf</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">    </span><span class="nt">configMap</span><span class="p">:</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">      </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ambassador-nginx-conf</span>
+</span></code></pre></div>
+<h4 id="_2">四大多容器协作模式速查与选型<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">模式</th>
+<th style="text-align: left;">协作方向与共享介质</th>
+<th style="text-align: left;">核心职责</th>
+<th style="text-align: left;">典型代表</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>传统 Sidecar</strong></td>
+<td style="text-align: left;">伴随主容器（共享卷/网络，<code>containers[]</code>）</td>
+<td style="text-align: left;">增强主容器能力（历史写法，无启停顺序保证）</td>
+<td style="text-align: left;">Fluent Bit 日志收集、配置同步脚本</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>原生 Sidecar</strong></td>
+<td style="text-align: left;">伴随主容器（<code>initContainers[].restartPolicy: Always</code>）</td>
+<td style="text-align: left;"><strong>先启后退、支持探针、兼容 Job 自动退出</strong></td>
+<td style="text-align: left;">Envoy 代理、Cloud SQL Proxy、日志采集器</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Adapter</strong></td>
+<td style="text-align: left;"><strong>主 → 辅 → 平台</strong>（<code>emptyDir</code> 或 <code>localhost</code>）</td>
+<td style="text-align: left;">将异构日志/指标翻译为平台统一标准格式</td>
+<td style="text-align: left;">日志转 JSON 适配器、<code>mysqld-exporter</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Ambassador</strong></td>
+<td style="text-align: left;"><strong>主 → 辅 → 外部</strong>（共享 Network，<code>127.0.0.1</code>）</td>
+<td style="text-align: left;">代表主容器连接外部服务，屏蔽拓扑/TLS/分片</td>
+<td style="text-align: left;">PgBouncer、Cloud SQL Auth Proxy、Nginx 本地代理</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>选型逻辑</strong>：“<strong>能一个容器搞定绝不拆两个</strong>”；确实需要辅助容器时，按<strong>职责边界</strong>区分 Sidecar（增强）/ Adapter（格式转换）/ Ambassador（外部代理），并在 Kubernetes v1.38 上优先使用<strong>原生 Sidecar 写法（§4.3.3）</strong> 落地，彻底避开启动竞态与 Job 卡死问题。</p>
+</blockquote>
+<hr />
+<h2 id="42">4.2 容器的核心配置要素<a class="headerlink" href="#42" title="Permanent link">&para;</a></h2>
+<h3 id="421-imagepullpolicy">4.2.1 镜像与拉取策略（<code>imagePullPolicy</code>）<a class="headerlink" href="#421-imagepullpolicy" title="Permanent link">&para;</a></h3>
+<p><code>imagePullPolicy</code> 决定 <code>kubelet</code> 启动容器前是否需要访问镜像仓库校验或拉取镜像：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">取值</th>
+<th style="text-align: left;">行为逻辑</th>
+<th style="text-align: left;">典型适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>IfNotPresent</code></strong></td>
+<td style="text-align: left;">节点本地已有该镜像则直接复用，没有才远程拉取</td>
+<td style="text-align: left;"><strong>生产环境默认推荐</strong>（配合不可变版本 tag）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>Always</code></strong></td>
+<td style="text-align: left;">每次启动容器都向仓库发起 HEAD 校验（digest 变了就拉新层，没变则复用本地缓存）</td>
+<td style="text-align: left;">开发调试快速迭代同名 tag、或安全合规强制校验</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>Never</code></strong></td>
+<td style="text-align: left;">仅使用节点本地预加载镜像，绝不发起任何网络拉取</td>
+<td style="text-align: left;">完全断网的离线机房 / 气隙环境</td>
+</tr>
+</tbody>
+</table>
+<p><strong>默认策略隐藏规则（高频面试与排障点）</strong>：</p>
+<ul>
+<li>镜像带有明确版本号（如 <code>nginx:1.27.3</code>）→ Kubernetes 默认 <strong><code>IfNotPresent</code></strong>。</li>
+<li>镜像使用 <code>:latest</code> <strong>或未写 tag</strong> → Kubernetes 默认 <strong><code>Always</code></strong>（因为 <code>:latest</code> 被视作随时可能覆盖的“移动靶”）。</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">生产避坑：严禁在生产环境使用 <code>:latest</code></p>
+<p>使用 <code>:latest</code> + 默认 <code>Always</code> 会带来两大灾难：① 不同时间扩容出来的 Pod 可能跑着不同代码版本，故障无法复现；② 若外部镜像仓库抖动或凭据临时过期，即便节点本地已有缓存，新重启的 Pod 也会直接卡死在 <code>ImagePullBackOff</code>。<strong>生产铁律：使用不可变语义化版本号（甚至 <code>@sha256:...</code> digest）+ <code>IfNotPresent</code>。</strong></p>
+</div>
+<h3 id="422-command-args">4.2.2 启动命令与参数（<code>command</code> / <code>args</code>）<a class="headerlink" href="#422-command-args" title="Permanent link">&para;</a></h3>
+<p>容器镜像的 Dockerfile 中定义了默认启动行为（<code>ENTRYPOINT</code> 与 <code>CMD</code>）。在 Kubernetes Pod 清单中可以通过 <code>command</code> 和 <code>args</code> 精准覆盖它们：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Kubernetes 字段</th>
+<th style="text-align: left;">对应并覆盖 Dockerfile 的</th>
+<th style="text-align: left;">作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>command</code></strong></td>
+<td style="text-align: left;"><strong><code>ENTRYPOINT</code></strong></td>
+<td style="text-align: left;">替换启动可执行程序</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>args</code></strong></td>
+<td style="text-align: left;"><strong><code>CMD</code></strong></td>
+<td style="text-align: left;">替换传递给启动程序的参数</td>
+</tr>
+</tbody>
+</table>
+<p><strong>四象限覆盖规则速查（切记不是追加，而是替换）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Pod YAML 写法</th>
+<th style="text-align: left;">Dockerfile 既有 <code>ENTRYPOINT</code> + <code>CMD</code></th>
+<th style="text-align: left;">实际执行的命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">都不写</td>
+<td style="text-align: left;">有 <code>ENTRYPOINT</code> / <code>CMD</code></td>
+<td style="text-align: left;">镜像默认 <code>ENTRYPOINT CMD</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">只写 <code>args</code></td>
+<td style="text-align: left;">有 <code>ENTRYPOINT</code></td>
+<td style="text-align: left;">沿用镜像 <strong><code>ENTRYPOINT</code></strong> + 新的 <strong><code>args</code></strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">只写 <code>command</code></td>
+<td style="text-align: left;">有 <code>ENTRYPOINT</code> + <code>CMD</code></td>
+<td style="text-align: left;">仅执行新的 <strong><code>command</code></strong>（镜像原有 <code>ENTRYPOINT</code> 和 <code>CMD</code> <strong>全部被丢弃</strong>！）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>command</code> + <code>args</code> 都写</td>
+<td style="text-align: left;">有 <code>ENTRYPOINT</code> + <code>CMD</code></td>
+<td style="text-align: left;">完整替换为新的 <strong><code>command args</code></strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>CKA 命令提示</strong>：使用 <code>kubectl run</code> 命令式覆盖启动命令时，<strong>必须带上 <code>--command --</code> 分隔符</strong>（在 Kubernetes v1.38 下同样适用），例如：
+<code>kubectl run debug --image=busybox:1.36 --command -- sh -c "sleep 3600"</code>。</p>
+</blockquote>
+<h3 id="423">4.2.3 环境变量与外部配置边界<a class="headerlink" href="#423" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>静态直写</strong>：<code>env: [{name: LOG_LEVEL, value: info}]</code>——适合极少数固定参数。</li>
+<li><strong>动态引用</strong>：来自 <code>ConfigMap</code> / <code>Secret</code>（第 8 章）或 Pod 自身元数据 <code>Downward API</code>（§4.5.5）。</li>
+<li><strong>边界提醒</strong>：环境变量只在进程启动时注入一次，运行时无法热更新；多行配置文件或需要热加载的配置，应改用 <code>ConfigMap</code> / <code>Secret</code> <strong>卷挂载</strong>。</li>
+</ul>
+<h3 id="424-pod">4.2.4 Pod 标签与注解<a class="headerlink" href="#424-pod" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>标签（Label）</strong>：控制器与 Service 认领 Pod 的唯一凭据——改错一个标签，Pod 会立刻被 Service 摘除流量，甚至变成无人认领的“孤儿 Pod”（同时控制器会补建新 Pod！）。</li>
+<li><strong>注解（Annotation）</strong>：供工具与人类读取的扩展元信息（如 <code>kubernetes.io/change-cause</code>、监控采集开关 <code>prometheus.io/scrape: "true"</code>），不参与 Selector 筛选。</li>
+</ul>
+<h3 id="425-securitycontext">4.2.5 安全基线：<code>SecurityContext</code> 概览<a class="headerlink" href="#425-securitycontext" title="Permanent link">&para;</a></h3>
+<p>容器默认以 <code>root</code>（UID 0）运行，一旦应用存在远程代码执行漏洞，攻击者更容易结合内核漏洞实现容器逃逸。生产推荐从第 4 章起就养成最小权限习惯（第 13 章配合 Pod Security Admission 强制落地）：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">securityContext</span><span class="p">:</span><span class="w">                        </span><span class="c1"># Pod 级：对 Pod 内所有容器默认生效</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">runAsNonRoot</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">                    </span><span class="c1"># 强制禁止以 UID 0（root）启动</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">runAsUser</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1000</span><span class="w">                       </span><span class="c1"># 指定非特权运行 UID</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">seccompProfile</span><span class="p">:</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RuntimeDefault</span><span class="w">                </span><span class="c1"># 启用容器运行时默认系统调用白名单</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">app</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp:1.2.0</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="nt">securityContext</span><span class="p">:</span><span class="w">                      </span><span class="c1"># 容器级：精细覆盖本容器设置</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="nt">allowPrivilegeEscalation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">     </span><span class="c1"># 禁止子进程通过 setuid 等提权</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="nt">readOnlyRootFilesystem</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">        </span><span class="c1"># 根文件系统只读（仅允许写入显式挂载的卷）</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">      </span><span class="nt">capabilities</span><span class="p">:</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">        </span><span class="nt">drop</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ALL"</span><span class="p p-Indicator">]</span><span class="w">                     </span><span class="c1"># 丢弃全部 Linux Capabilities</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">安全字段</th>
+<th style="text-align: left;">防御的核心风险</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>runAsNonRoot</code> + <code>runAsUser</code></td>
+<td style="text-align: left;">禁止 root 启动并锁定低权限 UID，大幅降低逃逸后破坏力</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>readOnlyRootFilesystem: true</code></td>
+<td style="text-align: left;">阻止攻击者篡改二进制或向根分区写入木马（临时目录单独挂 <code>emptyDir</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>capabilities.drop: ["ALL"]</code></td>
+<td style="text-align: left;">剥离 <code>CAP_SYS_ADMIN</code>、<code>CAP_NET_RAW</code> 等危险内核能力</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>allowPrivilegeEscalation: false</code></td>
+<td style="text-align: left;">防止进程运行期提升权限</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="43-init-sidecar">4.3 Init 容器与原生 Sidecar 容器 ⭐<a class="headerlink" href="#43-init-sidecar" title="Permanent link">&para;</a></h2>
+<h3 id="431-init">4.3.1 普通 Init 容器：启动前的“先决条件执行器”<a class="headerlink" href="#431-init" title="Permanent link">&para;</a></h3>
+<p>主应用启动前，常有一些<strong>做完就撤</strong>的一次性准备工作：</p>
+<ul>
+<li><strong>等待上游依赖就绪</strong>：如轮询数据库或注册中心端口，避免主程序一启动就因连不上库而 <code>CrashLoopBackOff</code>。</li>
+<li><strong>预置文件与权限</strong>：从对象存储下载配置/模型权重至共享卷，或 <code>chown</code> 修复持久化卷目录权限。</li>
+<li><strong>执行轻量初始化脚本</strong>：校验配置合法性、生成本地证书或预热缓存。</li>
+</ul>
+<p><strong>普通 Init 容器的四大铁律</strong>：</p>
+<ol>
+<li><strong>严格串行</strong>：按 YAML 中 <code>initContainers</code> 的声明顺序逐个执行，前一个必须以 <strong><code>exit 0</code> 成功退出</strong>，下一个才会启动。</li>
+<li><strong>失败重来</strong>：任一 Init 容器失败，若 Pod <code>restartPolicy: Always</code>，<code>kubelet</code> 会从<strong>第一个 Init 容器</strong>开始全部重跑（保证共享卷状态的幂等确定性）。</li>
+<li><strong>镜像独立且更安全</strong>：主容器可以使用不含 shell/<code>curl</code>/<code>nc</code> 的极简 <code>distroless</code> 镜像，而把初始化工具隔离在 Init 容器镜像里，缩小主容器攻击面。</li>
+<li><strong>不参与探针</strong>：普通 Init 容器没有持续健康探针（<code>startup</code>/<code>readiness</code>/<code>liveness</code>）。</li>
+</ol>
+<h3 id="432-sidecar">4.3.2 传统 Sidecar 的四大痛点<a class="headerlink" href="#432-sidecar" title="Permanent link">&para;</a></h3>
+<p>过去没有原生 Sidecar 特性时，工程师只能把日志采集器、Envoy 代理、数据库连接池代理等辅助容器直接塞进 <code>spec.containers[]</code> 里，与主容器平起平坐。这种做法在生产中暴露了<strong>四个致命痛点</strong>：</p>
+<ol>
+<li><strong>启动顺序无法保证</strong>：代理容器与主容器并发启动，主应用启动极快时，第一批业务请求打向本地代理却因代理还没准备好而直接报 <code>Connection Refused</code>。</li>
+<li><strong>Job / 批处理永远卡死</strong>：在 <code>Job</code> 场景中，主任务容器明明已经 <code>exit 0</code> 跑完了，但放在 <code>containers[]</code> 里的日志/数据库代理 Sidecar 依然在 <code>Running</code>——<strong>Job 控制器认为 Pod 还没结束，永远无法标记 <code>Completed</code></strong>，开发者不得不写各种脏脚本发信号强杀 Sidecar！</li>
+<li><strong>终止顺序不可控</strong>：Pod 优雅终止时，<code>kubelet</code> 会<strong>同时</strong>向所有 <code>containers[]</code> 发送 <code>SIGTERM</code>——如果网络代理比主应用早退出 1 秒，主应用最后那批收尾请求（或上报指标/日志）就会全部丢失。</li>
+<li><strong>普通 Init 容器无法使用 Sidecar</strong>：如果一个普通 Init 容器（如数据库 Schema 迁移）需要通过本地 Cloud SQL Proxy 访问数据库，它无法等到 <code>containers[]</code> 里的代理启动。</li>
+</ol>
+<h3 id="433-sidecar-initcontainersrestartpolicy-always-ga">4.3.3 原生 Sidecar 容器（<code>initContainers[].restartPolicy: Always</code> · GA）⭐<a class="headerlink" href="#433-sidecar-initcontainersrestartpolicy-always-ga" title="Permanent link">&para;</a></h3>
+<p>为了彻底解决上述痛点，Kubernetes 引入了<strong>原生 Sidecar 容器</strong>（v1.28 Alpha → v1.29 Beta → <strong>v1.33 正式 GA</strong>，在 <strong>v1.38</strong> 中完全成熟且默认开启）。</p>
+<p><strong>它的语法极简</strong>：把辅助容器放进 <code>spec.initContainers</code>，并显式为该容器加上 <strong><code>restartPolicy: Always</code></strong>！</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant KL as kubelet
+    participant INIT1 as 普通 Init 容器\n（迁移/准备）
+    participant SC as 原生 Sidecar 容器\n（initContainers + restartPolicy: Always）
+    participant APP as 主业务容器\n（containers）
+
+    Note over KL,APP: 阶段一：确定性顺序启动
+    KL-&gt;&gt;INIT1: ① 启动普通 Init
+    INIT1--&gt;&gt;KL: 执行完成（exit 0）
+    KL-&gt;&gt;SC: ② 启动原生 Sidecar
+    SC--&gt;&gt;KL: startupProbe / readinessProbe 就绪！
+    Note over SC: Sidecar 保持长期 Running（崩溃会被自动重启）
+    KL-&gt;&gt;APP: ③ 确认 Sidecar 就绪后，才启动主容器！
+
+    Note over KL,APP: 阶段二：运行期并行伴随（Job 场景下 APP 完结即自动终止 SC）
+    APP-&gt;&gt;SC: 主容器持续通过 localhost 访问代理 / 共享卷
+
+    Note over KL,APP: 阶段三：严格逆序优雅终止
+    KL-&gt;&gt;APP: ④ 先终止主业务容器（SIGTERM + 排空）
+    APP--&gt;&gt;KL: 主容器安全退出
+    KL-&gt;&gt;SC: ⑤ 最后终止原生 Sidecar（保障收尾流量与日志不丢！）
+    SC--&gt;&gt;KL: Sidecar 安全退出</code></pre>
+<blockquote>
+<p>读图要点：<strong>原生 Sidecar 的生命线“先起、后死、全程护航”</strong>——它启动在主容器之前（且支持用 <code>startupProbe</code> 卡住门禁），在 Job 场景下主容器完成后会被 <code>kubelet</code> 自动优雅终止（Job 正常 <code>Completed</code>！），在 Pod 删除时又排在主容器<strong>之后</strong>才关闭，确保主容器收尾时网络代理和日志收集依然在线。</p>
+</blockquote>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">batch/v1</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Job</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order-report-job</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="nt">restartPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OnFailure</span><span class="w">               </span><span class="c1"># Pod 级重启策略（Job 场景）</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="nt">initContainers</span><span class="p">:</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">wait-schema</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox:1.36</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">        </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"echo</span><span class="nv"> </span><span class="s">'prep</span><span class="nv"> </span><span class="s">done'"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxy-sidecar</span><span class="w">                  </span><span class="c1"># 原生 Sidecar 容器！</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">envoyproxy/envoy:v1.31-latest</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">        </span><span class="nt">restartPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span><span class="w">                </span><span class="c1"># 关键字段：声明为原生 Sidecar（GA）</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">        </span><span class="nt">startupProbe</span><span class="p">:</span><span class="w">                        </span><span class="c1"># 支持全部探针，未就绪前不会启动主容器！</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">          </span><span class="nt">tcpSocket</span><span class="p">:</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">            </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15001</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">          </span><span class="nt">periodSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">          </span><span class="nt">failureThreshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">report-worker</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp/report-worker:1.4.0</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">        </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"echo</span><span class="nv"> </span><span class="s">'running</span><span class="nv"> </span><span class="s">report'</span><span class="nv"> </span><span class="s">&amp;&amp;</span><span class="nv"> </span><span class="s">sleep</span><span class="nv"> </span><span class="s">5"</span><span class="p p-Indicator">]</span>
+</span></code></pre></div>
+<p><strong>普通 Init vs 传统 Sidecar vs 原生 Sidecar 全维度对比</strong>：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">维度</th>
+<th style="text-align: left;">普通 Init 容器</th>
+<th style="text-align: left;">传统 Sidecar（<code>containers[]</code>）</th>
+<th style="text-align: left;"><strong>原生 Sidecar（<code>initContainers</code> + <code>restartPolicy: Always</code>）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>启动时机</strong></td>
+<td style="text-align: left;">主容器之前，串行执行</td>
+<td style="text-align: left;">与主容器并发（顺序无保证）</td>
+<td style="text-align: left;"><strong>主容器之前，待其 <code>startupProbe</code> 通过后才放行后续容器</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>运行生命周期</strong></td>
+<td style="text-align: left;">一次性，跑完即 <code>exit 0</code></td>
+<td style="text-align: left;">与主容器并行长期运行</td>
+<td style="text-align: left;">与主容器并行长期运行（独立重启，不拖累整个 Pod）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Job 退出兼容性</strong></td>
+<td style="text-align: left;">兼容</td>
+<td style="text-align: left;"><strong>不兼容</strong>（永不退出导致 Job 卡死）</td>
+<td style="text-align: left;"><strong>原生完美兼容</strong>（主容器全部结束后自动终止 Sidecar）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>终止顺序</strong></td>
+<td style="text-align: left;">启动期已退出</td>
+<td style="text-align: left;">与主容器同时收到 <code>SIGTERM</code></td>
+<td style="text-align: left;"><strong>严格逆序：主容器先停，原生 Sidecar 后停</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>是否支持探针</strong></td>
+<td style="text-align: left;">不支持</td>
+<td style="text-align: left;">支持</td>
+<td style="text-align: left;"><strong>完整支持 <code>startup</code>/<code>readiness</code>/<code>liveness</code></strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>对普通 Init 可见性</strong></td>
+<td style="text-align: left;">仅前序 Init</td>
+<td style="text-align: left;">不可见</td>
+<td style="text-align: left;"><strong>后续普通 Init 可直接复用先启动的原生 Sidecar！</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>决策逻辑</strong>：<strong>“做完就撤”用普通 Init 容器；“长期伴随主容器”的新项目一律优先用原生 Sidecar（<code>initContainers[].restartPolicy: Always</code>）</strong>——传统 <code>containers[]</code> Sidecar 仅在兼容极老集群（&lt; v1.29）时保留。</p>
+</blockquote>
+<hr />
+<h2 id="44">4.4 容器生命周期管理、三探针与优雅终止<a class="headerlink" href="#44" title="Permanent link">&para;</a></h2>
+<h3 id="441">4.4.1 容器的三种状态与高频退出码<a class="headerlink" href="#441" title="Permanent link">&para;</a></h3>
+<p>在 <code>kubectl get pod &lt;名&gt; -o yaml</code> 的 <code>status.containerStatuses[].state</code> 中，容器永远处于三种状态之一：</p>
+<ul>
+<li><strong><code>Waiting</code></strong>：正在等待前置条件（常见 <code>reason</code>：<code>ContainerCreating</code>、<code>PodInitializing</code>、<code>ImagePullBackOff</code>、<code>CrashLoopBackOff</code>）。</li>
+<li><strong><code>Running</code></strong>：容器进程正在运行中。</li>
+<li><strong><code>Terminated</code></strong>：容器已退出（含 <code>exitCode</code> 与 <code>reason</code>，如 <code>Completed</code>、<code>OOMKilled</code>）。</li>
+</ul>
+<p><strong>高频退出码排障速查（第 20 章展开）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">退出码</th>
+<th style="text-align: left;">信号 / 含义</th>
+<th style="text-align: left;">第一怀疑方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><strong><code>0</code></strong></td>
+<td style="text-align: left;">正常退出</td>
+<td style="text-align: left;">Job 完成，或主进程意外自行结束</td>
+</tr>
+<tr>
+<td style="text-align: right;"><strong><code>1</code> / <code>2</code></strong></td>
+<td style="text-align: left;">通用应用错误 / Shell 命令误用</td>
+<td style="text-align: left;">查 <code>kubectl logs -p</code> 看程序报错或 <code>command</code>/<code>args</code> 写错</td>
+</tr>
+<tr>
+<td style="text-align: right;"><strong><code>126</code> / <code>127</code></strong></td>
+<td style="text-align: left;">权限不足无法执行 / 命令不存在</td>
+<td style="text-align: left;">检查可执行位 <code>chmod +x</code> 与镜像内二进制路径</td>
+</tr>
+<tr>
+<td style="text-align: right;"><strong><code>137</code></strong></td>
+<td style="text-align: left;"><strong><code>SIGKILL</code>（128 + 9）强制杀死</strong></td>
+<td style="text-align: left;"><strong>头号嫌疑：内存超限 <code>OOMKilled</code></strong>；其次是 <code>livenessProbe</code>/优雅终止超时强杀</td>
+</tr>
+<tr>
+<td style="text-align: right;"><strong><code>143</code></strong></td>
+<td style="text-align: left;"><strong><code>SIGTERM</code>（128 + 15）正常终止</strong></td>
+<td style="text-align: left;">滚动更新、删除 Pod、节点驱逐发出的标准退出信号</td>
+</tr>
+</tbody>
+</table>
+<h3 id="442">4.4.2 三种探针：各司其职的协作流<a class="headerlink" href="#442" title="Permanent link">&para;</a></h3>
+<p>Kubernetes 通过三类探针（Probe）精准回答关于容器健康的三个不同问题：</p>
+<ul>
+<li><strong><code>startupProbe</code>（启动探针）——“启动完成了吗？”</strong>：专门保护慢启动应用（如 JVM 预热、大模型加载）。在 <code>startupProbe</code> 成功之前，<code>liveness</code> 与 <code>readiness</code> <strong>完全不介入检查</strong>；如果超过 <code>failureThreshold × periodSeconds</code> 仍未通过，才重启容器。</li>
+<li><strong><code>readinessProbe</code>（就绪探针）——“能接流量了吗？”</strong>：控制该 Pod 是否加入后端 Service 的 <code>EndpointSlice</code>。失败时<strong>只摘除流量，绝不重启容器</strong>——避免瞬时下游抖动引发全集群连锁重启雪崩！</li>
+<li><strong><code>livenessProbe</code>（存活探针）——“是不是假死了？”</strong>：捕获“进程仍在但已死锁/无响应”的僵死状态。连续失败达到阈值后，<code>kubelet</code> 杀死容器并按 <code>restartPolicy</code> 尝试自愈。</li>
+</ul>
+<pre class="mermaid"><code>flowchart TD
+    start(["容器启动"]) --&gt; hasSP{"配置了\nstartupProbe？"}
+    hasSP -- "是" --&gt; sp{"startupProbe\n通过？"}
+    sp -- "否（未超阈值）" --&gt; wait["继续等待\n不执行 liveness/readiness"]
+    wait --&gt; sp
+    sp -- "是" --&gt; loop
+    hasSP -- "否" --&gt; loop
+
+    subgraph loop["运行期持续循环巡检"]
+        direction LR
+        rp{"readinessProbe\n通过？"} -- "否" --&gt; rm["从 EndpointSlice 摘除\n停止导入新流量（不重启）"]
+        rp -- "是" --&gt; add["加入 Service 后端\n正常接收业务流量"]
+        lp{"livenessProbe\n通过？"} -- "否" --&gt; rst["杀掉容器并重建\n（触发重启计数 +1）"]
+    end
+
+    rst --&gt; start
+
+    style start fill:#E8F4FD,stroke:#4A90D9
+    style add fill:#E8F8E8,stroke:#5BA85B
+    style rm fill:#FFF3E0,stroke:#E08A3C
+    style rst fill:#FDECEA,stroke:#D94F4F
+    style loop fill:#F5F5F5,stroke:#666666</code></pre>
+<blockquote>
+<p>读图要点：切忌把 <strong><code>readinessProbe</code> 和 <code>livenessProbe</code> 写成查同一个重依赖接口</strong>！例如如果 <code>livenessProbe</code> 去查外部数据库，数据库抖动 10 秒会导致<strong>所有业务 Pod 被同时重启</strong>，把小抖动放大成全站雪崩。铁律：<strong><code>liveness</code> 只查进程本身轻量存活（如 <code>/livez</code>），<code>readiness</code> 才反映能否正常对外服务（如 <code>/readyz</code>）</strong>。</p>
+</blockquote>
+<p><strong>核心参数速查</strong>：<code>initialDelaySeconds</code>（首次探测前延迟，默认 0）、<code>periodSeconds</code>（探测周期，默认 10s）、<code>timeoutSeconds</code>（单次超时，默认 1s）、<code>failureThreshold</code>（连续失败几次判定失败，默认 3）、<code>successThreshold</code>（失败后连续成功几次恢复，<code>liveness</code>/<code>startup</code> 必须为 1）。</p>
+<h3 id="443">4.4.3 四种探测方式选型<a class="headerlink" href="#443" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">方式</th>
+<th style="text-align: left;">判定成功标准</th>
+<th style="text-align: left;">典型适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>httpGet</code></strong></td>
+<td style="text-align: left;">HTTP 状态码 <code>200–399</code></td>
+<td style="text-align: left;">Web / REST API 微服务（最贴近业务可用性）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>tcpSocket</code></strong></td>
+<td style="text-align: left;">成功完成 TCP 三次握手</td>
+<td style="text-align: left;">数据库、Redis、Kafka 等非 HTTP TCP 协议</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>exec</code></strong></td>
+<td style="text-align: left;">容器内执行命令退出码为 <code>0</code></td>
+<td style="text-align: left;">检查本地状态文件、队列积压等定制逻辑（开销略高，避免过频）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>grpc</code></strong></td>
+<td style="text-align: left;">实现 <code>grpc.health.v1.Health</code> 并返回 <code>SERVING</code></td>
+<td style="text-align: left;">原生 gRPC 微服务（无需额外开 HTTP 健康端口）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="444">4.4.4 生命周期钩子与优雅终止（零停机发布的命脉）<a class="headerlink" href="#444" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>postStart</code> 钩子</strong>：容器创建后立即触发，与主进程<strong>异步并发执行</strong>（主进程不会等它），若 <code>postStart</code> 失败会导致容器终止重启。</li>
+<li><strong><code>preStop</code> 钩子</strong>：终止流程中在发送 <code>SIGTERM</code> <strong>之前</strong>触发，属于<strong>阻塞式执行</strong>（消耗 <code>terminationGracePeriodSeconds</code> 宽限期预算），是排空存量连接的黄金窗口。</li>
+</ul>
+<p><strong>注意一个生产极易踩坑的“异步并发竞态”</strong>：当发起 <code>kubectl delete pod</code> 或滚动更新时，<strong>控制面从 <code>EndpointSlice</code> 摘除该 Pod</strong> 与 <strong><code>kubelet</code> 发起终止容器</strong>是<strong>两条并行异步的路径</strong>！因为 <code>kube-proxy</code> 同步内核规则需要几百毫秒到数秒，如果容器收到 <code>SIGTERM</code> 瞬间就关闭监听端口，仍然在途的新请求就会打到已关闭端口上，直接返回 <strong>502 / Connection Refused</strong>！</p>
+<pre class="mermaid"><code>flowchart TD
+    del(["触发终止\nkubectl delete / 滚动更新 / drain"]) --&gt; split{"两条异步链路并行触发"}
+
+    split --&gt; net["链路 A（网络面）：标记 Terminating\nEndpointSlice 控制器摘除该 Pod IP\n各节点 kube-proxy 更新内核转发规则"]
+    split --&gt; pod["链路 B（容器面）：kubelet 执行终止\n① 阻塞执行 preStop 钩子\n（常见：sleep 5~10 秒等链路 A 收敛）"]
+
+    pod --&gt; sig["② 向主进程发送 SIGTERM\n（同时原生 Sidecar 仍在运行护航）"]
+    sig --&gt; grace{"③ 宽限期内退出？\n默认 terminationGracePeriodSeconds=30s"}
+    grace -- "是" --&gt; sc["④ 按逆序终止原生 Sidecar\nPod 优雅销毁完成"]
+    grace -- "否（超时）" --&gt; kill["⑤ 发送 SIGKILL 强杀进程（退出码 137）"]
+    kill --&gt; sc
+
+    net -. "必须先于容器关端口完成！" .-&gt; sig
+
+    style del fill:#E8F4FD,stroke:#4A90D9
+    style net fill:#FFF3E0,stroke:#E08A3C
+    style pod fill:#E8F4FD,stroke:#4A90D9
+    style sig fill:#E8F4FD,stroke:#4A90D9
+    style sc fill:#E8F8E8,stroke:#5BA85B
+    style kill fill:#FDECEA,stroke:#D94F4F</code></pre>
+<blockquote>
+<p>读图要点：<strong><code>preStop: sleep 5~10</code> 的真正作用不是“发呆”，而是用阻塞时间窗口确保链路 A（内核规则摘流）赶在链路 B（应用收到 <code>SIGTERM</code> 关端口）之前收敛！</strong> 若应用本身需要 60 秒排空长连接，则必须同步将 <code>terminationGracePeriodSeconds</code> 调大到 <code>preStop耗时 + 应用排空耗时 + 余量</code>（例如 <code>80</code> 秒）。</p>
+</blockquote>
+<div class="admonition failure">
+<p class="admonition-title">真实生产排障微案例：滚动更新高峰期稳定爆出一小撮 502 错误</p>
+<p><strong>现象</strong>：某电商 API 服务每次执行滚动更新（即便已经配了 <code>maxUnavailable: 0</code> + <code>readinessProbe</code>），监控面板都在更新瞬间出现数十个 HTTP <code>502 Bad Gateway</code> 尖刺，持续约 2–3 秒。
+<strong>根因</strong>：该服务未配置 <code>preStop</code> 钩子，且业务代码捕获 <code>SIGTERM</code> 后立刻调用 <code>server.Close()</code> 关停监听端口。旧 Pod 被标记 <code>Terminating</code> 的同时，部分节点的 <code>kube-proxy</code> 与网关尚未同步完最新的 <code>EndpointSlice</code>，在途新请求依然被转发到了已经关端口的旧 Pod。
+<strong>修复</strong>：为容器补充 <code>lifecycle.preStop.exec.command: ["/bin/sh", "-c", "sleep 8"]</code>，并将 <code>terminationGracePeriodSeconds</code> 设为 <code>45</code>，应用端配合平滑 Drain（停止接受新连接但处理完存量请求）。再次高峰期滚动更新，502 错误归零。</p>
+</div>
+<h3 id="445-restartpolicy">4.4.5 重启策略（<code>restartPolicy</code>）<a class="headerlink" href="#445-restartpolicy" title="Permanent link">&para;</a></h3>
+<p><code>spec.restartPolicy</code> 定义在 <strong>Pod 级</strong>（原生 Sidecar 例外，可单独设为 <code>Always</code>）：</p>
+<ul>
+<li><strong><code>Always</code>（默认）</strong>：无论退出码为何都重启（Deployment / StatefulSet / DaemonSet 唯一允许值）。</li>
+<li><strong><code>OnFailure</code></strong>：仅在非 0 异常退出时重启（Job / CronJob 常用）。</li>
+<li><strong><code>Never</code></strong>：绝不重启容器，失败直接创建新 Pod 或记录失败（Job 排障保留现场常用）。</li>
+</ul>
+<hr />
+<h2 id="45-requestslimits-pod-resourcesv138-ga">4.5 资源模型：<code>requests</code>、<code>limits</code> 与 Pod 级 <code>resources</code>（v1.38 GA）<a class="headerlink" href="#45-requestslimits-pod-resourcesv138-ga" title="Permanent link">&para;</a></h2>
+<h3 id="451-requests-vs-limits-vs">4.5.1 <code>requests</code> vs <code>limits</code>：调度承诺 vs 运行时上限<a class="headerlink" href="#451-requests-vs-limits-vs" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">字段</th>
+<th style="text-align: center;">作用阶段</th>
+<th style="text-align: center;">执行组件</th>
+<th style="text-align: left;">语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>requests</code>（请求量）</strong></td>
+<td style="text-align: center;"><strong>调度阶段</strong></td>
+<td style="text-align: center;"><code>kube-scheduler</code></td>
+<td style="text-align: left;">“我最少需要这么多”——寻找剩余可用资源 ≥ <code>requests</code> 的节点；同时也是 HPA 利用率计算分母</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>limits</code>（上限值）</strong></td>
+<td style="text-align: center;"><strong>运行阶段</strong></td>
+<td style="text-align: center;"><code>kubelet</code> + cgroups v2</td>
+<td style="text-align: left;">“我最多只能用这么多”——写入 <code>cpu.max</code> 与 <code>memory.max</code> 硬约束</td>
+</tr>
+</tbody>
+</table>
+<p><strong>CPU 与内存超限的本质差异（牢记！）</strong>：</p>
+<ul>
+<li><strong>CPU 是可压缩资源</strong>：超出 <code>limits.cpu</code> 时，内核触发 <strong>CFS/cgroup v2 节流（throttling）</strong>——进程变慢、响应延迟上升，但<strong>不会被杀死</strong>。</li>
+<li><strong>内存是不可压缩资源</strong>：超出 <code>limits.memory</code> 时，内核触发 <strong>OOM Killer（<code>SIGKILL</code>，退出码 <code>137</code>）</strong>——没有“慢一点”的选项，直接杀死进程！</li>
+</ul>
+<blockquote>
+<p><strong>生产铁律</strong>：内存 <code>limits</code> 是防单个泄漏容器拖垮整台节点的最后底线，<strong>必须设置</strong>；CPU <code>limits</code> 则视场景权衡（高延迟敏感服务有时故意放宽或不设 CPU <code>limits</code>，以防不必要的内核节流尖刺，但必须配合合理的 <code>requests</code> 与监控）。</p>
+</blockquote>
+<h3 id="452-qos">4.5.2 QoS 服务质量等级（资源紧张时谁先被杀）<a class="headerlink" href="#452-qos" title="Permanent link">&para;</a></h3>
+<p>当节点发生内存压力时，<code>kubelet</code> 依据 Pod 的 QoS 等级决定驱逐顺序（从低到高依次驱逐）：</p>
+<ol>
+<li><strong><code>BestEffort</code>（最先被杀）</strong>：Pod 内所有容器既未设 <code>requests</code> 也未设 <code>limits</code>。</li>
+<li><strong><code>Burstable</code>（居中）</strong>：不满足 Guaranteed 条件，但至少有一个容器设了 CPU 或内存的 <code>requests</code>/<code>limits</code>。</li>
+<li><strong><code>Guaranteed</code>（最后被杀，最受保护）</strong>：Pod 内每个容器均同时设置了 CPU 和内存的 <code>requests</code> 与 <code>limits</code>，且 <strong><code>requests == limits</code></strong>。</li>
+</ol>
+<h3 id="453-pod-resourceskubernetes-v138-ga">4.5.3 Pod 级 <code>resources</code>（Kubernetes v1.38 GA）⭐<a class="headerlink" href="#453-pod-resourceskubernetes-v138-ga" title="Permanent link">&para;</a></h3>
+<p><strong>历史痛点</strong>：在传统容器级资源模型下，如果一个 Pod 里有“主应用 + 日志 Sidecar + 代理 Sidecar”，运维必须给每个容器<strong>单独死板切分</strong> <code>requests</code> 与 <code>limits</code>：</p>
+<ul>
+<li>平时 Sidecar 只用 30Mi，但偶尔日志突发需要 250Mi——不给够就被 OOM，给够了又长期白白占着调度额度（“资源碎片化”）。</li>
+<li>同样地，启动期/高峰期主应用与辅助容器往往<strong>错峰</strong>消耗 CPU 和内存，却无法共享同一份资源预算。</li>
+</ul>
+<p><strong>Kubernetes v1.38 正式将 Pod 级资源管理（<code>spec.resources</code>）推进为 GA！</strong> 它允许直接为<strong>整个 Pod 定义一个共享资源池</strong>（支持 CPU 与内存）：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pod</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">metadata</span><span class="p">:</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web-with-sidecar</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nt">spec</span><span class="p">:</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="c1"># Pod 级共享资源预算（v1.38 GA）：由 Pod 内所有容器共同消费！</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="nt">resources</span><span class="p">:</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nt">requests</span><span class="p">:</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">      </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"500m"</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">      </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"512Mi"</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="nt">limits</span><span class="p">:</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"1500m"</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">      </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"1Gi"</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">  </span><span class="nt">initContainers</span><span class="p">:</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">envoy-proxy</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">envoyproxy/envoy:v1.31-latest</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">    </span><span class="nt">restartPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span><span class="w">        </span><span class="c1"># 原生 Sidecar：无需再给它单独拍脑袋切小块内存 limits！</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web-app</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp/web:2.0.0</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="w">    </span><span class="c1"># 仍可按需为特定容器叠加更细的容器级上限，受限于 Pod 级总预算</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="w">    </span><span class="nt">resources</span><span class="p">:</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="w">      </span><span class="nt">requests</span><span class="p">:</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="w">        </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"256Mi"</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="w">      </span><span class="nt">limits</span><span class="p">:</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">        </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"768Mi"</span>
+</span></code></pre></div>
+<p><strong>核心语义与工程价值</strong>：</p>
+<ol>
+<li><strong>调度与总量护栏</strong>：<code>kube-scheduler</code> 直接以 Pod 级 <code>spec.resources.requests</code> 计算节点容量；运行时 cgroups v2 将整个 Pod 放进一个统一的父控制组施加 Pod 级 <code>limits</code>，<strong>内部容器可弹性错峰借用彼此空闲的 CPU 和内存，但绝不会突破整个 Pod 的总预算</strong>。</li>
+<li><strong>与容器级资源的关系</strong>：未设置容器级 <code>resources</code> 的容器直接共享 Pod 预算；若同时设置了容器级 <code>requests</code>/<code>limits</code>，调度器按规则取较大有效约束，且所有容器总和不能超出 Pod 级上限。</li>
+<li><strong>配合原地垂直扩缩容（In-Place Pod Vertical Scaling · v1.35 GA）</strong>：现代 Kubernetes 已支持不重启 Pod 动态调整资源配额，与 Pod 级 <code>resources</code> 结合大幅提升了 Java/AI 等有状态与多容器服务的资源利用效率。</li>
+</ol>
+<blockquote>
+<p><strong>选型建议</strong>：单容器 Pod 继续使用传统容器级 <code>resources</code> 即可；<strong>多容器 Pod（主业务 + 原生 Sidecar / 代理）优先采用 Pod 级 <code>resources</code></strong>，彻底告别给 Sidecar“拍脑袋估内存、估小了 OOM、估大了浪费钱”的窘境。</p>
+</blockquote>
+<h3 id="454-downward-api-pod">4.5.4 Downward API：让 Pod “认识自己”<a class="headerlink" href="#454-downward-api-pod" title="Permanent link">&para;</a></h3>
+<p>当容器内应用需要在日志、指标标签或注册中心里带上“我是哪个 Pod、运行在哪台节点、我的 IP 是什么”时，可以通过 <strong>Downward API</strong> 将 Pod 自身元数据注入容器（注意：外部业务配置用 <code>ConfigMap</code>/<code>Secret</code>，自身元信息才用 Downward API）：</p>
+<ul>
+<li><strong>环境变量注入（<code>fieldRef</code> / <code>resourceFieldRef</code>）</strong>：支持 Pod 名、命名空间、Pod IP、节点名、ServiceAccount 名、CPU/内存限额等。</li>
+<li><strong>文件卷挂载（<code>downwardAPI</code> Volume）</strong>：额外支持把 <code>labels</code> 与 <code>annotations</code> 挂载成文件，且支持标签变更后自动热更新（<strong>env 不支持热更新，也不支持直接注入所有 labels</strong>）。</li>
+</ul>
+<hr />
+<h2 id="46-pod">4.6 完整走查：一个 Pod 从诞生到消亡的状态机<a class="headerlink" href="#46-pod" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; Pending : kubectl apply 创建\n（未调度 / 拉镜像 / 跑 Init）
+    Pending --&gt; Running : 调度绑定节点 +\n原生 Sidecar 与主容器启动
+    Pending --&gt; Failed : 镜像持续失败或\n非 Always 策略下 Init 失败
+
+    Running --&gt; Succeeded : 所有主容器 exit 0\n（Job 场景，自动停原生 Sidecar）
+    Running --&gt; Failed : 容器异常退出\n（restartPolicy=Never）
+    Running --&gt; Running : 探针失败 / OOMKilled\n按策略原地重启容器
+
+    Running --&gt; Terminating : 删除 / 滚动更新 / drain
+    Terminating --&gt; [*] : preStop → SIGTERM →\n逆序停原生 Sidecar（超时则 SIGKILL）
+
+    Succeeded --&gt; [*]
+    Failed --&gt; [*]
+
+    note right of Pending : kubectl describe pod\n必查 Events 定位调度/拉镜像
+    note right of Running : Ready=True 才会加入\nService EndpointSlice</code></pre>
+<blockquote>
+<p>读图要点：排障时记住<strong>两个字段看清全局</strong>——宏观阶段看 <code>status.phase</code>（<code>Pending</code> / <code>Running</code> / <code>Succeeded</code> / <code>Failed</code>），微观卡点看 <code>status.conditions</code>（尤其是 <strong><code>Ready</code></strong>）与 <code>kubectl describe pod</code> 底部的 <strong><code>Events</code></strong> 时间线。</p>
+</blockquote>
+<hr />
+<h2 id="47">4.7 实验演练指引<a class="headerlink" href="#47" title="Permanent link">&para;</a></h2>
+<p>本章全部机制均在 <a href="../../manual/04-pod/">实验 04“解析 Pod 与多容器协作”</a>（共 14 个 Lab：10 必做 / 4 推荐）中配有对应实操：</p>
+<ul>
+<li><strong>Lab 1–7（必做 · 基础与配置）</strong>：极简 Pod → 多容器共享网络/卷 → Init 容器顺序执行 → <code>imagePullPolicy</code> 验证 → 环境变量 → <code>command</code>/<code>args</code> 覆盖规则 → 标签与注解。</li>
+<li><strong>Lab 8（必做 · 探针）</strong>：验证 <code>readinessProbe</code> 失败只摘流不重启、<code>livenessProbe</code> 失败触发容器重启。</li>
+<li><strong>Lab 9（必做 · 钩子与优雅终止）</strong>：实测 <code>preStop</code> 阻塞排空、<code>SIGTERM</code> 退出与宽限期控制。</li>
+<li><strong>Lab 10（必做 · 资源限制）</strong>：压测 CPU 节流与内存超限触发 <code>OOMKilled</code>（Exit Code <code>137</code>）。</li>
+<li><strong>Lab 11（推荐 · 传统 Sidecar）</strong>：主容器与日志采集边车共享 <code>emptyDir</code> 卷透传日志。</li>
+<li><strong>Lab 12（推荐 · QoS 等级观察）</strong>：对比 <code>Guaranteed</code> / <code>Burstable</code> / <code>BestEffort</code> 判定与驱逐优先级。</li>
+<li><strong>Lab 13（推荐 · 原生 Sidecar）</strong>：实测 <code>initContainers[].restartPolicy: Always</code> 的先启后退顺序与 Job 自动完成。</li>
+<li><strong>Lab 14（推荐 · Ambassador 与 Adapter）</strong>：通过 <code>emptyDir</code> 共享卷演示 Adapter 容器转换日志格式为 JSON，并演示 Ambassador 容器作为本地代理转发至后端 Service。</li>
+</ul>
+<blockquote>
+<p>拓展建议：在 v1.38 集群上，可亲手把 Lab 14 的 Adapter 也改写为原生 Sidecar，并为多容器 Pod 叠加 <strong><code>spec.resources</code></strong>（Pod 级资源池），直观验证启动顺序与共享内存配额效果。</p>
+</blockquote>
+<hr />
+<h2 id="_3">本章小结<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Pod 共享边界</strong>：<code>pause</code> 沙箱持有 Net/UTS/IPC 命名空间与 Pod IP，内部容器共享卷与生命周期、默认隔离 Mount 与 PID；多容器常用 <strong>Sidecar / 原生 Sidecar / Adapter / Ambassador</strong> 四大模式。</li>
+<li><strong>容器关键配置</strong>：生产用固定版本号 + <code>IfNotPresent</code>（避免 <code>:latest</code>）；<code>command</code> 覆盖 <code>ENTRYPOINT</code>、<code>args</code> 覆盖 <code>CMD</code>；养成非 root、只读根分区、<code>drop ALL</code> 安全基线。</li>
+<li><strong>Init 与原生 Sidecar</strong>：普通 Init 串行执行、做完即退、失败重跑；<strong>原生 Sidecar（<code>initContainers[].restartPolicy: Always</code>）</strong> 保障“先于主容器启动并过探针、Job 结束自动退出、终止时逆序最后关闭”，全面替代传统 Sidecar。</li>
+<li><strong>探针与优雅终止</strong>：<code>startup</code> 护慢启动、<code>readiness</code> 摘流量、<code>liveness</code> 触发重启；<code>preStop: sleep</code> 为异步摘除 <code>EndpointSlice</code> 赢得收敛窗口，根治滚动更新 502 竞态。</li>
+<li><strong>资源模型升级</strong>：<code>requests</code> 管调度、<code>limits</code> 管运行时；CPU 可压缩节流、内存不可压缩 OOM（<code>137</code>）；<strong>v1.38 GA 的 Pod 级 <code>resources</code></strong> 让多容器 Pod 共享资源预算，彻底消除资源碎片。</li>
+</ul>
+<p><strong>衔接下一章</strong>：裸 Pod 既不会自愈，也不会滚动更新。第 5 章深入<strong>工作负载控制器</strong>——看 Deployment、StatefulSet、DaemonSet、Job、CronJob 如何接管本章的 Pod，完成高可用部署、灰度发布与有序运维。</p>
+<h2 id="_4">思考题<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p>为什么“内存超限”比“CPU 超限”危险得多？分别会触发什么内核行为？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>CPU 属于<strong>可压缩资源</strong>，超出 <code>limits.cpu</code> 时 cgroups v2 只会进行节流（throttling），容器运行变慢但不会死亡；内存属于<strong>不可压缩资源</strong>，超出 <code>limits.memory</code> 会立即触发内核 <strong>OOM Killer（<code>SIGKILL</code>，退出码 <code>137</code>）</strong>直接杀掉进程，没有任何“慢一点”的缓冲（§4.5.1）。更严重的是，若不设内存 <code>limits</code>，单个内存泄漏容器甚至可能耗尽整台节点内存并波及同节点所有正常 Pod，因此内存 <code>limits</code> 是生产底线。</p>
+</details>
+</li>
+<li>
+<p>一个 Java/AI 应用冷启动需要 90 秒，直接配默认参数 <code>livenessProbe</code> 会发生什么灾难？<code>startupProbe</code> 怎么解决？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p><code>livenessProbe</code> 默认 <code>initialDelaySeconds: 0</code>、<code>periodSeconds: 10</code>、<code>failureThreshold: 3</code>，也就是大约 30 秒没响应就会被判定失败，于是 90 秒才能启动的应用会被反复误杀重启，陷入无限 <code>CrashLoopBackOff</code>。加上 <strong><code>startupProbe</code></strong>（例如 <code>periodSeconds: 10</code>、<code>failureThreshold: 12</code>，最多宽限 120 秒）后，启动阶段仅检查 <code>startupProbe</code>，通过之后才激活 <code>liveness</code> 与 <code>readiness</code>，彻底终结慢启动误杀（§4.4.2）。</p>
+</details>
+</li>
+<li>
+<p>在 <code>preStop</code> 钩子里写 <code>sleep 5~10</code> 的真正目的何在？如果业务本身还需要 60 秒排空长连接，要同步修改哪个字段？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>Pod 删除时，“网络面异步更新 <code>EndpointSlice</code> / 内核转发规则”与“容器面执行终止流程”是<strong>并行发生</strong>的。<code>preStop</code> 是阻塞式钩子，<code>sleep 5~10</code> 用来留出时间窗口让网络规则先摘除旧 Pod IP、停止接收新请求，再发 <code>SIGTERM</code> 让应用处理存量连接，避免出现 502（§4.4.4）。若业务收尾需要 60 秒，必须把 <strong><code>terminationGracePeriodSeconds</code></strong>（默认 30s）调大到至少 <code>75~80</code> 秒（覆盖 <code>preStop</code> + 应用排空时间），否则超时后会被 <code>SIGKILL</code> 强杀。</p>
+</details>
+</li>
+<li>
+<p>普通 Init 容器与<strong>原生 Sidecar 容器（<code>initContainers[].restartPolicy: Always</code>）</strong> 有什么本质区别？后者解决了传统 Sidecar 的哪些痛点？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>普通 Init 容器在主容器前串行运行、<strong>跑完即 <code>exit 0</code> 退出</strong>；原生 Sidecar 虽然同样写在 <code>initContainers</code> 中，但声明了 <code>restartPolicy: Always</code>，它会在后续 Init 与主容器之前启动并等待探针就绪，随后<strong>长期伴随主容器并行运行</strong>（§4.3.3）。它一举解决了传统 <code>containers[]</code> Sidecar 的三大硬伤：① 无法保证代理先于主容器启动；② Job 场景下主容器已 <code>Completed</code> 但 Sidecar 永不退出导致 Job 卡死；③ 优雅终止时主容器与 Sidecar 同时退出导致收尾丢流/丢日志。</p>
+</details>
+</li>
+<li>
+<p>在多容器 Pod 中，为什么 Kubernetes v1.38 转正（GA）的 <strong>Pod 级 <code>resources</code></strong> 比逐容器硬切配额更合理？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>传统逐容器配额迫使运维为每个 Sidecar 单独预估并锁死 <code>requests</code>/<code>limits</code>——估小了容易在日志/流量尖峰时被 OOMKilled，估大了又长期闲置形成资源碎片。Pod 级 <code>spec.resources</code> 在调度与 cgroups v2 层面建立了一个<strong>Pod 共享预算池</strong>，主容器与原生 Sidecar 可在总量护栏内错峰借用彼此空闲的 CPU 与内存，显著提升资源利用率并降低 OOM 误杀率（§4.5.3）。</p>
+</details>
+</li>
+<li>
+<p>只设内存 <code>requests</code> 不设 <code>limits</code> 在生产环境有什么风险？QoS 三个等级决定什么？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p><code>requests</code> 只参与调度选节点，<strong>运行时没有任何硬上限限制</strong>；一旦发生内存泄漏，容器会无限蚕食节点剩余内存直到拖垮宿主机或触发节点级驱逐，连累同节点健康服务。QoS（<code>Guaranteed</code> / <code>Burstable</code> / <code>BestEffort</code>）则决定当节点资源告急时 <code>kubelet</code> <strong>按什么先后顺序驱逐 Pod</strong>——<code>BestEffort</code> 最先被杀，<code>Guaranteed</code>（<code>requests == limits</code>）最后被杀（§4.5.2）。</p>
+</details>
+</li>
+<li>
+<p>镜像使用 <code>:latest</code>（或省略 tag）时，Kubernetes 默认使用什么拉取策略？带来什么生产风险？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>默认使用 <strong><code>Always</code></strong>（每次启动都连接镜像仓库校验 digest）（§4.2.1）。风险有二：① <code>:latest</code> 是移动靶，不同时间重启或扩出的 Pod 可能跑着不同代码版本，难以复现与回滚；② 仓库抖动或凭据失效会导致新 Pod 即使本地有缓存也卡在 <code>ImagePullBackOff</code>。规避原则：生产永远使用不可变明确版本号 tag + <code>IfNotPresent</code>。</p>
+</details>
+</li>
+<li>
+<p>业务容器只输出自定义格式的文本日志，同时需要连接后端多地加密数据库，在不修改主应用代码的前提下，应该分别引入哪种多容器模式？为什么？</p>
+<details class="success">
+<summary>查看参考答案</summary>
+<p>① 转换自定义文本日志为平台统一 JSON/指标格式 → <strong>Adapter（适配器模式）</strong>，通过共享 <code>emptyDir</code> 读取主容器输出并完成格式标准化（§4.1.3）；② 代理后端加密数据库 → <strong>Ambassador（大使模式）</strong>，主容器仅连接 <code>127.0.0.1:&lt;本地端口&gt;</code>，由代理容器屏蔽拓扑、TLS/mTLS 与鉴权细节。两者在 Kubernetes v1.38 中均可声明为<strong>原生 Sidecar（<code>initContainers[].restartPolicy: Always</code>）</strong> 以保障先启后退。</p>
+</details>
+</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">CKA / CKAD 考点标注（CKA 域 2 15% · 域 5 30% / CKAD 域 1 20% · 域 3 15%）</p>
+<ul>
+<li><strong>必考配置</strong>：三探针（<code>startup</code>/<code>readiness</code>/<code>liveness</code>）参数与区别、<code>requests</code>/<code>limits</code> 与 <strong>Pod 级 <code>resources</code>（v1.38 GA）</strong>、<strong>原生 Sidecar（<code>initContainers[].restartPolicy: Always</code>）</strong>、<code>imagePullPolicy</code>、<code>command</code>/<code>args</code> 覆盖、<code>restartPolicy</code></li>
+<li><strong>CKAD 多容器设计模式</strong>：<strong>Sidecar / 原生 Sidecar / Adapter / Ambassador</strong> 选型与实现（共享 <code>emptyDir</code> 卷做日志收集与格式转换、<code>localhost</code> 本地端口代理、<code>kubectl logs &lt;pod&gt; -c &lt;container&gt;</code>）</li>
+<li><strong>必考命令</strong>：<code>kubectl run --command -- &lt;cmd&gt;</code>、<code>kubectl logs &lt;pod&gt; -c &lt;container&gt; -p</code>（查看上次崩溃日志）、<code>kubectl describe pod</code>（查 <code>Events</code> / <code>Exit Code</code> / <code>OOMKilled</code>）</li>
+<li><strong>高频排障</strong>：<code>CrashLoopBackOff</code>（退出码 <code>137</code> OOM vs 探针误杀）、<code>ImagePullBackOff</code>（镜像名/tag/<code>imagePullSecrets</code>）、<code>PodInitializing</code>（Init 容器失败或原生 Sidecar 探针未过）、滚动更新瞬间 502（缺 <code>preStop</code>）。</li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../ch03-cluster-installation-and-configuration/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 第 3 章 集群安装与配置">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                第 3 章 集群安装与配置
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ch05-workload-controllers/" class="md-footer__link md-footer__link--next" aria-label="下一页: 第 5 章 工作负载控制器">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                第 5 章 工作负载控制器
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 · CC BY-NC-ND 4.0 · Kubernetes 容器云原生实战课程
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/cloudzun/k8s-course" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.instant.progress", "navigation.tracking", "navigation.tabs", "navigation.tabs.sticky", "navigation.path", "navigation.footer", "navigation.top", "navigation.sections", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@11/dist/mermaid.min.js"></script>
+      
+        <script src="../../assets/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

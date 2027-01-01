@@ -416,6 +416,62 @@ hide:
 with open(os.path.join(DOCS, "index.md"), "w", encoding="utf-8") as fh:
     fh.write(index)
 
+llms_txt = f"""# Kubernetes 容器云原生实战课程（v4.0 · CKA + CKAD + CKS 三证合一）
+
+> 面向运维工程师、应用开发者、平台工程师与安全专家的生产级一体化实战课程：{chapter_count} 章原理教材 + {manual_count} 组实验手册（{lab_total} Lab）+ {total_slide_count} 页一源双出课件，基于 Kubernetes v1.38 / Gateway API / Envoy Gateway / Traefik / Istio mTLS / Calico / Falco / Helm v4，全面覆盖 CKA / CKAD / CKS 三大官方认证考纲。
+
+- 主站点：https://k8s.huaqloud.com/
+- 站点地图：https://k8s.huaqloud.com/sitemap.xml
+- 开源仓库：https://github.com/cloudzun/k8s-course
+- 作者与讲师：程尊华（企业级 AI 与云原生实战讲师，常驻上海）
+- 联系与内训合作：info@cloudzun.com · 微信 `flagzun`
+- 讲师官网：https://www.huaqloud.com/ · https://www.cloudzun.com/
+- 许可协议：CC BY-NC-ND 4.0
+
+## 核心入口
+
+- [课程首页](https://k8s.huaqloud.com/): v4.0 三证合一全景路线图与版本基线
+- [完整课程大纲](https://k8s.huaqloud.com/%E8%AF%BE%E7%A8%8B%E5%A4%A7%E7%BA%B2/): 课程目标、受众、三层目录与教学考核安排
+- [教材与实验映射](https://k8s.huaqloud.com/textbook/COURSE-OUTLINE/): 26 章教材与 23 组实验对应关系
+- [术语表](https://k8s.huaqloud.com/textbook/GLOSSARY/): Kubernetes 与云原生核心术语索引
+- [实验镜像清单](https://k8s.huaqloud.com/manual/00-%E5%AE%9E%E9%AA%8C%E9%95%9C%E5%83%8F%E6%B8%85%E5%8D%95/): 实验环境所需容器镜像清单
+
+## 26 章教材核心目录
+
+- [第 1 章 容器与云原生基础](https://k8s.huaqloud.com/textbook/ch01-containers-and-cloud-native/)
+- [第 2 章 Kubernetes 概述与架构](https://k8s.huaqloud.com/textbook/ch02-kubernetes-overview-and-architecture/)
+- [第 3 章 集群安装与配置](https://k8s.huaqloud.com/textbook/ch03-cluster-installation-and-configuration/)
+- [第 4 章 Pod 与容器](https://k8s.huaqloud.com/textbook/ch04-pod-and-containers/)
+- [第 5 章 工作负载控制器](https://k8s.huaqloud.com/textbook/ch05-workload-controllers/)
+- [第 6 章 调度与 Pod 放置](https://k8s.huaqloud.com/textbook/ch06-scheduling-and-pod-placement/)
+- [第 7 章 自动扩缩与资源治理](https://k8s.huaqloud.com/textbook/ch07-autoscaling-and-resource-governance/)
+- [第 8 章 配置管理](https://k8s.huaqloud.com/textbook/ch08-configuration-management/)
+- [第 9 章 集群内网络 Service 与 DNS](https://k8s.huaqloud.com/textbook/ch09-internal-networking-service-dns/)
+- [第 10 章 Gateway API、Ingress 与 NetworkPolicy](https://k8s.huaqloud.com/textbook/ch10-gateway-ingress-and-networkpolicy/)
+- [第 11 章 存储](https://k8s.huaqloud.com/textbook/ch11-storage/)
+- [第 12 章 认证与授权](https://k8s.huaqloud.com/textbook/ch12-authentication-and-authorization/)
+- [第 13 章 准入与容器安全](https://k8s.huaqloud.com/textbook/ch13-admission-and-container-security/)
+- [第 14 章 集群安全加固与 CIS](https://k8s.huaqloud.com/textbook/ch14-cluster-security-hardening-and-cis/)
+- [第 15 章 OS 内核隔离、沙箱与 mTLS](https://k8s.huaqloud.com/textbook/ch15-os-kernel-sandbox-and-mtls/)
+- [第 16 章 供应链安全](https://k8s.huaqloud.com/textbook/ch16-supply-chain-security/)
+- [第 17 章 运行时安全与取证](https://k8s.huaqloud.com/textbook/ch17-runtime-security-and-forensics/)
+- [第 18 章 集群维护与 API 迁移](https://k8s.huaqloud.com/textbook/ch18-cluster-maintenance-and-api-migration/)
+- [第 19 章 可观测性（监控、日志与事件）](https://k8s.huaqloud.com/textbook/ch19-observability-monitoring-logging-events/)
+- [第 20 章 故障排查与可靠性](https://k8s.huaqloud.com/textbook/ch20-troubleshooting-and-reliability/)
+- [第 21 章 Helm 与 Kustomize](https://k8s.huaqloud.com/textbook/ch21-helm-and-kustomize/)
+- [第 22 章 CRD、Operator 与 GitOps](https://k8s.huaqloud.com/textbook/ch22-crd-operator-and-gitops/)
+- [第 23 章 综合实战 WordPress](https://k8s.huaqloud.com/textbook/ch23-comprehensive-practical-wordpress/)
+- [第 24 章 AI 工作负载、DRA 与调度](https://k8s.huaqloud.com/textbook/ch24-ai-workloads-dra-and-scheduling/)
+- [第 25 章 CKA & CKAD 双证备考指南](https://k8s.huaqloud.com/textbook/ch25-cka-ckad-exam-guide/)
+- [第 26 章 CKS 安全专家备考指南](https://k8s.huaqloud.com/textbook/ch26-cks-exam-guide/)
+"""
+with open(os.path.join(DOCS, "llms.txt"), "w", encoding="utf-8") as fh:
+    fh.write(llms_txt)
+
+robots_txt = "User-agent: *\nAllow: /\nSitemap: https://k8s.huaqloud.com/sitemap.xml\n"
+with open(os.path.join(DOCS, "robots.txt"), "w", encoding="utf-8") as fh:
+    fh.write(robots_txt)
+
 print(
     "docs/ 已生成：",
     len(os.listdir(os.path.join(DOCS, "textbook"))), "教材文件 +",
